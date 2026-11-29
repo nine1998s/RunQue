@@ -1,8 +1,10 @@
-const {
-  TikTokLiveConnection,
-  WebcastEvent,
-  ControlEvent,
-} = require('tiktok-live-connector');
+let _tiktokModulePromise = null;
+function loadTikTokModule() {
+  if (!_tiktokModulePromise) {
+    _tiktokModulePromise = import('tiktok-live-connector');
+  }
+  return _tiktokModulePromise;
+}
 
 class TikTokService {
   constructor({ onGift, onChat, onStatus }) {
@@ -109,6 +111,12 @@ class TikTokService {
       error: null,
       connectedAt: null,
     });
+
+    const {
+      TikTokLiveConnection,
+      WebcastEvent,
+      ControlEvent,
+    } = await loadTikTokModule();
 
     const conn = new TikTokLiveConnection(username, {
       processInitialData: false,

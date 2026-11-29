@@ -1,7 +1,14 @@
 const generatePayload = require('promptpay-qr');
 const QRCode = require('qrcode');
-const { Jimp } = require('jimp');
 const jsQR = require('jsqr');
+
+let _jimpModulePromise = null;
+function loadJimp() {
+  if (!_jimpModulePromise) {
+    _jimpModulePromise = import('jimp');
+  }
+  return _jimpModulePromise;
+}
 
 /**
  * Parse Thai BOT Mini-QR TLV payload (e.g. 0041000600000101030040225...)
@@ -60,6 +67,7 @@ async function generatePromptPayQR(promptPayId, amountBaht) {
 }
 
 async function decodeSlipQR(imageBuffer) {
+  const { Jimp } = await loadJimp();
   const image = await Jimp.read(imageBuffer);
   const tryScan = (img) => {
     const { width, height, data } = img.bitmap;
