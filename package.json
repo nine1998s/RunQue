@@ -1,0 +1,23 @@
+{
+  "name": "tiktok-live-gift-queue",
+  "version": "1.0.0",
+  "description": "Auto Queue Service for TikTok Live Studio based on viewer gifts, with Admin control panel and Browser Source overlay.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "jimp": "^2.2.1",
+    "jsqr": "^1.4.0",
+    "multer": "^2.5.0",
+    "promptpay-qr": "^0.5.0",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1",
+    "tiktok-live-connector": "^2.1.0"
+  }
+}

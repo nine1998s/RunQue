@@ -1,0 +1,859 @@
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const DATA_DIR = path.join(__dirname, '..', 'data');
+const STATE_FILE = path.join(DATA_DIR, 'queue-state.json');
+const MAX_HISTORY = 100;
+const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+
+const DEFAULT_PACKAGES = [
+  { id: 'pkg-1', name: 'ตอบสั้น', price: 15, enabled: true, activeDays: [...ALL_DAYS] },
+  { id: 'pkg-2', name: 'ตอบละเอียด', price: 50, enabled: true, activeDays: [...ALL_DAYS] },
+  { id: 'pkg-3', name: 'ถามทางปลอดภัย', price: 150, enabled: true, activeDays: [...ALL_DAYS] },
+  { id: 'pkg-4', name: 'Celtic Coss', price: 350, enabled: true, activeDays: [...ALL_DAYS] },
+  { id: 'pkg-5', name: 'ตอบ 1 เรื่อง', price: 499, enabled: true, activeDays: [...ALL_DAYS] },
+  { id: 'pkg-6', name: 'พื้นดวง,ดวงจร', price: 999, enabled: true, activeDays: [...ALL_DAYS] },
+  { id: 'pkg-7', name: 'ดวงคู่สมพงศ์', price: 1299, enabled: true, activeDays: [...ALL_DAYS] },
+];
+
+const DEFAULT_SETTINGS = {
+  minCoins: 1,
+  allowedGifts: [],
+  allowDuplicateUser: true,
+  autoStartFirst: true,
+  sortByPrice: true,
+  captureChatQuestions: true,
+};
+
+const DEFAULT_PAYMENT_SETTINGS = {
+  bankName: 'ธนาคารกสิกรไทย',
+  accountNumber: '1953448161',
+  accountName: 'พิชาญเมธ ไชยชะนาญ',
+  promptPayId: '',
+  slipApiProvider: 'none', // 'none' | 'slipok' | 'easyslip'
+  slipApiBranchId: '',
+  slipApiKey: '',
+};
+
+const DEFAULT_FREE_QUEUE = {
+  enabled: false,
+  keyword: '!คิว, ขอคิว, คิวฟรี',
+  autoStartFirst: true,
+  current: null,
+  waiting: [],
+  usedUsers: [], // { userId, uniqueId, nickname, question, usedAt }
+};
+
+function getBangkokDayOfWeek() {
+  const now = new Date();
+  const bangkokStr = now.toLocaleString('en-US', { timeZone: 'Asia/Bangkok' });
+  return new Date(bangkokStr).getDay(); // 0 = Sun ... 6 = Sat
+}
+
+class QueueManager {
+  constructor(onChange) {
+    this.onChange = typeof onChange === 'function' ? onChange : () => {};
+    this.recentChats = new Map(); // userKey -> { comment, timestamp }
+    this.state = {
+      current: null,
+      waiting: [],
+      history: [],
+      isPaused: false,
+      settings: { ...DEFAULT_SETTINGS },
+      packages: DEFAULT_PACKAGES.map((p) => ({ ...p, activeDays: [...p.activeDays] })),
+      paymentSettings: { ...DEFAULT_PAYMENT_SETTINGS },
+      pendingSlips: [],
+      usedTransRefs: [],
+      freeQueue: {
+        ...DEFAULT_FREE_QUEUE,
+        waiting: [],
+        usedUsers: [],
+      },
+    };
+    this._load();
+  }
+
+  _load() {
+    try {
+      if (fs.existsSync(STATE_FILE)) {
+        const raw = fs.readFileSync(STATE_FILE, 'utf8');
+        const parsed = JSON.parse(raw);
+        this.state = {
+          current: parsed.current || null,
+          waiting: Array.isArray(parsed.waiting) ? parsed.waiting : [],
+          history: Array.isArray(parsed.history) ? parsed.history : [],
+          isPaused: Boolean(parsed.isPaused),
+          settings: {
+            ...DEFAULT_SETTINGS,
+            ...(parsed.settings || {}),
+          },
+          packages:
+            Array.isArray(parsed.packages) && parsed.packages.length > 0
+              ? parsed.packages
+              : DEFAULT_PACKAGES.map((p) => ({ ...p, activeDays: [...p.activeDays] })),
+          paymentSettings: {
+            ...DEFAULT_PAYMENT_SETTINGS,
+            ...(parsed.paymentSettings || {}),
+          },
+          pendingSlips: Array.isArray(parsed.pendingSlips) ? parsed.pendingSlips : [],
+          usedTransRefs: Array.isArray(parsed.usedTransRefs) ? parsed.usedTransRefs : [],
+          freeQueue: {
+            ...DEFAULT_FREE_QUEUE,
+            ...(parsed.freeQueue || {}),
+            waiting: Array.isArray(parsed.freeQueue?.waiting) ? parsed.freeQueue.waiting : [],
+            usedUsers: Array.isArray(parsed.freeQueue?.usedUsers) ? parsed.freeQueue.usedUsers : [],
+          },
+        };
+      }
+    } catch (err) {
+      console.error('[QueueManager] Failed to load state:', err.message);
+    }
+  }
+
+  _save() {
+    try {
+      if (!fs.existsSync(DATA_DIR)) {
+        fs.mkdirSync(DATA_DIR, { recursive: true });
+      }
+      fs.writeFileSync(STATE_FILE, JSON.stringify(this.state, null, 2), 'utf8');
+    } catch (err) {
+      console.error('[QueueManager] Failed to save state:', err.message);
+    }
+  }
+
+  _emit() {
+    this._save();
+    this.onChange(this.getState());
+  }
+
+  _sortWaiting() {
+    if (!this.state.settings.sortByPrice) return;
+    this.state.waiting.sort((a, b) => {
+      const priceA = Number(a.amountBaht) || 0;
+      const priceB = Number(b.amountBaht) || 0;
+      if (priceB !== priceA) {
+        return priceB - priceA;
+      }
+      return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+    });
+  }
+
+  getState() {
+    return {
+      current: this.state.current,
+      waiting: this.state.waiting,
+      history: this.state.history,
+      isPaused: this.state.isPaused,
+      settings: this.state.settings,
+      packages: this.state.packages,
+      paymentSettings: {
+        ...this.state.paymentSettings,
+        // Mask API key slightly when sending to public? Admin needs it, public /api/pay/info will use separate endpoint
+      },
+      pendingSlips: this.state.pendingSlips,
+      freeQueue: this.state.freeQueue,
+    };
+  }
+
+  getPublicPaymentInfo() {
+    const today = getBangkokDayOfWeek();
+    const activePackages = this.state.packages
+      .filter((p) => p.enabled && Array.isArray(p.activeDays) && p.activeDays.includes(today))
+      .sort((a, b) => a.price - b.price);
+
+    return {
+      todayDay: today,
+      isPaused: this.state.isPaused,
+      packages: activePackages,
+      bankName: this.state.paymentSettings.bankName,
+      accountNumber: this.state.paymentSettings.accountNumber,
+      accountName: this.state.paymentSettings.accountName,
+      hasPromptPay: Boolean(this.state.paymentSettings.promptPayId),
+      hasAutoVerify:
+        this.state.paymentSettings.slipApiProvider !== 'none' &&
+        Boolean(this.state.paymentSettings.slipApiKey),
+      freeQueueEnabled: Boolean(this.state.freeQueue.enabled),
+      freeQueueKeyword: this.state.freeQueue.keyword,
+    };
+  }
+
+  isTransRefUsed(transRef) {
+    if (!transRef) return false;
+    return this.state.usedTransRefs.includes(String(transRef));
+  }
+
+  markTransRefUsed(transRef) {
+    if (!transRef) return;
+    const ref = String(transRef);
+    if (!this.state.usedTransRefs.includes(ref)) {
+      this.state.usedTransRefs.push(ref);
+      if (this.state.usedTransRefs.length > 1000) {
+        this.state.usedTransRefs = this.state.usedTransRefs.slice(-1000);
+      }
+    }
+  }
+
+  enqueueGift(gift) {
+    if (this.state.isPaused) {
+      return { added: false, reason: 'Queue is currently paused' };
+    }
+
+    const totalCoins = (Number(gift.diamondCount) || 0) * (Number(gift.repeatCount) || 1);
+    const { minCoins, allowedGifts, allowDuplicateUser, autoStartFirst } = this.state.settings;
+
+    if (totalCoins < (Number(minCoins) || 0)) {
+      return {
+        added: false,
+        reason: `Gift coins (${totalCoins}) below minimum (${minCoins})`,
+      };
+    }
+
+    if (Array.isArray(allowedGifts) && allowedGifts.length > 0) {
+      const giftNameLower = String(gift.giftName || '').trim().toLowerCase();
+      const matched = allowedGifts.some(
+        (g) => String(g).trim().toLowerCase() === giftNameLower
+      );
+      if (!matched) {
+        return {
+          added: false,
+          reason: `Gift "${gift.giftName}" is not in allowed gifts list`,
+        };
+      }
+    }
+
+    const uniqueId = String(gift.uniqueId || gift.nickname || 'unknown');
+    if (!allowDuplicateUser) {
+      const inCurrent =
+        this.state.current &&
+        this.state.current.uniqueId.toLowerCase() === uniqueId.toLowerCase();
+      const inWaiting = this.state.waiting.some(
+        (item) => item.uniqueId.toLowerCase() === uniqueId.toLowerCase()
+      );
+      if (inCurrent || inWaiting) {
+        return {
+          added: false,
+          reason: `User @${uniqueId} is already in the queue`,
+        };
+      }
+    }
+
+    let initialNote = gift.note ? String(gift.note).trim() : '';
+    let noteSource = initialNote ? 'manual' : null;
+    if (!initialNote && this.state.settings.captureChatQuestions) {
+      const now = Date.now();
+      const keys = [
+        String(gift.userId || '').toLowerCase(),
+        String(uniqueId || '').toLowerCase(),
+      ].filter(Boolean);
+      for (const k of keys) {
+        const rec = this.recentChats.get(k);
+        if (rec && now - rec.timestamp <= 2 * 60 * 1000) {
+          initialNote = rec.comment;
+          noteSource = 'pre_gift';
+          break;
+        }
+      }
+    }
+
+    const item = {
+      id: crypto.randomUUID(),
+      source: 'tiktok',
+      userId: String(gift.userId || uniqueId),
+      uniqueId,
+      nickname: String(gift.nickname || uniqueId),
+      profilePictureUrl: gift.profilePictureUrl || '',
+      giftId: gift.giftId || null,
+      giftName: String(gift.giftName || 'Gift'),
+      giftPictureUrl: gift.giftPictureUrl || '',
+      repeatCount: Number(gift.repeatCount) || 1,
+      diamondCount: Number(gift.diamondCount) || 0,
+      totalCoins,
+      packageName: null,
+      amountBaht: 0,
+      note: initialNote,
+      noteSource,
+      isManual: Boolean(gift.isManual),
+      createdAt: new Date().toISOString(),
+      startedAt: null,
+      finishedAt: null,
+      status: 'waiting',
+    };
+
+    if (autoStartFirst && !this.state.current) {
+      item.status = 'active';
+      item.startedAt = new Date().toISOString();
+      this.state.current = item;
+    } else {
+      this.state.waiting.push(item);
+      this._sortWaiting();
+    }
+
+    this._emit();
+    return { added: true, item };
+  }
+
+  attachChatQuestion({ userId, uniqueId, comment }) {
+    if (!this.state.settings.captureChatQuestions) return false;
+    const text = String(comment || '').trim();
+    if (!text) return false;
+
+    const now = Date.now();
+    const uIdKey = String(userId || '').trim().toLowerCase();
+    const uNameKey = String(uniqueId || '').trim().toLowerCase();
+    if (uIdKey) this.recentChats.set(uIdKey, { comment: text, timestamp: now });
+    if (uNameKey) this.recentChats.set(uNameKey, { comment: text, timestamp: now });
+
+    // Prune stale recentChats entries occasionally
+    if (this.recentChats.size > 300) {
+      for (const [k, v] of this.recentChats.entries()) {
+        if (now - v.timestamp > 5 * 60 * 1000) this.recentChats.delete(k);
+      }
+    }
+
+    const matchesUser = (item) => {
+      if (!item) return false;
+      const itemUid = String(item.userId || '').toLowerCase();
+      const itemName = String(item.uniqueId || '').toLowerCase();
+      return (uIdKey && itemUid === uIdKey) || (uNameKey && itemName === uNameKey);
+    };
+
+    const targets = [];
+    if (matchesUser(this.state.current)) targets.push(this.state.current);
+    for (const w of this.state.waiting) {
+      if (matchesUser(w)) targets.push(w);
+    }
+
+    if (targets.length === 0) return false;
+
+    let changed = false;
+    for (const item of targets) {
+      if (item.noteSource === 'manual') continue;
+      if (!item.note || item.noteSource === 'pre_gift') {
+        item.note = text;
+        item.noteSource = 'chat';
+        changed = true;
+      } else if (item.note !== text && !item.note.includes(text)) {
+        const combined = `${item.note} • ${text}`;
+        item.note = combined.length <= 180 ? combined : text;
+        item.noteSource = 'chat';
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      this._emit();
+    }
+    return changed;
+  }
+
+  updateItemNote(id, note) {
+    const cleanNote = String(note || '').trim();
+    const targets = [this.state.current, ...this.state.waiting].filter(Boolean);
+    const item = targets.find((x) => x.id === id);
+    if (!item) return null;
+    item.note = cleanNote;
+    item.noteSource = cleanNote ? 'manual' : null;
+    this._emit();
+    return item;
+  }
+
+  enqueueTransfer({
+    uniqueId,
+    nickname,
+    packageId,
+    packageName,
+    amountBaht,
+    transRef,
+    verifiedBy,
+    note,
+  }) {
+    const cleanId = String(uniqueId || nickname || 'guest').trim().replace(/^@+/, '');
+    const cleanNick = String(nickname || cleanId).trim();
+    const price = Number(amountBaht) || 0;
+
+    if (transRef) {
+      this.markTransRefUsed(transRef);
+    }
+
+    const item = {
+      id: crypto.randomUUID(),
+      source: 'transfer',
+      userId: cleanId,
+      uniqueId: cleanId,
+      nickname: cleanNick,
+      profilePictureUrl: '',
+      giftId: null,
+      giftName: String(packageName || 'โอนชำระ'),
+      giftPictureUrl: '',
+      repeatCount: 1,
+      diamondCount: 0,
+      totalCoins: 0,
+      packageId: packageId || null,
+      packageName: String(packageName || 'โอนชำระ'),
+      amountBaht: price,
+      transRef: transRef || null,
+      verifiedBy: verifiedBy || 'admin',
+      note: note ? String(note).trim() : '',
+      isManual: false,
+      createdAt: new Date().toISOString(),
+      startedAt: null,
+      finishedAt: null,
+      status: 'waiting',
+    };
+
+    if (this.state.settings.autoStartFirst && !this.state.current) {
+      item.status = 'active';
+      item.startedAt = new Date().toISOString();
+      this.state.current = item;
+    } else {
+      this.state.waiting.push(item);
+      this._sortWaiting();
+    }
+
+    this._emit();
+    return item;
+  }
+
+  addPendingSlip(slip) {
+    const record = {
+      id: crypto.randomUUID(),
+      uniqueId: String(slip.uniqueId || '').trim().replace(/^@+/, ''),
+      nickname: String(slip.nickname || slip.uniqueId || '').trim(),
+      packageId: slip.packageId,
+      packageName: slip.packageName,
+      amountBaht: Number(slip.amountBaht) || 0,
+      transRef: slip.transRef || null,
+      qrPayload: slip.qrPayload || null,
+      slipImageDataUrl: slip.slipImageDataUrl || '',
+      note: slip.note || '',
+      verifyMessage: slip.verifyMessage || 'รอแอดมินตรวจสอบสลิป',
+      createdAt: new Date().toISOString(),
+    };
+    this.state.pendingSlips.unshift(record);
+    this._emit();
+    return record;
+  }
+
+  approvePendingSlip(id) {
+    const idx = this.state.pendingSlips.findIndex((s) => s.id === id);
+    if (idx === -1) return null;
+    const slip = this.state.pendingSlips.splice(idx, 1)[0];
+    const item = this.enqueueTransfer({
+      uniqueId: slip.uniqueId,
+      nickname: slip.nickname,
+      packageId: slip.packageId,
+      packageName: slip.packageName,
+      amountBaht: slip.amountBaht,
+      transRef: slip.transRef,
+      verifiedBy: 'admin_manual',
+      note: slip.note,
+    });
+    return item;
+  }
+
+  rejectPendingSlip(id) {
+    const before = this.state.pendingSlips.length;
+    this.state.pendingSlips = this.state.pendingSlips.filter((s) => s.id !== id);
+    if (this.state.pendingSlips.length !== before) {
+      this._emit();
+    }
+    return this.getState();
+  }
+
+  // Package Management
+  addPackage({ name, price, enabled = true, activeDays = ALL_DAYS }) {
+    const pkg = {
+      id: `pkg-${crypto.randomUUID().slice(0, 8)}`,
+      name: String(name || 'แพคเกจใหม่').trim(),
+      price: Math.max(1, Number(price) || 1),
+      enabled: Boolean(enabled),
+      activeDays: Array.isArray(activeDays)
+        ? activeDays.map(Number).filter((d) => d >= 0 && d <= 6)
+        : [...ALL_DAYS],
+    };
+    this.state.packages.push(pkg);
+    this.state.packages.sort((a, b) => a.price - b.price);
+    this._emit();
+    return pkg;
+  }
+
+  updatePackage(id, partial) {
+    const pkg = this.state.packages.find((p) => p.id === id);
+    if (!pkg) return null;
+    if (partial.name !== undefined) pkg.name = String(partial.name).trim();
+    if (partial.price !== undefined) pkg.price = Math.max(1, Number(partial.price) || 1);
+    if (partial.enabled !== undefined) pkg.enabled = Boolean(partial.enabled);
+    if (Array.isArray(partial.activeDays)) {
+      pkg.activeDays = partial.activeDays.map(Number).filter((d) => d >= 0 && d <= 6);
+    }
+    this.state.packages.sort((a, b) => a.price - b.price);
+    this._emit();
+    return pkg;
+  }
+
+  deletePackage(id) {
+    const before = this.state.packages.length;
+    this.state.packages = this.state.packages.filter((p) => p.id !== id);
+    if (this.state.packages.length !== before) {
+      this._emit();
+      return true;
+    }
+    return false;
+  }
+
+  updatePaymentSettings(partial) {
+    const cur = this.state.paymentSettings;
+    if (partial.bankName !== undefined) cur.bankName = String(partial.bankName).trim();
+    if (partial.accountNumber !== undefined) cur.accountNumber = String(partial.accountNumber).trim();
+    if (partial.accountName !== undefined) cur.accountName = String(partial.accountName).trim();
+    if (partial.promptPayId !== undefined) cur.promptPayId = String(partial.promptPayId).trim().replace(/[^0-9]/g, '');
+    if (partial.slipApiProvider !== undefined) cur.slipApiProvider = String(partial.slipApiProvider);
+    if (partial.slipApiBranchId !== undefined) cur.slipApiBranchId = String(partial.slipApiBranchId).trim();
+    if (partial.slipApiKey !== undefined) cur.slipApiKey = String(partial.slipApiKey).trim();
+    this._emit();
+    return cur;
+  }
+
+  nextQueue() {
+    if (this.state.current) {
+      const finished = {
+        ...this.state.current,
+        status: 'completed',
+        finishedAt: new Date().toISOString(),
+      };
+      this.state.history.unshift(finished);
+      if (this.state.history.length > MAX_HISTORY) {
+        this.state.history = this.state.history.slice(0, MAX_HISTORY);
+      }
+      this.state.current = null;
+    }
+
+    if (this.state.waiting.length > 0) {
+      const next = this.state.waiting.shift();
+      next.status = 'active';
+      next.startedAt = new Date().toISOString();
+      this.state.current = next;
+    }
+
+    this._emit();
+    return this.getState();
+  }
+
+  skipCurrent() {
+    if (this.state.current) {
+      const skipped = {
+        ...this.state.current,
+        status: 'skipped',
+        finishedAt: new Date().toISOString(),
+      };
+      this.state.history.unshift(skipped);
+      if (this.state.history.length > MAX_HISTORY) {
+        this.state.history = this.state.history.slice(0, MAX_HISTORY);
+      }
+      this.state.current = null;
+    }
+
+    if (this.state.waiting.length > 0) {
+      const next = this.state.waiting.shift();
+      next.status = 'active';
+      next.startedAt = new Date().toISOString();
+      this.state.current = next;
+    }
+
+    this._emit();
+    return this.getState();
+  }
+
+  finishCurrentOnly() {
+    if (!this.state.current) {
+      return this.getState();
+    }
+    const finished = {
+      ...this.state.current,
+      status: 'completed',
+      finishedAt: new Date().toISOString(),
+    };
+    this.state.history.unshift(finished);
+    if (this.state.history.length > MAX_HISTORY) {
+      this.state.history = this.state.history.slice(0, MAX_HISTORY);
+    }
+    this.state.current = null;
+    this._emit();
+    return this.getState();
+  }
+
+  removeWaiting(id) {
+    const before = this.state.waiting.length;
+    this.state.waiting = this.state.waiting.filter((item) => item.id !== id);
+    if (this.state.waiting.length !== before) {
+      this._emit();
+    }
+    return this.getState();
+  }
+
+  moveWaiting(id, direction) {
+    const idx = this.state.waiting.findIndex((item) => item.id === id);
+    if (idx === -1) return this.getState();
+
+    const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+    if (targetIdx < 0 || targetIdx >= this.state.waiting.length) {
+      return this.getState();
+    }
+
+    const temp = this.state.waiting[idx];
+    this.state.waiting[idx] = this.state.waiting[targetIdx];
+    this.state.waiting[targetIdx] = temp;
+    this._emit();
+    return this.getState();
+  }
+
+  clearWaiting() {
+    this.state.waiting = [];
+    this._emit();
+    return this.getState();
+  }
+
+  clearHistory() {
+    this.state.history = [];
+    this._emit();
+    return this.getState();
+  }
+
+  setPaused(isPaused) {
+    this.state.isPaused = Boolean(isPaused);
+    this._emit();
+    return this.getState();
+  }
+
+  updateSettings(partial) {
+    const next = { ...this.state.settings };
+    if (partial.minCoins !== undefined) {
+      next.minCoins = Math.max(0, Number(partial.minCoins) || 0);
+    }
+    if (partial.allowedGifts !== undefined) {
+      if (Array.isArray(partial.allowedGifts)) {
+        next.allowedGifts = partial.allowedGifts
+          .map((g) => String(g).trim())
+          .filter(Boolean);
+      } else if (typeof partial.allowedGifts === 'string') {
+        next.allowedGifts = partial.allowedGifts
+          .split(',')
+          .map((g) => g.trim())
+          .filter(Boolean);
+      }
+    }
+    if (partial.allowDuplicateUser !== undefined) {
+      next.allowDuplicateUser = Boolean(partial.allowDuplicateUser);
+    }
+    if (partial.autoStartFirst !== undefined) {
+      next.autoStartFirst = Boolean(partial.autoStartFirst);
+    }
+    if (partial.sortByPrice !== undefined) {
+      next.sortByPrice = Boolean(partial.sortByPrice);
+    }
+    if (partial.captureChatQuestions !== undefined) {
+      next.captureChatQuestions = Boolean(partial.captureChatQuestions);
+    }
+
+    this.state.settings = next;
+    this._sortWaiting();
+    this._emit();
+    return this.getState();
+  }
+
+  // ==========================================
+  // Free Queue (1 time per Live, isolated from Paid Queue)
+  // ==========================================
+
+  hasUsedFreeQueue(userId, uniqueId) {
+    const uid = String(userId || '').trim().toLowerCase();
+    const uname = String(uniqueId || '').trim().toLowerCase();
+    return this.state.freeQueue.usedUsers.some((u) => {
+      const uUid = String(u.userId || '').toLowerCase();
+      const uName = String(u.uniqueId || '').toLowerCase();
+      return (uid && uUid === uid) || (uname && uName === uname);
+    });
+  }
+
+  enqueueFree({ userId, uniqueId, nickname, question }) {
+    const fq = this.state.freeQueue;
+    if (!fq.enabled) {
+      return { added: false, reason: 'ระบบคิวฟรีปิดอยู่' };
+    }
+
+    const cleanUniqueId = String(uniqueId || nickname || 'guest').trim().replace(/^@+/, '');
+    const cleanUserId = String(userId || cleanUniqueId).trim();
+    const cleanNick = String(nickname || cleanUniqueId).trim();
+
+    if (!cleanUniqueId) {
+      return { added: false, reason: 'กรุณาระบุชื่อผู้ใช้' };
+    }
+
+    if (this.hasUsedFreeQueue(cleanUserId, cleanUniqueId)) {
+      return {
+        added: false,
+        reason: `@${cleanUniqueId} ใช้สิทธิ์คิวฟรีในไลฟ์นี้ไปแล้ว (จำกัด 1 ครั้ง/ไลฟ์)`,
+      };
+    }
+
+    const cleanQuestion = String(question || '').trim();
+    const item = {
+      id: `free-${crypto.randomUUID()}`,
+      source: 'free',
+      userId: cleanUserId,
+      uniqueId: cleanUniqueId,
+      nickname: cleanNick,
+      note: cleanQuestion,
+      createdAt: new Date().toISOString(),
+      startedAt: null,
+      status: 'waiting',
+    };
+
+    fq.usedUsers.unshift({
+      userId: cleanUserId,
+      uniqueId: cleanUniqueId,
+      nickname: cleanNick,
+      question: cleanQuestion,
+      usedAt: item.createdAt,
+    });
+
+    if (fq.autoStartFirst && !fq.current) {
+      item.status = 'active';
+      item.startedAt = new Date().toISOString();
+      fq.current = item;
+    } else {
+      fq.waiting.push(item);
+    }
+
+    this._emit();
+    return { added: true, item };
+  }
+
+  handleFreeQueueChat({ userId, uniqueId, nickname, comment }) {
+    const fq = this.state.freeQueue;
+    if (!fq.enabled) return { matched: false };
+
+    const text = String(comment || '').trim();
+    if (!text) return { matched: false };
+
+    const keywords = String(fq.keyword || '')
+      .split(',')
+      .map((k) => k.trim())
+      .filter(Boolean);
+
+    const textLower = text.toLowerCase();
+    let matchedKeyword = null;
+    for (const kw of keywords) {
+      if (textLower.startsWith(kw.toLowerCase())) {
+        matchedKeyword = kw;
+        break;
+      }
+    }
+
+    if (matchedKeyword) {
+      const question = text.slice(matchedKeyword.length).trim().replace(/^[:\-]\s*/, '');
+      const res = this.enqueueFree({ userId, uniqueId, nickname, question });
+      return { matched: true, ...res };
+    }
+
+    // If user is already in freeQueue current/waiting, attach follow-up chat as question
+    const uid = String(userId || '').toLowerCase();
+    const uname = String(uniqueId || '').toLowerCase();
+    const matchesUser = (item) => {
+      if (!item) return false;
+      return (
+        (uid && String(item.userId || '').toLowerCase() === uid) ||
+        (uname && String(item.uniqueId || '').toLowerCase() === uname)
+      );
+    };
+
+    const targets = [fq.current, ...fq.waiting].filter(matchesUser);
+    if (targets.length > 0) {
+      let changed = false;
+      for (const t of targets) {
+        if (!t.note) {
+          t.note = text;
+          changed = true;
+        } else if (t.note !== text && !t.note.includes(text)) {
+          const combined = `${t.note} • ${text}`;
+          t.note = combined.length <= 180 ? combined : text;
+          changed = true;
+        }
+      }
+      if (changed) {
+        // Sync question to usedUsers record too
+        const usedRec = fq.usedUsers.find(
+          (u) =>
+            (uid && String(u.userId || '').toLowerCase() === uid) ||
+            (uname && String(u.uniqueId || '').toLowerCase() === uname)
+        );
+        if (usedRec && targets[0]) usedRec.question = targets[0].note;
+        this._emit();
+      }
+    }
+
+    return { matched: false };
+  }
+
+  nextFreeQueue() {
+    const fq = this.state.freeQueue;
+    fq.current = null;
+    if (fq.waiting.length > 0) {
+      const next = fq.waiting.shift();
+      next.status = 'active';
+      next.startedAt = new Date().toISOString();
+      fq.current = next;
+    }
+    this._emit();
+    return this.getState();
+  }
+
+  finishFreeCurrentOnly() {
+    this.state.freeQueue.current = null;
+    this._emit();
+    return this.getState();
+  }
+
+  removeFreeWaiting(id) {
+    const fq = this.state.freeQueue;
+    const before = fq.waiting.length;
+    fq.waiting = fq.waiting.filter((item) => item.id !== id);
+    if (fq.waiting.length !== before) {
+      this._emit();
+    }
+    return this.getState();
+  }
+
+  clearFreeWaiting() {
+    this.state.freeQueue.waiting = [];
+    this._emit();
+    return this.getState();
+  }
+
+  resetFreeQueueUsed() {
+    this.state.freeQueue.usedUsers = [];
+    this._emit();
+    return this.getState();
+  }
+
+  updateFreeNote(id, note) {
+    const fq = this.state.freeQueue;
+    const target = [fq.current, ...fq.waiting].find((x) => x && x.id === id);
+    if (!target) return null;
+    target.note = String(note || '').trim();
+    this._emit();
+    return target;
+  }
+
+  updateFreeQueueSettings(partial) {
+    const fq = this.state.freeQueue;
+    if (partial.enabled !== undefined) fq.enabled = Boolean(partial.enabled);
+    if (partial.keyword !== undefined) fq.keyword = String(partial.keyword).trim() || '!คิว';
+    if (partial.autoStartFirst !== undefined) fq.autoStartFirst = Boolean(partial.autoStartFirst);
+    this._emit();
+    return this.getState();
+  }
+}
+
+module.exports = QueueManager;

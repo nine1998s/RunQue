@@ -1,0 +1,412 @@
+const http = require('http');
+const path = require('path');
+const express = require('express');
+const multer = require('multer');
+const { Server } = require('socket.io');
+const QueueManager = require('./src/queueManager');
+const TikTokService = require('./src/tiktokService');
+const { generatePromptPayQR, verifySlip } = require('./src/paymentService');
+
+const PORT = Number(process.env.PORT) || 3000;
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server);
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 8 * 1024 * 1024 }, // 8MB max
+});
+
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
+
+const queueManager = new QueueManager((queueState) => {
+  io.emit('state:update', queueState);
+});
+
+const tiktokService = new TikTokService({
+  onGift: (gift) => {
+    const result = queueManager.enqueueGift(gift);
+    io.emit('gift:received', {
+      gift,
+      added: result.added,
+      reason: result.reason || null,
+      item: result.item || null,
+      timestamp: new Date().toISOString(),
+    });
+  },
+  onChat: (chat) => {
+    queueManager.attachChatQuestion(chat);
+    const freeRes = queueManager.handleFreeQueueChat(chat);
+    if (freeRes.matched) {
+      io.emit('free:joined', {
+        uniqueId: chat.uniqueId,
+        added: freeRes.added,
+        reason: freeRes.reason || null,
+        item: freeRes.item || null,
+      });
+    }
+  },
+  onStatus: (status) => {
+    io.emit('tiktok:status', status);
+  },
+});
+
+// Page Routes
+app.get('/overlay', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'overlay.html'));
+});
+
+app.get('/pay', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'pay.html'));
+});
+
+// Public Payment APIs (for viewers)
+app.get('/api/pay/info', (_req, res) => {
+  res.json(queueManager.getPublicPaymentInfo());
+});
+
+app.get('/api/pay/qr', async (req, res) => {
+  try {
+    const info = queueManager.getPublicPaymentInfo();
+    const { packageId, amount } = req.query;
+    let targetAmount = Number(amount) || 0;
+    let pkg = null;
+
+    if (packageId) {
+      pkg = info.packages.find((p) => p.id === packageId);
+      if (!pkg) {
+        return res.status(404).json({ ok: false, error: 'ไม่พบแพคเกจนี้ หรือแพคเกจปิดใช้งานวันนี้' });
+      }
+      targetAmount = pkg.price;
+    }
+
+    const paymentSettings = queueManager.getState().paymentSettings;
+    if (!paymentSettings.promptPayId) {
+      return res.json({
+        ok: true,
+        hasPromptPay: false,
+        amount: targetAmount,
+        package: pkg,
+        bankName: paymentSettings.bankName,
+        accountNumber: paymentSettings.accountNumber,
+        accountName: paymentSettings.accountName,
+      });
+    }
+
+    const qr = await generatePromptPayQR(paymentSettings.promptPayId, targetAmount);
+    res.json({
+      ok: true,
+      hasPromptPay: true,
+      amount: targetAmount,
+      package: pkg,
+      qrDataUrl: qr.qrDataUrl,
+      bankName: paymentSettings.bankName,
+      accountNumber: paymentSettings.accountNumber,
+      accountName: paymentSettings.accountName,
+    });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+app.post('/api/pay/submit-slip', upload.single('slip'), async (req, res) => {
+  try {
+    const { uniqueId, packageId, note } = req.body || {};
+    if (!uniqueId || !String(uniqueId).trim()) {
+      return res.status(400).json({ ok: false, error: 'กรุณากรอกชื่อผู้ใช้ TikTok (@username) หรือชื่อเล่น' });
+    }
+    if (!req.file || !req.file.buffer) {
+      return res.status(400).json({ ok: false, error: 'กรุณาแนบรูปสลิปการโอนเงิน' });
+    }
+
+    const publicInfo = queueManager.getPublicPaymentInfo();
+    if (publicInfo.isPaused) {
+      return res.status(400).json({ ok: false, error: 'ขณะนี้แอดมินพักรับคิวชั่วคราว กรุณารอสักครู่' });
+    }
+
+    const pkg = publicInfo.packages.find((p) => p.id === packageId);
+    if (!pkg) {
+      return res.status(400).json({ ok: false, error: 'แพคเกจที่เลือกไม่พร้อมใช้งานในวันนี้' });
+    }
+
+    const fullState = queueManager.getState();
+    const result = await verifySlip({
+      imageBuffer: req.file.buffer,
+      filename: req.file.originalname,
+      expectedAmount: pkg.price,
+      paymentSettings: fullState.paymentSettings,
+    });
+
+    if (result.transRef && queueManager.isTransRefUsed(result.transRef)) {
+      return res.status(400).json({
+        ok: false,
+        error: 'สลิปนี้ถูกใช้เข้าคิวไปแล้ว ไม่สามารถใช้ซ้ำได้',
+      });
+    }
+
+    if (result.mode === 'api') {
+      if (!result.verified) {
+        return res.status(400).json({
+          ok: false,
+          error: result.error || 'ตรวจสอบสลิปไม่ผ่าน กรุณาตรวจสอบยอดเงินและสลิปอีกครั้ง',
+        });
+      }
+
+      const item = queueManager.enqueueTransfer({
+        uniqueId,
+        nickname: uniqueId,
+        packageId: pkg.id,
+        packageName: pkg.name,
+        amountBaht: pkg.price,
+        transRef: result.transRef,
+        verifiedBy: result.provider,
+        note,
+      });
+
+      io.emit('transfer:queued', { item });
+      return res.json({
+        ok: true,
+        autoApproved: true,
+        message: 'ตรวจสอบสลิปสำเร็จ! นำเข้าคิวเรียบร้อยแล้ว',
+        item,
+      });
+    }
+
+    // Manual verification mode (when no Slip API key is configured)
+    const mime = req.file.mimetype || 'image/jpeg';
+    const slipImageDataUrl = `data:${mime};base64,${req.file.buffer.toString('base64')}`;
+    const pending = queueManager.addPendingSlip({
+      uniqueId,
+      nickname: uniqueId,
+      packageId: pkg.id,
+      packageName: pkg.name,
+      amountBaht: pkg.price,
+      transRef: result.transRef,
+      qrPayload: result.decoded?.raw || null,
+      slipImageDataUrl,
+      note,
+      verifyMessage: result.qrFound
+        ? `ตรวจพบ QR สลิป (Ref: ${result.transRef || '-'}) — รอแอดมินกดยืนยัน`
+        : 'ไม่พบ QR ในภาพสลิป — รอแอดมินตรวจสอบ',
+    });
+
+    io.emit('slip:pending', { pending });
+    return res.json({
+      ok: true,
+      autoApproved: false,
+      message: 'ส่งสลิปเรียบร้อยแล้ว! รอแอดมินตรวจสอบและยืนยันเข้าคิว',
+      pendingId: pending.id,
+    });
+  } catch (err) {
+    console.error('[Payment] Submit slip error:', err);
+    res.status(500).json({ ok: false, error: 'เกิดข้อผิดพลาดในการตรวจสอบสลิป: ' + err.message });
+  }
+});
+
+// Admin APIs
+app.get('/api/state', (_req, res) => {
+  res.json({
+    queue: queueManager.getState(),
+    tiktok: tiktokService.getStatus(),
+  });
+});
+
+app.post('/api/tiktok/connect', async (req, res) => {
+  try {
+    const status = await tiktokService.connect(req.body?.username);
+    res.json({ ok: true, status });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+app.post('/api/tiktok/disconnect', async (_req, res) => {
+  const status = await tiktokService.disconnect();
+  res.json({ ok: true, status });
+});
+
+app.post('/api/queue/next', (_req, res) => {
+  const state = queueManager.nextQueue();
+  res.json({ ok: true, state });
+});
+
+app.post('/api/queue/skip', (_req, res) => {
+  const state = queueManager.skipCurrent();
+  res.json({ ok: true, state });
+});
+
+app.post('/api/queue/finish-current', (_req, res) => {
+  const state = queueManager.finishCurrentOnly();
+  res.json({ ok: true, state });
+});
+
+app.post('/api/queue/pause', (req, res) => {
+  const state = queueManager.setPaused(Boolean(req.body?.isPaused));
+  res.json({ ok: true, state });
+});
+
+app.post('/api/queue/clear', (_req, res) => {
+  const state = queueManager.clearWaiting();
+  res.json({ ok: true, state });
+});
+
+app.post('/api/queue/clear-history', (_req, res) => {
+  const state = queueManager.clearHistory();
+  res.json({ ok: true, state });
+});
+
+app.delete('/api/queue/waiting/:id', (req, res) => {
+  const state = queueManager.removeWaiting(req.params.id);
+  res.json({ ok: true, state });
+});
+
+app.put('/api/queue/item/:id/note', (req, res) => {
+  const item = queueManager.updateItemNote(req.params.id, req.body?.note);
+  if (!item) return res.status(404).json({ ok: false, error: 'ไม่พบคิวนี้' });
+  res.json({ ok: true, item });
+});
+
+app.post('/api/queue/waiting/:id/move', (req, res) => {
+  const direction = req.body?.direction === 'down' ? 'down' : 'up';
+  const state = queueManager.moveWaiting(req.params.id, direction);
+  res.json({ ok: true, state });
+});
+
+app.post('/api/queue/simulate', (req, res) => {
+  const body = req.body || {};
+  const uniqueId = String(body.uniqueId || 'viewer_test').trim().replace(/^@+/, '');
+  const gift = {
+    userId: uniqueId,
+    uniqueId,
+    nickname: String(body.nickname || uniqueId).trim(),
+    profilePictureUrl: '',
+    giftId: 0,
+    giftName: String(body.giftName || 'Rose').trim(),
+    giftPictureUrl: '',
+    diamondCount: Number(body.diamondCount ?? 1),
+    repeatCount: Number(body.repeatCount ?? 1),
+    isManual: true,
+  };
+
+  const result = queueManager.enqueueGift(gift);
+  io.emit('gift:received', {
+    gift,
+    added: result.added,
+    reason: result.reason || null,
+    item: result.item || null,
+    timestamp: new Date().toISOString(),
+  });
+
+  res.json({ ok: result.added, ...result });
+});
+
+app.put('/api/settings', (req, res) => {
+  const state = queueManager.updateSettings(req.body || {});
+  res.json({ ok: true, state });
+});
+
+// Package Management APIs
+app.post('/api/packages', (req, res) => {
+  const pkg = queueManager.addPackage(req.body || {});
+  res.json({ ok: true, package: pkg });
+});
+
+app.put('/api/packages/:id', (req, res) => {
+  const pkg = queueManager.updatePackage(req.params.id, req.body || {});
+  if (!pkg) return res.status(404).json({ ok: false, error: 'ไม่พบแพคเกจ' });
+  res.json({ ok: true, package: pkg });
+});
+
+app.delete('/api/packages/:id', (req, res) => {
+  const ok = queueManager.deletePackage(req.params.id);
+  res.json({ ok });
+});
+
+// Payment Settings & Pending Slip Approval APIs
+app.put('/api/payment-settings', (req, res) => {
+  const paymentSettings = queueManager.updatePaymentSettings(req.body || {});
+  res.json({ ok: true, paymentSettings });
+});
+
+app.post('/api/slips/:id/approve', (req, res) => {
+  const item = queueManager.approvePendingSlip(req.params.id);
+  if (!item) return res.status(404).json({ ok: false, error: 'ไม่พบสลิปที่รออนุมัติ' });
+  io.emit('transfer:queued', { item });
+  res.json({ ok: true, item });
+});
+
+app.post('/api/slips/:id/reject', (req, res) => {
+  const state = queueManager.rejectPendingSlip(req.params.id);
+  res.json({ ok: true, state });
+});
+
+// Free Queue APIs
+app.post('/api/free-queue/join', (req, res) => {
+  const { uniqueId, nickname, question } = req.body || {};
+  const result = queueManager.enqueueFree({
+    userId: uniqueId,
+    uniqueId,
+    nickname: nickname || uniqueId,
+    question,
+  });
+  if (result.added) {
+    io.emit('free:joined', {
+      uniqueId: result.item.uniqueId,
+      added: true,
+      item: result.item,
+    });
+  }
+  res.status(result.added ? 200 : 400).json({ ok: result.added, ...result });
+});
+
+app.put('/api/free-queue/settings', (req, res) => {
+  const state = queueManager.updateFreeQueueSettings(req.body || {});
+  res.json({ ok: true, state });
+});
+
+app.post('/api/free-queue/next', (_req, res) => {
+  const state = queueManager.nextFreeQueue();
+  res.json({ ok: true, state });
+});
+
+app.post('/api/free-queue/finish-current', (_req, res) => {
+  const state = queueManager.finishFreeCurrentOnly();
+  res.json({ ok: true, state });
+});
+
+app.delete('/api/free-queue/waiting/:id', (req, res) => {
+  const state = queueManager.removeFreeWaiting(req.params.id);
+  res.json({ ok: true, state });
+});
+
+app.post('/api/free-queue/clear', (_req, res) => {
+  const state = queueManager.clearFreeWaiting();
+  res.json({ ok: true, state });
+});
+
+app.post('/api/free-queue/reset-used', (_req, res) => {
+  const state = queueManager.resetFreeQueueUsed();
+  res.json({ ok: true, state });
+});
+
+app.put('/api/free-queue/item/:id/note', (req, res) => {
+  const item = queueManager.updateFreeNote(req.params.id, req.body?.note);
+  if (!item) return res.status(404).json({ ok: false, error: 'ไม่พบคิวฟรีนี้' });
+  res.json({ ok: true, item });
+});
+
+io.on('connection', (socket) => {
+  socket.emit('state:update', queueManager.getState());
+  socket.emit('tiktok:status', tiktokService.getStatus());
+});
+
+server.listen(PORT, () => {
+  console.log(`\n==================================================`);
+  console.log(`  TikTok Live Gift Queue Service is running!`);
+  console.log(`  Admin Dashboard : http://localhost:${PORT}`);
+  console.log(`  Viewer Payment  : http://localhost:${PORT}/pay`);
+  console.log(`  Studio Overlay  : http://localhost:${PORT}/overlay`);
+  console.log(`==================================================\n`);
+});

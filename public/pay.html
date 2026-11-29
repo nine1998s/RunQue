@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>จองคิว &amp; ชำระเงินผ่าน QR Code</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --surface: #141a22;
+      --surface-2: #1c2430;
+      --border: #2a3444;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #25f4ee;
+      --pink: #fe2c55;
+      --green: #10b981;
+      --gold: #f59e0b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      background: radial-gradient(circle at top, #132129, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px 14px 40px;
+    }
+
+    .wrap {
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .hero h1 {
+      font-size: 22px;
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--accent), #a7f3d0);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .step-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    input[type="text"], textarea {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 15px;
+      outline: none;
+      width: 100%;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+
+    .pkg-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 420px) {
+      .pkg-grid { grid-template-columns: 1fr; }
+    }
+
+    .pkg-btn {
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .pkg-btn:hover { border-color: var(--accent); }
+    .pkg-btn.active {
+      border-color: var(--accent);
+      background: rgba(37, 244, 238, 0.10);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .pkg-name { font-size: 14px; font-weight: 700; }
+    .pkg-price { font-size: 16px; font-weight: 800; color: var(--gold); }
+
+    .qr-box {
+      background: #ffffff;
+      color: #111827;
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .qr-box img {
+      width: 220px;
+      height: 220px;
+      object-fit: contain;
+      display: block;
+      margin: 6px auto;
+    }
+    .qr-amount {
+      font-size: 22px;
+      font-weight: 800;
+      color: #047857;
+    }
+
+    .bank-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      width: 100%;
+      transition: opacity 0.15s;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--green); color: #041d15; }
+    .btn-copy {
+      width: auto;
+      padding: 7px 12px;
+      font-size: 12px;
+      background: var(--surface-2);
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+
+    .slip-preview {
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 10px;
+      margin-top: 10px;
+      display: none;
+      border: 1px solid var(--border);
+    }
+
+    .alert {
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 14px;
+      margin-top: 12px;
+      display: none;
+    }
+    .alert.ok {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid var(--green);
+      color: #a7f3d0;
+    }
+    .alert.err {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid #ef4444;
+      color: #fecaca;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1>จองคิวดูดวง &amp; ชำระเงิน</h1>
+      <p>เลือกแพคเกจ สแกน QR Code และแนบสลิปเพื่อขึ้นคิวทันที (ยอดสูงได้คิวก่อน)</p>
+    </div>
+
+    <div class="card" id="pausedBanner" style="display:none; border-color: var(--gold); text-align:center;">
+      <b style="color:var(--gold);">⏸ ขณะนี้แอดมินพักรับคิวชั่วคราว กรุณารอสักครู่</b>
+    </div>
+
+    <div class="card">
+      <div class="step-title">1. ข้อมูลของคุณ</div>
+      <label class="field">
+        ชื่อผู้ใช้ TikTok (@username) หรือชื่อเล่น *
+        <input id="uniqueIdInput" type="text" placeholder="เช่น @myname หรือ ชื่อเล่น" required />
+      </label>
+      <label class="field" style="margin-bottom:0;">
+        หมายเหตุ / เรื่องที่อยากถาม (ไม่บังคับ)
+        <input id="noteInput" type="text" placeholder="เช่น ถามเรื่องงาน/ความรัก" />
+      </label>
+    </div>
+
+    <div class="card" id="freeQueueCard" style="display:none; border-color: var(--green);">
+      <div class="step-title" style="color:var(--green);">🆓 คิวฟรี (จำกัดคนละ 1 ครั้ง/ไลฟ์)</div>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">
+        กรอกชื่อผู้ใช้และคำถามด้านบน แล้วกดปุ่มนี้เพื่อเข้าคิวฟรีได้เลย (ไม่ต้องโอนเงิน)
+      </p>
+      <button type="button" class="btn btn-primary" id="joinFreeBtn">เข้าคิวฟรีตอนนี้</button>
+      <div class="alert" id="freeAlert"></div>
+    </div>
+
+    <div class="card">
+      <div class="step-title">2. เลือกแพคเกจ (เปิดให้บริการวันนี้)</div>
+      <div class="pkg-grid" id="packageGrid">
+        <div style="color:var(--muted); font-size:13px;">กำลังโหลดแพคเกจ...</div>
+      </div>
+    </div>
+
+    <div class="card" id="paymentCard" style="display:none;">
+      <div class="step-title">3. สแกน QR Code เพื่อชำระเงิน</div>
+      <div class="qr-box" id="qrBox" style="display:none;">
+        <div style="font-size:13px; font-weight:700; color:#374151;" id="qrPkgLabel"></div>
+        <div class="qr-amount" id="qrAmountLabel"></div>
+        <img id="qrImg" alt="PromptPay QR Code" />
+        <div style="font-size:12px; color:#6b7280;">PromptPay QR (ยอดเงินล็อกอัตโนมัติ)</div>
+      </div>
+
+      <div class="bank-box">
+        <div>
+          <div style="font-weight:700;" id="bankNameText">-</div>
+          <div style="font-size:16px; font-weight:800; color:var(--accent); letter-spacing:0.5px;" id="accNumText">-</div>
+          <div style="color:var(--muted); font-size:12px;" id="accNameText">-</div>
+        </div>
+        <button type="button" class="btn btn-copy" id="copyAccBtn">คัดลอกเลขบัญชี</button>
+      </div>
+    </div>
+
+    <div class="card" id="slipCard" style="display:none;">
+      <div class="step-title">4. แนบสลิปการโอนเงินเพื่อยืนยันคิว</div>
+      <input id="slipInput" type="file" accept="image/*" style="width:100%; font-size:14px;" />
+      <img id="slipPreview" class="slip-preview" alt="ตัวอย่างสลิป" />
+      <button type="button" class="btn btn-primary" id="submitSlipBtn" style="margin-top:14px;">
+        ยืนยันการชำระเงิน &amp; เข้าคิว
+      </button>
+      <div class="alert" id="resultAlert"></div>
+    </div>
+  </div>
+
+  <script>
+    let payInfo = null;
+    let selectedPkg = null;
+
+    async function loadPayInfo() {
+      const res = await fetch('/api/pay/info');
+      payInfo = await res.json();
+
+      if (payInfo.isPaused) {
+        document.getElementById('pausedBanner').style.display = 'block';
+      }
+      if (payInfo.freeQueueEnabled) {
+        document.getElementById('freeQueueCard').style.display = 'block';
+      }
+
+      document.getElementById('bankNameText').textContent = payInfo.bankName || 'ธนาคาร';
+      document.getElementById('accNumText').textContent = payInfo.accountNumber || '-';
+      document.getElementById('accNameText').textContent = `ชื่อบัญชี: ${payInfo.accountName || '-'}`;
+
+      const grid = document.getElementById('packageGrid');
+      if (!payInfo.packages || payInfo.packages.length === 0) {
+        grid.innerHTML = `<div style="color:var(--muted); font-size:13px;">วันนี้ยังไม่มีแพคเกจที่เปิดให้บริการ</div>`;
+        return;
+      }
+
+      grid.innerHTML = payInfo.packages.map((p) => `
+        <button type="button" class="pkg-btn" data-id="${p.id}" onclick="selectPackage('${p.id}')">
+          <span class="pkg-name">${escapeHtml(p.name)}</span>
+          <span class="pkg-price">${Number(p.price).toLocaleString()} บาท</span>
+        </button>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    async function selectPackage(pkgId) {
+      selectedPkg = payInfo.packages.find((p) => p.id === pkgId);
+      if (!selectedPkg) return;
+
+      document.querySelectorAll('.pkg-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.id === pkgId);
+      });
+
+      document.getElementById('paymentCard').style.display = 'block';
+      document.getElementById('slipCard').style.display = 'block';
+      document.getElementById('resultAlert').style.display = 'none';
+
+      const res = await fetch(`/api/pay/qr?packageId=${encodeURIComponent(pkgId)}`);
+      const data = await res.json();
+
+      const qrBox = document.getElementById('qrBox');
+      if (data.hasPromptPay && data.qrDataUrl) {
+        qrBox.style.display = 'block';
+        document.getElementById('qrPkgLabel').textContent = selectedPkg.name;
+        document.getElementById('qrAmountLabel').textContent = `${Number(selectedPkg.price).toLocaleString()} บาท`;
+        document.getElementById('qrImg').src = data.qrDataUrl;
+      } else {
+        qrBox.style.display = 'none';
+      }
+    }
+
+    document.getElementById('copyAccBtn').addEventListener('click', async () => {
+      if (!payInfo?.accountNumber) return;
+      await navigator.clipboard.writeText(payInfo.accountNumber);
+      document.getElementById('copyAccBtn').textContent = 'คัดลอกแล้ว ✓';
+      setTimeout(() => {
+        document.getElementById('copyAccBtn').textContent = 'คัดลอกเลขบัญชี';
+      }, 2000);
+    });
+
+    document.getElementById('slipInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      const preview = document.getElementById('slipPreview');
+      if (file) {
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = 'block';
+      } else {
+        preview.style.display = 'none';
+      }
+    });
+
+    document.getElementById('submitSlipBtn').addEventListener('click', async () => {
+      const uniqueId = document.getElementById('uniqueIdInput').value.trim();
+      const note = document.getElementById('noteInput').value.trim();
+      const file = document.getElementById('slipInput').files?.[0];
+      const alertEl = document.getElementById('resultAlert');
+
+      const showAlert = (ok, msg) => {
+        alertEl.className = 'alert ' + (ok ? 'ok' : 'err');
+        alertEl.textContent = msg;
+        alertEl.style.display = 'block';
+      };
+
+      if (!uniqueId) return showAlert(false, 'กรุณากรอกชื่อผู้ใช้ TikTok หรือชื่อเล่น');
+      if (!selectedPkg) return showAlert(false, 'กรุณาเลือกแพคเกจที่ต้องการ');
+      if (!file) return showAlert(false, 'กรุณาแนบรูปสลิปการโอนเงิน');
+
+      const btn = document.getElementById('submitSlipBtn');
+      btn.disabled = true;
+      btn.textContent = 'กำลังตรวจสอบสลิป...';
+
+      try {
+        const form = new FormData();
+        form.append('uniqueId', uniqueId);
+        form.append('packageId', selectedPkg.id);
+        form.append('note', note);
+        form.append('slip', file);
+
+        const res = await fetch('/api/pay/submit-slip', { method: 'POST', body: form });
+        const data = await res.json();
+
+        if (!res.ok || !data.ok) {
+          showAlert(false, data.error || 'ตรวจสอบสลิปไม่สำเร็จ');
+        } else {
+          showAlert(true, data.message);
+          document.getElementById('slipInput').value = '';
+          document.getElementById('slipPreview').style.display = 'none';
+        }
+      } catch (err) {
+        showAlert(false, 'เกิดข้อผิดพลาดในการส่งข้อมูล กรุณาลองใหม่');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'ยืนยันการชำระเงิน & เข้าคิว';
+      }
+    });
+
+    document.getElementById('joinFreeBtn').addEventListener('click', async () => {
+      const uniqueId = document.getElementById('uniqueIdInput').value.trim();
+      const question = document.getElementById('noteInput').value.trim();
+      const alertEl = document.getElementById('freeAlert');
+      const showFreeAlert = (ok, msg) => {
+        alertEl.className = 'alert ' + (ok ? 'ok' : 'err');
+        alertEl.textContent = msg;
+        alertEl.style.display = 'block';
+      };
+
+      if (!uniqueId) return showFreeAlert(false, 'กรุณากรอกชื่อผู้ใช้ TikTok หรือชื่อเล่นด้านบนก่อน');
+      const btn = document.getElementById('joinFreeBtn');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/free-queue/join', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ uniqueId, question }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showFreeAlert(false, data.reason || 'ไม่สามารถเข้าคิวฟรีได้');
+        } else {
+          showFreeAlert(true, 'ลงทะเบียนคิวฟรีเรียบร้อยแล้ว! รอเรียกคิวในไลฟ์ได้เลย');
+        }
+      } catch (_) {
+        showFreeAlert(false, 'เกิดข้อผิดพลาด กรุณาลองใหม่');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    loadPayInfo();
+  </script>
+</body>
+</html>

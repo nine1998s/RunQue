@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikTok Live Studio Queue Overlay</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      color: #ffffff;
+      padding: clamp(8px, 2vw, 18px);
+      min-height: 100vh;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    .widget {
+      width: 100%;
+      max-width: 480px;
+      background: rgba(15, 17, 23, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: clamp(12px, 2vw, 18px);
+      padding: clamp(10px, 2vw, 16px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    /* On Tablet & Desktop, when both Paid & Free are active, expand to 2 columns */
+    .widget.two-col {
+      max-width: 920px;
+    }
+
+    .sections-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 768px) {
+      .widget.two-col .sections-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+        align-items: start;
+      }
+    }
+
+    .section-divider-mobile {
+      padding-top: 12px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.18);
+    }
+
+    @media (min-width: 768px) {
+      .widget.two-col .section-divider-mobile {
+        padding-top: 0;
+        border-top: none;
+        padding-left: 18px;
+        border-left: 1px dashed rgba(255, 255, 255, 0.18);
+      }
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .title {
+      font-size: clamp(13px, 2.2vw, 15px);
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      background: linear-gradient(90deg, #fe2c55, #25f4ee);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .count-pill {
+      font-size: clamp(11px, 1.8vw, 12px);
+      font-weight: 700;
+      background: rgba(37, 244, 238, 0.16);
+      color: #25f4ee;
+      border: 1px solid rgba(37, 244, 238, 0.35);
+      padding: 2px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .current-card {
+      background: linear-gradient(135deg, rgba(254, 44, 85, 0.25), rgba(37, 244, 238, 0.18));
+      border: 1px solid rgba(37, 244, 238, 0.5);
+      border-radius: 12px;
+      padding: clamp(10px, 2vw, 13px);
+      margin-bottom: 10px;
+    }
+
+    .current-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .current-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #25f4ee;
+    }
+
+    .time-text {
+      font-size: 11px;
+      color: #cbd5e1;
+      flex-shrink: 0;
+    }
+
+    .current-user {
+      font-size: clamp(15px, 2.6vw, 18px);
+      font-weight: 800;
+      word-break: break-word;
+    }
+
+    .current-gift {
+      font-size: clamp(12px, 2vw, 13px);
+      font-weight: 600;
+      color: #fde68a;
+      margin-top: 4px;
+      word-break: break-word;
+    }
+
+    .current-note {
+      font-size: clamp(11px, 1.8vw, 12px);
+      color: #e0f2fe;
+      margin-top: 5px;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 5px 8px;
+      border-radius: 8px;
+      word-break: break-word;
+    }
+
+    .gift-img {
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+      vertical-align: middle;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .badge-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .empty-current {
+      font-size: 13px;
+      color: #9ca3af;
+      text-align: center;
+      padding: 8px 0;
+    }
+
+    .waiting-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #9ca3af;
+      margin-bottom: 6px;
+    }
+
+    .waiting-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .wait-row {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: clamp(7px, 1.5vw, 9px) 10px;
+      font-size: clamp(12px, 2vw, 13px);
+    }
+
+    .wait-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .wait-left {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .wait-idx {
+      font-weight: 800;
+      color: #fe2c55;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .wait-name {
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .wait-sub {
+      margin-top: 3px;
+      font-size: clamp(11px, 1.8vw, 12px);
+      color: #fde68a;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .wait-note {
+      font-size: 11px;
+      color: #cbd5e1;
+      margin-top: 3px;
+      word-break: break-word;
+    }
+
+    .more-text {
+      text-align: center;
+      font-size: 11px;
+      color: #9ca3af;
+      margin-top: 6px;
+    }
+
+    /* Extra compact adjustments for small Mobile Phones */
+    @media (max-width: 480px) {
+      .widget {
+        border-radius: 12px;
+      }
+      .gift-img {
+        width: 18px;
+        height: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="widget" id="widgetRoot">
+    <div class="sections-grid">
+      <div id="paidSection">
+        <div class="header">
+          <div class="title">LIVE QUEUE • คิวดูดวง</div>
+          <div class="count-pill" id="totalWaiting">รอ 0 คิว</div>
+        </div>
+
+        <div class="current-card" id="currentBox">
+          <div class="empty-current">รอคิวแรก... ส่งของขวัญหรือโอนจองคิวได้เลย!</div>
+        </div>
+
+        <div class="waiting-title">คิวถัดไป</div>
+        <div class="waiting-list" id="waitingBox"></div>
+        <div class="more-text" id="moreBox" style="display:none;"></div>
+      </div>
+
+      <div id="freeSection" class="section-divider-mobile" style="display:none;">
+        <div class="header">
+          <div class="title" style="background:linear-gradient(90deg, #10b981, #25f4ee); -webkit-background-clip:text;">🆓 คิวฟรี (1 ครั้ง/ไลฟ์)</div>
+          <div class="count-pill" id="freeTotalWaiting" style="color:#a7f3d0; border-color:rgba(16,185,129,0.4);">รอ 0 คิว</div>
+        </div>
+        <div class="current-card" id="freeCurrentBox" style="border-color:rgba(16,185,129,0.45);"></div>
+        <div class="waiting-title">คิวฟรีถัดไป</div>
+        <div class="waiting-list" id="freeWaitingBox"></div>
+        <div class="more-text" id="freeMoreBox" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const socket = io();
+    const params = new URLSearchParams(window.location.search);
+    const maxDisplay = Math.max(1, Math.min(20, Number(params.get('limit')) || 5));
+    const mode = params.get('mode') || 'all'; // 'all' | 'paid' | 'free'
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function formatTime(iso) {
+      if (!iso) return '';
+      return new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function formatDisplayUser(item) {
+      const nick = String(item.nickname || '').trim();
+      const uid = String(item.uniqueId || '').trim();
+      if (nick && uid && nick.toLowerCase() !== uid.toLowerCase()) {
+        return `${escapeHtml(nick)} (@${escapeHtml(uid)})`;
+      }
+      return `@${escapeHtml(uid || nick)}`;
+    }
+
+    function formatBadge(item) {
+      if (item.source === 'transfer') {
+        const price = Number(item.amountBaht || 0).toLocaleString();
+        return `<span class="badge-row"><span>💎</span><span>${escapeHtml(item.packageName || item.giftName)} • ${price} บาท</span></span>`;
+      }
+      const coins = Number(item.totalCoins || 0).toLocaleString();
+      const iconHtml = item.giftPictureUrl
+        ? `<img class="gift-img" src="${escapeHtml(item.giftPictureUrl)}" alt="" onerror="this.outerHTML='🎁'" />`
+        : '<span>🎁</span>';
+      return `<span class="badge-row">${iconHtml}<span>${escapeHtml(item.giftName)} x${item.repeatCount} (${coins} 🪙)</span></span>`;
+    }
+
+    socket.on('state:update', (state) => {
+      const waiting = Array.isArray(state.waiting) ? state.waiting : [];
+      document.getElementById('totalWaiting').textContent = `รอ ${waiting.length} คิว`;
+
+      const curBox = document.getElementById('currentBox');
+      if (state.current) {
+        const c = state.current;
+        curBox.innerHTML = `
+          <div class="current-top">
+            <div class="current-label">▶ คิวปัจจุบัน</div>
+            <div class="time-text">เริ่ม ${formatTime(c.startedAt)}</div>
+          </div>
+          <div class="current-user">${formatDisplayUser(c)}</div>
+          <div class="current-gift">${formatBadge(c)}</div>
+          ${c.note ? `<div class="current-note">📝 ${escapeHtml(c.note)}</div>` : ''}
+        `;
+      } else {
+        curBox.innerHTML = `<div class="empty-current">รอคิวแรก... ส่งของขวัญหรือโอนจองคิวได้เลย!</div>`;
+      }
+
+      const waitBox = document.getElementById('waitingBox');
+      const shown = waiting.slice(0, maxDisplay);
+      if (shown.length === 0) {
+        waitBox.innerHTML = `<div style="font-size:12px; color:#9ca3af; padding:4px 0;">ยังไม่มีคิวรอ</div>`;
+      } else {
+        waitBox.innerHTML = shown.map((item, idx) => `
+          <div class="wait-row">
+            <div class="wait-top">
+              <div class="wait-left">
+                <span class="wait-idx">#${idx + 1}</span>
+                <span class="wait-name">${formatDisplayUser(item)}</span>
+              </div>
+              <span class="time-text">${formatTime(item.createdAt)}</span>
+            </div>
+            <div class="wait-sub">${formatBadge(item)}</div>
+            ${item.note ? `<div class="wait-note">📝 ${escapeHtml(item.note)}</div>` : ''}
+          </div>
+        `).join('');
+      }
+
+      const moreBox = document.getElementById('moreBox');
+      if (waiting.length > maxDisplay) {
+        moreBox.style.display = 'block';
+        moreBox.textContent = `และอีก ${waiting.length - maxDisplay} คิวที่รออยู่...`;
+      } else {
+        moreBox.style.display = 'none';
+      }
+
+      // Free Queue section
+      const fq = state.freeQueue || {};
+      const paidSection = document.getElementById('paidSection');
+      const freeSection = document.getElementById('freeSection');
+      const widgetRoot = document.getElementById('widgetRoot');
+
+      const showPaid = mode !== 'free';
+      const showFree = mode === 'free' || (mode !== 'paid' && Boolean(fq.enabled));
+
+      paidSection.style.display = showPaid ? 'block' : 'none';
+      freeSection.style.display = showFree ? 'block' : 'none';
+      widgetRoot.classList.toggle('two-col', showPaid && showFree);
+
+      if (showFree) {
+        if (!showPaid) {
+          freeSection.classList.remove('section-divider-mobile');
+        } else {
+          freeSection.classList.add('section-divider-mobile');
+        }
+
+        const fWait = Array.isArray(fq.waiting) ? fq.waiting : [];
+        document.getElementById('freeTotalWaiting').textContent = `รอ ${fWait.length} คิว`;
+
+        const fCurBox = document.getElementById('freeCurrentBox');
+        if (fq.current) {
+          fCurBox.innerHTML = `
+            <div class="current-top">
+              <div class="current-label" style="color:#a7f3d0;">▶ คิวฟรีปัจจุบัน</div>
+              <div class="time-text">เริ่ม ${formatTime(fq.current.startedAt)}</div>
+            </div>
+            <div class="current-user">${formatDisplayUser(fq.current)}</div>
+            ${fq.current.note ? `<div class="current-note">📝 ${escapeHtml(fq.current.note)}</div>` : ''}
+          `;
+        } else {
+          fCurBox.innerHTML = `<div class="empty-current">รอคิวฟรี... พิมพ์ ${escapeHtml(fq.keyword || '!คิว')} ในแชทได้เลย</div>`;
+        }
+
+        const fWaitBox = document.getElementById('freeWaitingBox');
+        const fShown = fWait.slice(0, maxDisplay);
+        fWaitBox.innerHTML = fShown.length === 0
+          ? `<div style="font-size:12px; color:#9ca3af; padding:2px 0;">ยังไม่มีคิวฟรีรอ</div>`
+          : fShown.map((item, idx) => `
+            <div class="wait-row">
+              <div class="wait-top">
+                <div class="wait-left">
+                  <span class="wait-idx" style="color:#10b981;">#${idx + 1}</span>
+                  <span class="wait-name">${formatDisplayUser(item)}</span>
+                </div>
+                <span class="time-text">${formatTime(item.createdAt)}</span>
+              </div>
+              ${item.note ? `<div class="wait-note">📝 ${escapeHtml(item.note)}</div>` : ''}
+            </div>
+          `).join('');
+
+        const fMoreBox = document.getElementById('freeMoreBox');
+        if (fWait.length > maxDisplay) {
+          fMoreBox.style.display = 'block';
+          fMoreBox.textContent = `และอีก ${fWait.length - maxDisplay} คิวฟรีที่รออยู่...`;
+        } else {
+          fMoreBox.style.display = 'none';
+        }
+      }
+    });
+  </script>
+</body>
+</html>
