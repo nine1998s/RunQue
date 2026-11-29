@@ -54,6 +54,10 @@ const tiktokService = new TikTokService({
 });
 
 // Page Routes
+app.get('/health', (_req, res) => {
+  res.status(200).json({ ok: true });
+});
+
 app.get('/overlay', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'overlay.html'));
 });
@@ -402,9 +406,9 @@ io.on('connection', (socket) => {
   socket.emit('tiktok:status', tiktokService.getStatus());
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, '0.0.0.0', () => {
   console.log(`\n==================================================`);
-  console.log(`  TikTok Live Gift Queue Service is running!`);
+  console.log(`  TikTok Live Gift Queue Service is running on port ${PORT}!`);
   console.log(`  Admin Dashboard : http://localhost:${PORT}`);
   console.log(`  Viewer Payment  : http://localhost:${PORT}/pay`);
   console.log(`  Studio Overlay  : http://localhost:${PORT}/overlay`);
