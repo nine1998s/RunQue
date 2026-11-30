@@ -342,11 +342,27 @@
               <a href="/pay" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button">เปิดดู</button></a>
             </div>
           </div>
-          <div style="font-size:12px; color:var(--muted); margin-bottom:4px; margin-top:10px;">ลิงก์ Overlay (ใส่ใน TikTok Live Studio → Add Source → Link):</div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:4px; margin-top:10px;">ลิงก์ Overlay เฉพาะคิว (TikTok Live Studio → Add Source → Link):</div>
+          <div class="overlay-bar">
+            <span class="overlay-url" id="overlayQueueUrlText"></span>
+            <div style="display:flex; gap:6px;">
+              <button class="btn-cyan" id="copyOverlayQueueBtn">คัดลอก</button>
+              <a href="/overlay-queue" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button">เปิดดู</button></a>
+            </div>
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:4px; margin-top:10px;">ลิงก์ Overlay เฉพาะโหลของขวัญ + Top คนให้ของขวัญ (แยกอีก Source):</div>
+          <div class="overlay-bar">
+            <span class="overlay-url" id="overlayJarUrlText"></span>
+            <div style="display:flex; gap:6px;">
+              <button class="btn-cyan" id="copyOverlayJarBtn">คัดลอก</button>
+              <a href="/overlay-jar" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button">เปิดดู</button></a>
+            </div>
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:4px; margin-top:10px;">ลิงก์ Overlay รวม (คิว + โหลในหน้าเดียว):</div>
           <div class="overlay-bar">
             <span class="overlay-url" id="overlayUrlText"></span>
             <div style="display:flex; gap:6px;">
-              <button class="btn-cyan" id="copyOverlayBtn">คัดลอก</button>
+              <button class="btn-ghost" id="copyOverlayBtn">คัดลอก</button>
               <a href="/overlay" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button">เปิดดู</button></a>
             </div>
           </div>
@@ -517,8 +533,12 @@
     };
 
     const overlayUrl = `${window.location.origin}/overlay`;
+    const overlayQueueUrl = `${window.location.origin}/overlay-queue`;
+    const overlayJarUrl = `${window.location.origin}/overlay-jar`;
     const payUrl = `${window.location.origin}/pay`;
     document.getElementById('overlayUrlText').textContent = overlayUrl;
+    document.getElementById('overlayQueueUrlText').textContent = overlayQueueUrl;
+    document.getElementById('overlayJarUrlText').textContent = overlayJarUrl;
     document.getElementById('payUrlText').textContent = payUrl;
 
     function showToast(msg) {
@@ -896,7 +916,17 @@
 
     document.getElementById('copyOverlayBtn').addEventListener('click', async () => {
       await navigator.clipboard.writeText(overlayUrl);
-      showToast('คัดลอกลิงก์ Overlay แล้ว!');
+      showToast('คัดลอกลิงก์ Overlay รวมแล้ว!');
+    });
+
+    document.getElementById('copyOverlayQueueBtn').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(overlayQueueUrl);
+      showToast('คัดลอกลิงก์ Overlay เฉพาะคิวแล้ว!');
+    });
+
+    document.getElementById('copyOverlayJarBtn').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(overlayJarUrl);
+      showToast('คัดลอกลิงก์ Overlay เฉพาะโหลของขวัญแล้ว!');
     });
 
     document.getElementById('copyPayBtn').addEventListener('click', async () => {

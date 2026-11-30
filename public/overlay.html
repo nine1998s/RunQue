@@ -2455,6 +2455,12 @@
       100% { transform: scaleX(1.12); filter: hue-rotate(90deg); }
     }
 
+    /* Separate Overlay Views (/overlay-jar and /overlay-queue) */
+    body[data-view="jar"] #widgetRoot { display: none !important; }
+    body[data-view="jar"] #giftJarPanel { display: block !important; width: 100%; max-width: 480px; }
+    body[data-view="jar"][data-theme="marmot"] #giftJarPanel { max-width: 500px; }
+    body[data-view="queue"] #giftJarPanel { display: none !important; }
+
     /* --- Reduced motion --- */
     @media (prefers-reduced-motion: reduce) {
 
@@ -2574,7 +2580,10 @@
     let lastCurrentId;
     const params = new URLSearchParams(window.location.search);
     const maxDisplay = Math.max(1, Math.min(20, Number(params.get('limit')) || 5));
-    const mode = params.get('mode') || 'all'; // 'all' | 'paid' | 'free'
+    const mode = params.get('mode') || 'all'; // 'all' | 'paid' | 'free' | 'jar' | 'queue'
+    const cleanPath = window.location.pathname.replace(/\/+$/, '');
+    const viewPart = params.get('view') || (cleanPath === '/overlay-jar' || mode === 'jar' ? 'jar' : cleanPath === '/overlay-queue' || mode === 'queue' ? 'queue' : 'both');
+    document.body.dataset.view = viewPart;
 
     function escapeHtml(str) {
       return String(str || '')
@@ -2631,7 +2640,9 @@
       document.body.dataset.layout = VALID_LAYOUTS.includes(layout) ? layout : 'horizontal';
       const jarPanel = document.getElementById('giftJarPanel');
       if (jarPanel) {
-        jarPanel.style.display = state?.settings?.showGiftJarAnimation !== false ? 'block' : 'none';
+        if (viewPart === 'jar') jarPanel.style.display = 'block';
+        else if (viewPart === 'queue') jarPanel.style.display = 'none';
+        else jarPanel.style.display = state?.settings?.showGiftJarAnimation !== false ? 'block' : 'none';
       }
 
       if (state?.giftJar) {

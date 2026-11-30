@@ -61,7 +61,7 @@ app.get('/health', (_req, res) => {
   res.status(200).json({ ok: true });
 });
 
-app.get('/overlay', (_req, res) => {
+app.get(['/overlay', '/overlay-jar', '/overlay-queue'], (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'overlay.html'));
 });
 
