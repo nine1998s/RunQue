@@ -53,6 +53,8 @@ const tiktokService = new TikTokService({
   },
 });
 
+tiktokService.loadGiftCatalog().catch(() => {});
+
 // Page Routes
 app.get('/health', (_req, res) => {
   res.status(200).json({ ok: true });
@@ -278,18 +280,21 @@ app.post('/api/queue/waiting/:id/move', (req, res) => {
   res.json({ ok: true, state });
 });
 
-app.post('/api/queue/simulate', (req, res) => {
+app.post('/api/queue/simulate', async (req, res) => {
   const body = req.body || {};
   const uniqueId = String(body.uniqueId || 'viewer_test').trim().replace(/^@+/, '');
+  const giftName = String(body.giftName || 'Rose').trim();
+  await tiktokService.loadGiftCatalog().catch(() => {});
+  const catalogGift = tiktokService.findGiftCatalogEntry(giftName);
   const gift = {
     userId: uniqueId,
     uniqueId,
     nickname: String(body.nickname || uniqueId).trim(),
     profilePictureUrl: '',
-    giftId: 0,
-    giftName: String(body.giftName || 'Rose').trim(),
-    giftPictureUrl: '',
-    diamondCount: Number(body.diamondCount ?? 1),
+    giftId: catalogGift?.id || 0,
+    giftName,
+    giftPictureUrl: catalogGift?.imageUrl || '',
+    diamondCount: Number(body.diamondCount ?? catalogGift?.diamondCount ?? 1),
     repeatCount: Number(body.repeatCount ?? 1),
     isManual: true,
   };

@@ -1494,7 +1494,7 @@
       }
       const coins = Number(item.totalCoins || 0).toLocaleString();
       const iconHtml = item.giftPictureUrl
-        ? `<img class="gift-img" src="${escapeHtml(item.giftPictureUrl)}" alt="" onerror="this.outerHTML='🎁'" />`
+        ? `<img class="gift-img" src="${escapeHtml(item.giftPictureUrl)}" referrerpolicy="no-referrer" alt="" onerror="this.outerHTML='🎁'" />`
         : '<span>🎁</span>';
       return `<span class="badge-row">${iconHtml}<span>${escapeHtml(item.giftName)} x${item.repeatCount} (${coins} 🪙)</span></span>`;
     }
@@ -1685,12 +1685,13 @@
 
       if (gift.giftPictureUrl) {
         const img = document.createElement('img');
+        img.referrerPolicy = 'no-referrer';
         img.src = gift.giftPictureUrl;
         img.alt = gift.giftName || '';
-        img.onerror = () => { el.textContent = jarFallbackIcon(); };
+        img.onerror = () => { el.textContent = '🎁'; };
         el.appendChild(img);
       } else {
-        el.textContent = jarFallbackIcon();
+        el.textContent = '🎁';
       }
 
       jarItems.appendChild(el);

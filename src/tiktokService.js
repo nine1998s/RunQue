@@ -6,12 +6,26 @@ function loadTikTokModule() {
   return _tiktokModulePromise;
 }
 
+const GIFT_LIST_URL = 'https://webcast.tiktok.com/webcast/gift/list/?aid=1988&app_name=tiktok_web';
+const GIFT_CATALOG_TTL_MS = 6 * 60 * 60 * 1000;
+
+function pickImageUrl(img) {
+  if (!img) return '';
+  const list = img.urlList || img.url_list || img.url || [];
+  if (!Array.isArray(list) || list.length === 0) return '';
+  return list.find((u) => typeof u === 'string' && u && !/\.heic(\?|$)/i.test(u)) || list[0] || '';
+}
+
 class TikTokService {
   constructor({ onGift, onChat, onStatus }) {
     this.onGift = typeof onGift === 'function' ? onGift : () => {};
     this.onChat = typeof onChat === 'function' ? onChat : () => {};
     this.onStatus = typeof onStatus === 'function' ? onStatus : () => {};
     this.connection = null;
+    this.giftCatalogById = new Map();
+    this.giftCatalogByName = new Map();
+    this.giftCatalogLoadedAt = 0;
+    this.giftCatalogPromise = null;
     this.status = {
       state: 'disconnected', // 'disconnected' | 'connecting' | 'connected' | 'error'
       username: '',
@@ -20,6 +34,66 @@ class TikTokService {
       error: null,
       connectedAt: null,
     };
+  }
+
+  async loadGiftCatalog(force = false) {
+    const now = Date.now();
+    if (!force && this.giftCatalogById.size > 0 && now - this.giftCatalogLoadedAt < GIFT_CATALOG_TTL_MS) {
+      return this.giftCatalogById.size;
+    }
+    if (this.giftCatalogPromise) return this.giftCatalogPromise;
+
+    this.giftCatalogPromise = (async () => {
+      try {
+        const res = await fetch(GIFT_LIST_URL, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+          },
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!res.ok) return 0;
+        const json = await res.json();
+        const pages = json?.data?.pages || [];
+        const gifts = json?.data?.gifts || pages.flatMap((p) => p.gifts || []);
+        for (const g of gifts) {
+          const imageUrl =
+            pickImageUrl(g?.image) ||
+            pickImageUrl(g?.icon) ||
+            pickImageUrl(g?.preview_image);
+          if (!imageUrl) continue;
+          const entry = {
+            id: g.id ? String(g.id) : null,
+            name: String(g.name || '').trim(),
+            diamondCount: Number(g.diamond_count ?? 0),
+            imageUrl,
+          };
+          if (entry.id) this.giftCatalogById.set(entry.id, entry);
+          if (entry.name) this.giftCatalogByName.set(entry.name.toLowerCase(), entry);
+        }
+        this.giftCatalogLoadedAt = Date.now();
+        console.log(`[TikTokService] Loaded ${this.giftCatalogById.size} official TikTok gifts`);
+        return this.giftCatalogById.size;
+      } catch (err) {
+        console.warn('[TikTokService] Gift catalog load skipped:', err?.message || err);
+        return 0;
+      } finally {
+        this.giftCatalogPromise = null;
+      }
+    })();
+
+    return this.giftCatalogPromise;
+  }
+
+  findGiftCatalogEntry(giftName, giftId) {
+    if (giftId) {
+      const byId = this.giftCatalogById.get(String(giftId));
+      if (byId) return byId;
+    }
+    if (giftName) {
+      const byName = this.giftCatalogByName.get(String(giftName).trim().toLowerCase());
+      if (byName) return byName;
+    }
+    return null;
   }
 
   getStatus() {
@@ -51,13 +125,15 @@ class TikTokService {
         '';
     }
 
+    const pieceGift = data.common?.displayText?.pieces?.find((p) => p?.giftValue?.gift)?.giftValue?.gift;
     const giftName =
       giftDetails.giftName ||
       giftDetails.name ||
       data.giftName ||
+      pieceGift?.name ||
       `Gift #${data.giftId || ''}`;
     const diamondCount = Number(
-      giftDetails.diamondCount ?? data.diamondCount ?? 0
+      giftDetails.diamondCount ?? data.diamondCount ?? pieceGift?.diamondCount ?? 0
     );
     const giftType = Number(
       giftDetails.giftType ?? giftDetails.type ?? data.giftType ?? 0
@@ -68,12 +144,33 @@ class TikTokService {
     let giftPictureUrl = data.giftPictureUrl || '';
     if (!giftPictureUrl) {
       giftPictureUrl =
-        giftDetails.giftImage?.url?.[0] ||
-        giftDetails.image?.urlList?.[0] ||
-        giftDetails.icon?.urlList?.[0] ||
-        giftDetails.previewImage?.urlList?.[0] ||
-        data.extendedGiftInfo?.image?.urlList?.[0] ||
+        pickImageUrl(giftDetails.giftImage) ||
+        pickImageUrl(giftDetails.image) ||
+        pickImageUrl(giftDetails.icon) ||
+        pickImageUrl(giftDetails.previewImage) ||
+        pickImageUrl(giftDetails.giftLabelIcon) ||
+        pickImageUrl(giftDetails.colorInfos?.[0]?.giftImage) ||
+        pickImageUrl(data.extendedGiftInfo?.image) ||
+        pickImageUrl(data.extendedGiftInfo?.icon) ||
+        pickImageUrl(pieceGift?.image) ||
+        pickImageUrl(pieceGift?.icon) ||
         '';
+    }
+
+    const catalogMatch = this.findGiftCatalogEntry(giftName, data.giftId);
+    if (!giftPictureUrl && catalogMatch?.imageUrl) {
+      giftPictureUrl = catalogMatch.imageUrl;
+    } else if (giftPictureUrl) {
+      const entry = {
+        id: data.giftId ? String(data.giftId) : null,
+        name: String(giftName || '').trim(),
+        diamondCount,
+        imageUrl: giftPictureUrl,
+      };
+      if (entry.id && !this.giftCatalogById.has(entry.id)) this.giftCatalogById.set(entry.id, entry);
+      if (entry.name && !this.giftCatalogByName.has(entry.name.toLowerCase())) {
+        this.giftCatalogByName.set(entry.name.toLowerCase(), entry);
+      }
     }
 
     return {
