@@ -32,7 +32,7 @@ const DEFAULT_SETTINGS = {
   overlayLayout: 'horizontal', // 'horizontal' | 'vertical'
 };
 
-const VALID_OVERLAY_THEMES = ['default', 'pixar', 'shinchan'];
+const VALID_OVERLAY_THEMES = ['default', 'pixar', 'shinchan', 'royal_arcane'];
 const VALID_OVERLAY_LAYOUTS = ['horizontal', 'vertical'];
 
 const DEFAULT_PAYMENT_SETTINGS = {

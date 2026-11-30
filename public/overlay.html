@@ -7,7 +7,7 @@
   <title>TikTok Live Studio Queue Overlay</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&family=Mitr:wght@400;500;600&display=swap"
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Mali:wght@500;700&family=Mitr:wght@400;500;600&family=Noto+Serif+Thai:wght@500;700&display=swap"
     rel="stylesheet" />
   <script src="/socket.io/socket.io.js"></script>
   <style>
@@ -1377,6 +1377,256 @@
       }
     }
 
+    /* ==========================================================
+       THEME: ROYAL ARCANE — LUXURY FANTASY LIVE OVERLAY
+       Antique gold · dark bronze · baroque filigree · gemstones
+       ========================================================== */
+    body[data-theme="royal_arcane"] {
+      --ra-gold: #B88A45;
+      --ra-warm-gold: #D6B36A;
+      --ra-bronze: #5B3927;
+      --ra-brown: #3A241B;
+      --ra-burgundy: #4A1727;
+      --ra-purple: #30213F;
+      --ra-ivory: #F4E5C6;
+      --ra-blue: #6BC8FF;
+      --ra-pink: #FF8FC8;
+      --ra-filigree: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M4 44 L4 14 Q4 4 14 4 L44 4' fill='none' stroke='%23D6B36A' stroke-width='2.5'/%3E%3Cpath d='M9 38 L9 17 Q9 9 17 9 L38 9' fill='none' stroke='%23B88A45' stroke-width='1.2' opacity='.85'/%3E%3Cpath d='M4 20 C12 20 14 14 10 10 C6 6 14 4 20 10 C24 14 16 20 22 14' fill='none' stroke='%23D6B36A' stroke-width='1.5' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='10' r='3.5' fill='%236BC8FF' stroke='%23D6B36A' stroke-width='1.3'/%3E%3C/svg%3E");
+      font-family: 'Cinzel', 'Noto Serif Thai', 'Mitr', serif;
+    }
+
+    body[data-theme="royal_arcane"] .widget,
+    body[data-theme="royal_arcane"] .jar-panel {
+      position: relative;
+      color: var(--ra-ivory);
+      background:
+        var(--ra-filigree) top 4px left 4px / 34px 34px no-repeat,
+        linear-gradient(165deg, rgba(74, 23, 39, 0.94) 0%, rgba(48, 33, 63, 0.96) 55%, rgba(58, 36, 27, 0.96) 100%);
+      border: 2.5px solid var(--ra-gold);
+      border-radius: 14px;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      box-shadow:
+        inset 0 0 0 2px var(--ra-bronze),
+        inset 0 0 0 4px rgba(214, 179, 106, 0.35),
+        inset 0 0 28px rgba(0, 0, 0, 0.65),
+        0 14px 34px rgba(0, 0, 0, 0.7);
+      padding: 20px clamp(14px, 2.4vw, 20px) clamp(14px, 2.4vw, 20px);
+    }
+
+    body[data-theme="royal_arcane"] .widget::before,
+    body[data-theme="royal_arcane"] .jar-panel::before {
+      content: '⚜️';
+      position: absolute;
+      top: -15px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 16px;
+      line-height: 1;
+      padding: 3px 12px;
+      background: linear-gradient(180deg, #5B3927, #3A241B);
+      border: 2px solid var(--ra-warm-gold);
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+    }
+
+    body[data-theme="royal_arcane"] .header {
+      border-bottom: 1.5px solid rgba(214, 179, 106, 0.45);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      position: relative;
+    }
+
+    body[data-theme="royal_arcane"] .title,
+    body[data-theme="royal_arcane"] #freeSection .title {
+      background: linear-gradient(180deg, #FFF3D1 0%, #D6B36A 55%, #B88A45 100%) !important;
+      -webkit-background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+      font-family: 'Cinzel', 'Noto Serif Thai', serif;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
+    }
+
+    body[data-theme="royal_arcane"] .title::before {
+      content: '👑 ';
+      -webkit-text-fill-color: initial;
+    }
+
+    body[data-theme="royal_arcane"] .count-pill {
+      background: linear-gradient(180deg, #4A1727, #30213F) !important;
+      color: var(--ra-ivory) !important;
+      border: 1.5px solid var(--ra-warm-gold) !important;
+      border-radius: 6px;
+      font-weight: 700;
+      box-shadow: inset 0 0 8px rgba(214, 179, 106, 0.2), 0 3px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    body[data-theme="royal_arcane"] .current-card {
+      position: relative;
+      background: linear-gradient(145deg, rgba(74, 23, 39, 0.95), rgba(58, 36, 27, 0.96)) !important;
+      border: 2px solid var(--ra-warm-gold) !important;
+      border-radius: 10px;
+      box-shadow:
+        inset 0 0 0 2px var(--ra-bronze),
+        inset 0 0 22px rgba(107, 200, 255, 0.14),
+        0 8px 20px rgba(0, 0, 0, 0.55);
+      padding: clamp(12px, 2.2vw, 16px);
+      margin-bottom: 12px;
+    }
+
+    body[data-theme="royal_arcane"] .current-card::before {
+      content: '💎';
+      position: absolute;
+      top: -11px;
+      right: 14px;
+      font-size: 16px;
+      filter: drop-shadow(0 0 8px rgba(107, 200, 255, 0.8));
+      pointer-events: none;
+    }
+
+    body[data-theme="royal_arcane"] .current-label {
+      display: inline-block;
+      background: linear-gradient(180deg, #D6B36A, #B88A45);
+      color: #3A241B !important;
+      border: 1px solid #F4E5C6;
+      border-radius: 4px;
+      padding: 1px 8px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.9px;
+    }
+
+    body[data-theme="royal_arcane"] .current-user {
+      color: var(--ra-ivory);
+      font-size: clamp(17px, 3vw, 22px);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+      margin-top: 4px;
+    }
+
+    body[data-theme="royal_arcane"] .current-gift {
+      color: var(--ra-warm-gold);
+      font-weight: 600;
+    }
+
+    body[data-theme="royal_arcane"] .current-note {
+      background: rgba(24, 14, 22, 0.72);
+      color: var(--ra-ivory);
+      border: 1px solid rgba(214, 179, 106, 0.4);
+      border-radius: 6px;
+    }
+
+    body[data-theme="royal_arcane"] .time-text {
+      color: #C7B299;
+    }
+
+    body[data-theme="royal_arcane"] .empty-current {
+      color: #C7B299;
+    }
+
+    body[data-theme="royal_arcane"] .waiting-title {
+      color: var(--ra-warm-gold);
+      letter-spacing: 0.6px;
+      font-weight: 700;
+      border-left: 3px solid var(--ra-gold);
+      padding-left: 8px;
+      margin-bottom: 8px;
+    }
+
+    body[data-theme="royal_arcane"] .wait-row {
+      background: linear-gradient(135deg, rgba(48, 33, 63, 0.88), rgba(58, 36, 27, 0.9));
+      border: 1.5px solid var(--ra-gold);
+      border-radius: 8px;
+      box-shadow: inset 0 0 0 1px rgba(91, 57, 39, 0.9), 0 4px 10px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    body[data-theme="royal_arcane"] .wait-row:hover {
+      transform: translateY(-2px);
+      border-color: var(--ra-warm-gold);
+    }
+
+    body[data-theme="royal_arcane"] .wait-idx {
+      color: var(--ra-warm-gold);
+      font-weight: 800;
+    }
+
+    body[data-theme="royal_arcane"] .wait-name {
+      color: var(--ra-ivory);
+    }
+
+    body[data-theme="royal_arcane"] .wait-sub {
+      color: #E7C88B;
+    }
+
+    body[data-theme="royal_arcane"] .wait-note {
+      color: #D8C7B2;
+    }
+
+    body[data-theme="royal_arcane"] .more-text {
+      color: #C7B299;
+    }
+
+    body[data-theme="royal_arcane"] .section-divider-mobile {
+      border-color: rgba(214, 179, 106, 0.4) !important;
+    }
+
+    /* Royal Arcane Crystal Treasure Vessel */
+    body[data-theme="royal_arcane"] .jar-rim {
+      width: 108px;
+      height: 15px;
+      background: linear-gradient(180deg, #F4E5C6 0%, #D6B36A 45%, #5B3927 100%);
+      border: 2px solid var(--ra-warm-gold);
+      border-radius: 6px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+    }
+
+    body[data-theme="royal_arcane"] .jar-neck {
+      width: 86px;
+      height: 10px;
+      background: rgba(48, 33, 63, 0.75);
+      border-left: 2px solid var(--ra-gold);
+      border-right: 2px solid var(--ra-gold);
+    }
+
+    body[data-theme="royal_arcane"] .jar-body {
+      background: radial-gradient(circle at 50% 35%, rgba(107, 200, 255, 0.16), rgba(48, 33, 63, 0.78) 65%, rgba(74, 23, 39, 0.9));
+      border: 2.5px solid var(--ra-warm-gold);
+      border-radius: 26px 26px 38px 38px;
+      box-shadow:
+        inset 0 0 0 2px var(--ra-bronze),
+        inset 0 0 24px rgba(107, 200, 255, 0.22),
+        0 10px 26px rgba(0, 0, 0, 0.65);
+    }
+
+    body[data-theme="royal_arcane"] .jar-body.jar-pulse {
+      border-color: var(--ra-blue);
+      box-shadow:
+        inset 0 0 28px rgba(107, 200, 255, 0.45),
+        0 0 24px rgba(255, 143, 200, 0.55);
+    }
+
+    body[data-theme="royal_arcane"] .jar-liquid {
+      background: linear-gradient(180deg, rgba(107, 200, 255, 0.35), rgba(255, 143, 200, 0.3), rgba(74, 23, 39, 0.65));
+      border-top: 1.5px solid rgba(107, 200, 255, 0.75);
+    }
+
+    body[data-theme="royal_arcane"] .jar-shine {
+      background: linear-gradient(180deg, rgba(244, 229, 198, 0.38), rgba(244, 229, 198, 0.02));
+    }
+
+    body[data-theme="royal_arcane"] .jar-last {
+      color: var(--ra-ivory);
+    }
+
+    body[data-theme="royal_arcane"] .jar-pop-tag {
+      background: linear-gradient(180deg, #4A1727, #30213F);
+      color: var(--ra-ivory);
+      border: 1.5px solid var(--ra-warm-gold);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+    }
+
     /* --- Reduced motion --- */
     @media (prefers-reduced-motion: reduce) {
 
@@ -1500,7 +1750,7 @@
     }
 
     socket.on('state:update', (state) => {
-      const VALID_THEMES = ['default', 'pixar', 'shinchan'];
+      const VALID_THEMES = ['default', 'pixar', 'shinchan', 'royal_arcane'];
       const VALID_LAYOUTS = ['horizontal', 'vertical'];
       const qTheme = params.get('theme');
       const qLayout = params.get('layout');
