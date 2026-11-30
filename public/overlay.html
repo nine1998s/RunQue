@@ -132,27 +132,41 @@
     }
 
     .current-user {
-      font-size: clamp(15px, 2.6vw, 18px);
+      font-size: clamp(19px, 3.2vw, 24px);
       font-weight: 800;
+      line-height: 1.25;
       word-break: break-word;
     }
 
     .current-gift {
-      font-size: clamp(12px, 2vw, 13px);
-      font-weight: 600;
+      font-size: clamp(14px, 2.3vw, 16px);
+      font-weight: 700;
       color: #fde68a;
-      margin-top: 4px;
+      margin-top: 6px;
       word-break: break-word;
     }
 
+    .current-gift .gift-img {
+      width: 24px;
+      height: 24px;
+    }
+
     .current-note {
-      font-size: clamp(11px, 1.8vw, 12px);
+      font-size: clamp(13.5px, 2.1vw, 15px);
+      line-height: 1.5;
       color: #e0f2fe;
-      margin-top: 5px;
-      background: rgba(0, 0, 0, 0.25);
-      padding: 5px 8px;
+      margin-top: 8px;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 7px 10px;
       border-radius: 8px;
       word-break: break-word;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .note-line {
+      display: block;
     }
 
     .gift-img {
@@ -195,8 +209,8 @@
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 10px;
-      padding: clamp(7px, 1.5vw, 9px) 10px;
-      font-size: clamp(12px, 2vw, 13px);
+      padding: clamp(8px, 1.6vw, 11px) 12px;
+      font-size: clamp(14px, 2.2vw, 16px);
     }
 
     .wait-top {
@@ -216,18 +230,20 @@
     .wait-idx {
       font-weight: 800;
       color: #fe2c55;
-      font-size: 12px;
+      font-size: clamp(13px, 2vw, 15px);
       flex-shrink: 0;
     }
 
     .wait-name {
-      font-weight: 700;
+      font-weight: 800;
+      font-size: clamp(14.5px, 2.3vw, 16.5px);
       word-break: break-word;
     }
 
     .wait-sub {
-      margin-top: 3px;
-      font-size: clamp(11px, 1.8vw, 12px);
+      margin-top: 4px;
+      font-size: clamp(13px, 2vw, 14.5px);
+      font-weight: 600;
       color: #fde68a;
       display: flex;
       flex-wrap: wrap;
@@ -236,10 +252,14 @@
     }
 
     .wait-note {
-      font-size: 11px;
+      font-size: clamp(12.5px, 1.9vw, 14px);
+      line-height: 1.45;
       color: #cbd5e1;
-      margin-top: 3px;
+      margin-top: 5px;
       word-break: break-word;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
     }
 
     .more-text {
@@ -1737,6 +1757,17 @@
       return `@${escapeHtml(uid || nick)}`;
     }
 
+    function formatNoteHtml(note) {
+      const lines = String(note || '')
+        .split(/\r?\n|\s+•\s+/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+      if (lines.length === 0) return '';
+      return lines
+        .map((line, i) => `<span class="note-line">${i === 0 ? '📝' : '💬'} ${escapeHtml(line)}</span>`)
+        .join('');
+    }
+
     function formatBadge(item) {
       if (item.source === 'transfer') {
         const price = Number(item.amountBaht || 0).toLocaleString();
@@ -1786,7 +1817,7 @@
           </div>
           <div class="current-user">${formatDisplayUser(c)}</div>
           <div class="current-gift">${formatBadge(c)}</div>
-          ${c.note ? `<div class="current-note">📝 ${escapeHtml(c.note)}</div>` : ''}
+          ${c.note ? `<div class="current-note">${formatNoteHtml(c.note)}</div>` : ''}
         `;
       } else {
         curBox.innerHTML = `<div class="empty-current">รอคิวแรก... ส่งของขวัญหรือโอนจองคิวได้เลย!</div>`;
@@ -1818,7 +1849,7 @@
               <span class="time-text">${formatTime(item.createdAt)}</span>
             </div>
             <div class="wait-sub">${formatBadge(item)}</div>
-            ${item.note ? `<div class="wait-note">📝 ${escapeHtml(item.note)}</div>` : ''}
+            ${item.note ? `<div class="wait-note">${formatNoteHtml(item.note)}</div>` : ''}
           </div>
         `;
         }).join('');
@@ -1863,7 +1894,7 @@
               <div class="time-text">เริ่ม ${formatTime(fq.current.startedAt)}</div>
             </div>
             <div class="current-user">${formatDisplayUser(fq.current)}</div>
-            ${fq.current.note ? `<div class="current-note">📝 ${escapeHtml(fq.current.note)}</div>` : ''}
+            ${fq.current.note ? `<div class="current-note">${formatNoteHtml(fq.current.note)}</div>` : ''}
           `;
         } else {
           fCurBox.innerHTML = `<div class="empty-current">รอคิวฟรี... พิมพ์ ${escapeHtml(fq.keyword || '!คิว')} ในแชทได้เลย</div>`;
@@ -1882,7 +1913,7 @@
                 </div>
                 <span class="time-text">${formatTime(item.createdAt)}</span>
               </div>
-              ${item.note ? `<div class="wait-note">📝 ${escapeHtml(item.note)}</div>` : ''}
+              ${item.note ? `<div class="wait-note">${formatNoteHtml(item.note)}</div>` : ''}
             </div>
           `).join('');
 

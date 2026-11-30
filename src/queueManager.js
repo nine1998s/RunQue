@@ -356,11 +356,18 @@ class QueueManager {
         item.note = text;
         item.noteSource = 'chat';
         changed = true;
-      } else if (item.note !== text && !item.note.includes(text)) {
-        const combined = `${item.note} • ${text}`;
-        item.note = combined.length <= 180 ? combined : text;
-        item.noteSource = 'chat';
-        changed = true;
+      } else {
+        const lines = String(item.note).split('\n').map((l) => l.trim()).filter(Boolean);
+        if (!lines.includes(text)) {
+          lines.push(text);
+          while (lines.length > 6 || lines.join('\n').length > 400) {
+            if (lines.length <= 1) break;
+            lines.shift();
+          }
+          item.note = lines.join('\n');
+          item.noteSource = 'chat';
+          changed = true;
+        }
       }
     }
 
