@@ -466,6 +466,26 @@
               <input id="setShowGiftJar" type="checkbox" checked />
               แสดง Animation โหลแก้วรับของขวัญใน Overlay
             </label>
+            <div class="form-grid" style="margin-top:8px;">
+              <label class="field">
+                ธีม Overlay
+                <select id="setOverlayTheme">
+                  <option value="default">🌙 Default (Dark Glass)</option>
+                  <option value="pixar">💡 Pixar (สดใส การ์ตูน 3D)</option>
+                  <option value="shinchan">🖍️ Crayon Shinchan (สีเทียน)</option>
+                </select>
+              </label>
+              <label class="field">
+                การจัดวาง Overlay
+                <select id="setOverlayLayout">
+                  <option value="horizontal">↔️ แนวนอน (Horizontal)</option>
+                  <option value="vertical">↕️ แนวตั้ง (Vertical)</option>
+                </select>
+              </label>
+            </div>
+            <div style="font-size:12px; color:var(--muted); margin:2px 0 6px;">
+              ทางลัดใน OBS: เติม <code>?theme=pixar&amp;layout=vertical</code> ท้ายลิงก์ /overlay เพื่อบังคับธีม/แนวเฉพาะแหล่งภาพนั้น
+            </div>
             <button type="submit" class="btn-ghost" style="margin-top:6px;">บันทึกการตั้งค่า</button>
           </form>
         </div>
@@ -699,6 +719,8 @@
       document.getElementById('setAllowDup').checked = s.allowDuplicateUser !== false;
       document.getElementById('setAutoStart').checked = s.autoStartFirst !== false;
       document.getElementById('setShowGiftJar').checked = s.showGiftJarAnimation !== false;
+      document.getElementById('setOverlayTheme').value = s.overlayTheme || 'default';
+      document.getElementById('setOverlayLayout').value = s.overlayLayout || 'horizontal';
 
       // History
       document.getElementById('historyCount').textContent = appState.history.length;
@@ -917,6 +939,8 @@
         allowDuplicateUser: document.getElementById('setAllowDup').checked,
         autoStartFirst: document.getElementById('setAutoStart').checked,
         showGiftJarAnimation: document.getElementById('setShowGiftJar').checked,
+        overlayTheme: document.getElementById('setOverlayTheme').value,
+        overlayLayout: document.getElementById('setOverlayLayout').value,
       });
       showToast('บันทึกการตั้งค่าแล้ว');
     });

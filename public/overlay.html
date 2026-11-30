@@ -1,12 +1,21 @@
 <!DOCTYPE html>
 <html lang="th">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TikTok Live Studio Queue Overlay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&family=Mitr:wght@400;500;600&display=swap"
+    rel="stylesheet" />
   <script src="/socket.io/socket.io.js"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
     body {
       background: transparent;
@@ -245,6 +254,7 @@
       .widget {
         border-radius: 12px;
       }
+
       .gift-img {
         width: 18px;
         height: 18px;
@@ -313,10 +323,25 @@
     }
 
     @keyframes jarPopFloat {
-      0% { opacity: 0; transform: translateY(10px) scale(0.9); }
-      20% { opacity: 1; transform: translateY(0) scale(1); }
-      80% { opacity: 1; transform: translateY(-10px) scale(1); }
-      100% { opacity: 0; transform: translateY(-18px) scale(0.95); }
+      0% {
+        opacity: 0;
+        transform: translateY(10px) scale(0.9);
+      }
+
+      20% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+
+      80% {
+        opacity: 1;
+        transform: translateY(-10px) scale(1);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translateY(-18px) scale(0.95);
+      }
     }
 
     .jar-rim {
@@ -405,16 +430,20 @@
         opacity: 0;
         transform: translateY(-210px) scale(1.25) rotate(var(--r0, -18deg));
       }
+
       18% {
         opacity: 1;
       }
+
       72% {
         opacity: 1;
         transform: translateY(4px) scale(0.95) rotate(var(--r1, 8deg));
       }
+
       86% {
         transform: translateY(-6px) scale(1.04) rotate(var(--r1, 8deg));
       }
+
       100% {
         opacity: 1;
         transform: translateY(0) scale(1) rotate(var(--r1, 8deg));
@@ -441,57 +470,463 @@
       min-height: 16px;
       word-break: break-word;
     }
+
+    /* ==========================================================
+       LAYOUTS  (body[data-layout])
+       ========================================================== */
+    body[data-layout="horizontal"] .overlay-layout {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+
+    body[data-layout="horizontal"] .widget {
+      flex: 1 1 520px;
+      max-width: 760px;
+    }
+
+    body[data-layout="horizontal"] .widget.two-col {
+      max-width: 980px;
+    }
+
+    body[data-layout="horizontal"] .waiting-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 8px;
+    }
+
+    body[data-layout="vertical"] .overlay-layout {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      max-width: 440px;
+    }
+
+    body[data-layout="vertical"] .widget,
+    body[data-layout="vertical"] .widget.two-col {
+      max-width: none;
+      width: 100%;
+    }
+
+    body[data-layout="vertical"] .jar-panel {
+      width: 100%;
+      max-width: none;
+    }
+
+    body[data-layout="vertical"] .widget.two-col .sections-grid {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    body[data-layout="vertical"] .widget.two-col .section-divider-mobile {
+      padding-left: 0;
+      border-left: none;
+      padding-top: 12px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.18);
+    }
+
+    /* ==========================================================
+       THEME: PIXAR  (bright, glossy, sky-blue + sunny yellow)
+       ========================================================== */
+    body[data-theme="pixar"] {
+      font-family: 'Mitr', 'Noto Sans Thai', sans-serif;
+    }
+
+    body[data-theme="pixar"] .widget,
+    body[data-theme="pixar"] .jar-panel {
+      color: #16345c;
+      background:
+        radial-gradient(circle at 12% 6%, rgba(255, 255, 255, .95) 0 22px, transparent 23px),
+        radial-gradient(circle at 19% 5%, rgba(255, 255, 255, .95) 0 16px, transparent 17px),
+        radial-gradient(circle at 88% 10%, rgba(255, 255, 255, .8) 0 18px, transparent 19px),
+        linear-gradient(180deg, #a9dcff 0%, #dff2ff 55%, #fff4c9 100%);
+      border: 4px solid #ffffff;
+      border-radius: 28px;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      box-shadow: 0 8px 0 rgba(36, 110, 190, .30), 0 18px 34px rgba(18, 70, 130, .38);
+    }
+
+    body[data-theme="pixar"] .header {
+      border-bottom: 3px dashed #8fcbf5;
+    }
+
+    body[data-theme="pixar"] .title,
+    body[data-theme="pixar"] #freeSection .title {
+      background: none !important;
+      -webkit-text-fill-color: #1b6fd1 !important;
+      color: #1b6fd1;
+      text-shadow: 0 2px 0 #fff, 0 4px 0 rgba(27, 111, 209, .18);
+      font-weight: 600;
+    }
+
+    body[data-theme="pixar"] .title::before {
+      content: '⭐ ';
+      -webkit-text-fill-color: initial;
+    }
+
+    body[data-theme="pixar"] .count-pill {
+      background: linear-gradient(180deg, #ffe680, #ffc933) !important;
+      color: #7a4600 !important;
+      border: 2px solid #fff !important;
+      box-shadow: 0 3px 0 #e0a200;
+      font-weight: 600;
+    }
+
+    body[data-theme="pixar"] .current-card {
+      background: linear-gradient(145deg, #ffe987, #ffb84d) !important;
+      border: 4px solid #fff !important;
+      border-radius: 22px;
+      box-shadow: 0 6px 0 #e08a00, 0 12px 22px rgba(224, 138, 0, .35);
+      color: #4a2a00;
+    }
+
+    body[data-theme="pixar"] .current-label {
+      color: #d1380f !important;
+      font-weight: 600;
+    }
+
+    body[data-theme="pixar"] .current-user {
+      color: #1b2a4a;
+      text-shadow: 0 2px 0 rgba(255, 255, 255, .7);
+    }
+
+    body[data-theme="pixar"] .current-gift {
+      color: #8a4600;
+    }
+
+    body[data-theme="pixar"] .current-note {
+      background: rgba(255, 255, 255, .75);
+      color: #20426b;
+    }
+
+    body[data-theme="pixar"] .time-text {
+      color: #5a7ea6;
+    }
+
+    body[data-theme="pixar"] .current-card .time-text {
+      color: #7a4a10;
+    }
+
+    body[data-theme="pixar"] .empty-current {
+      color: #4e78a6;
+    }
+
+    body[data-theme="pixar"] .waiting-title {
+      color: #3b78b8;
+      font-weight: 500;
+    }
+
+    body[data-theme="pixar"] .wait-row {
+      background: #ffffff;
+      border: 2px solid #bfe2fb;
+      border-radius: 18px;
+      box-shadow: 0 4px 0 #a6d3f3;
+      color: #1b2a4a;
+    }
+
+    body[data-theme="pixar"] .wait-idx {
+      color: #ff6a2b;
+    }
+
+    body[data-theme="pixar"] .wait-sub {
+      color: #a85f00;
+    }
+
+    body[data-theme="pixar"] .wait-note {
+      color: #4d6f94;
+    }
+
+    body[data-theme="pixar"] .more-text {
+      color: #4e78a6;
+    }
+
+    body[data-theme="pixar"] .section-divider-mobile {
+      border-color: #8fcbf5 !important;
+    }
+
+    body[data-theme="pixar"] .jar-rim {
+      background: linear-gradient(180deg, #ffe680, #ffc933);
+      border: 2px solid #fff;
+      box-shadow: 0 3px 0 #e0a200;
+    }
+
+    body[data-theme="pixar"] .jar-neck {
+      background: rgba(255, 255, 255, .55);
+      border-color: #fff;
+    }
+
+    body[data-theme="pixar"] .jar-body {
+      background: radial-gradient(circle at 30% 22%, rgba(255, 255, 255, .85), rgba(255, 255, 255, .35) 60%, rgba(120, 190, 255, .25));
+      border: 4px solid #fff;
+      box-shadow: inset 0 0 20px rgba(255, 255, 255, .7), 0 8px 0 rgba(36, 110, 190, .25), 0 14px 24px rgba(18, 70, 130, .35);
+    }
+
+    body[data-theme="pixar"] .jar-body.jar-pulse {
+      border-color: #ffd84d;
+      box-shadow: inset 0 0 24px rgba(255, 216, 77, .55), 0 0 26px rgba(255, 216, 77, .8), 0 8px 0 rgba(36, 110, 190, .25);
+    }
+
+    body[data-theme="pixar"] .jar-liquid {
+      background: linear-gradient(180deg, rgba(120, 200, 255, .75), rgba(58, 141, 255, .85));
+      border-top: 3px solid rgba(255, 255, 255, .9);
+    }
+
+    body[data-theme="pixar"] .jar-shine {
+      background: linear-gradient(180deg, rgba(255, 255, 255, .85), rgba(255, 255, 255, .05));
+    }
+
+    body[data-theme="pixar"] .jar-last {
+      color: #3b78b8;
+    }
+
+    body[data-theme="pixar"] .jar-pop-tag {
+      background: #fff;
+      color: #d1480f;
+      border: 2px solid #ffb84d;
+      font-weight: 600;
+      box-shadow: 0 3px 0 #ffb84d;
+    }
+
+    body[data-theme="pixar"] .gift-img {
+      filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .25));
+    }
+
+    /* ==========================================================
+       THEME: CRAYON SHINCHAN  (paper, crayon outlines, red+yellow)
+       ========================================================== */
+    body[data-theme="shinchan"] {
+      font-family: 'Mali', 'Noto Sans Thai', cursive;
+    }
+
+    body[data-theme="shinchan"] .widget,
+    body[data-theme="shinchan"] .jar-panel {
+      color: #3b2a20;
+      background:
+        repeating-linear-gradient(0deg, rgba(232, 51, 42, .05) 0 2px, transparent 2px 26px),
+        #fff7dc;
+      border: 4px solid #3b2a20;
+      border-radius: 26px 34px 24px 36px / 34px 24px 36px 26px;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      box-shadow: 7px 7px 0 #e8332a, 7px 7px 0 3px #3b2a20;
+    }
+
+    body[data-theme="shinchan"] .header {
+      border-bottom: 3px dashed #e8332a;
+    }
+
+    body[data-theme="shinchan"] .title,
+    body[data-theme="shinchan"] #freeSection .title {
+      background: none !important;
+      -webkit-text-fill-color: #e8332a !important;
+      color: #e8332a;
+      text-shadow: 2px 2px 0 #ffd23f;
+      font-weight: 700;
+      transform: rotate(-1.2deg);
+    }
+
+    body[data-theme="shinchan"] .title::before {
+      content: '🖍️ ';
+      -webkit-text-fill-color: initial;
+    }
+
+    body[data-theme="shinchan"] .count-pill {
+      background: #ffd23f !important;
+      color: #3b2a20 !important;
+      border: 2.5px solid #3b2a20 !important;
+      border-radius: 16px 22px 14px 24px;
+      font-weight: 700;
+      transform: rotate(1.5deg);
+    }
+
+    body[data-theme="shinchan"] .current-card {
+      background:
+        radial-gradient(circle at 92% 14%, #ff8f7a 0 8px, transparent 9px),
+        radial-gradient(circle at 86% 18%, #ff8f7a 0 6px, transparent 7px),
+        #ffe14d !important;
+      border: 3.5px solid #3b2a20 !important;
+      border-radius: 20px 28px 18px 30px / 28px 18px 30px 20px;
+      box-shadow: 5px 5px 0 #e8332a;
+      color: #3b2a20;
+      transform: rotate(-.5deg);
+    }
+
+    body[data-theme="shinchan"] .current-label {
+      color: #e8332a !important;
+      font-weight: 700;
+    }
+
+    body[data-theme="shinchan"] .current-user {
+      color: #3b2a20;
+      font-weight: 700;
+    }
+
+    body[data-theme="shinchan"] .current-gift {
+      color: #b5301f;
+    }
+
+    body[data-theme="shinchan"] .current-note {
+      background: #fffdf2;
+      color: #3b2a20;
+      border: 2px dashed #3b2a20;
+      border-radius: 12px 16px 12px 18px;
+    }
+
+    body[data-theme="shinchan"] .time-text {
+      color: #7a5a44;
+    }
+
+    body[data-theme="shinchan"] .empty-current {
+      color: #8a6a50;
+    }
+
+    body[data-theme="shinchan"] .waiting-title {
+      color: #e8332a;
+      font-weight: 700;
+    }
+
+    body[data-theme="shinchan"] .wait-row {
+      background: #ffffff;
+      border: 2.5px solid #3b2a20;
+      border-radius: 16px 22px 14px 24px / 22px 14px 24px 16px;
+      box-shadow: 4px 4px 0 #ffd23f;
+      color: #3b2a20;
+    }
+
+    body[data-theme="shinchan"] .wait-row:nth-child(even) {
+      transform: rotate(.5deg);
+      box-shadow: 4px 4px 0 #ff9d8f;
+    }
+
+    body[data-theme="shinchan"] .wait-row:nth-child(odd) {
+      transform: rotate(-.4deg);
+    }
+
+    body[data-theme="shinchan"] .wait-idx {
+      color: #e8332a;
+    }
+
+    body[data-theme="shinchan"] .wait-name {
+      font-weight: 700;
+    }
+
+    body[data-theme="shinchan"] .wait-sub {
+      color: #b5301f;
+    }
+
+    body[data-theme="shinchan"] .wait-note {
+      color: #6b5040;
+    }
+
+    body[data-theme="shinchan"] .more-text {
+      color: #8a6a50;
+    }
+
+    body[data-theme="shinchan"] .section-divider-mobile {
+      border-color: #e8332a !important;
+    }
+
+    body[data-theme="shinchan"] .jar-rim {
+      background: #e8332a;
+      border: 3px solid #3b2a20;
+      box-shadow: none;
+      border-radius: 12px 16px 12px 18px;
+    }
+
+    body[data-theme="shinchan"] .jar-neck {
+      background: rgba(255, 255, 255, .6);
+      border-color: #3b2a20;
+      border-width: 3px;
+    }
+
+    body[data-theme="shinchan"] .jar-body {
+      background: rgba(255, 255, 255, .75);
+      border: 4px solid #3b2a20;
+      border-radius: 24px 28px 36px 32px / 28px 24px 32px 36px;
+      box-shadow: 5px 5px 0 #ffd23f;
+    }
+
+    body[data-theme="shinchan"] .jar-body.jar-pulse {
+      border-color: #e8332a;
+      box-shadow: 5px 5px 0 #e8332a, 0 0 18px rgba(232, 51, 42, .5);
+    }
+
+    body[data-theme="shinchan"] .jar-liquid {
+      background: repeating-linear-gradient(45deg, #ff8f7a 0 8px, #ff7a66 8px 16px);
+      border-top: 3px solid #3b2a20;
+    }
+
+    body[data-theme="shinchan"] .jar-shine {
+      background: rgba(255, 255, 255, .7);
+    }
+
+    body[data-theme="shinchan"] .jar-last {
+      color: #6b5040;
+    }
+
+    body[data-theme="shinchan"] .jar-pop-tag {
+      background: #fff;
+      color: #e8332a;
+      border: 2.5px solid #3b2a20;
+      font-weight: 700;
+      box-shadow: 3px 3px 0 #ffd23f;
+    }
   </style>
 </head>
-<body>
+
+<body data-theme="default" data-layout="horizontal">
   <div class="overlay-layout">
-  <div class="widget" id="widgetRoot">
-    <div class="sections-grid">
-      <div id="paidSection">
-        <div class="header">
-          <div class="title">LIVE QUEUE • คิวดูดวง</div>
-          <div class="count-pill" id="totalWaiting">รอ 0 คิว</div>
+    <div class="widget" id="widgetRoot">
+      <div class="sections-grid">
+        <div id="paidSection">
+          <div class="header">
+            <div class="title">LIVE QUEUE • คิวดูดวง</div>
+            <div class="count-pill" id="totalWaiting">รอ 0 คิว</div>
+          </div>
+
+          <div class="current-card" id="currentBox">
+            <div class="empty-current">รอคิวแรก... ส่งของขวัญหรือโอนจองคิวได้เลย!</div>
+          </div>
+
+          <div class="waiting-title">คิวถัดไป</div>
+          <div class="waiting-list" id="waitingBox"></div>
+          <div class="more-text" id="moreBox" style="display:none;"></div>
         </div>
 
-        <div class="current-card" id="currentBox">
-          <div class="empty-current">รอคิวแรก... ส่งของขวัญหรือโอนจองคิวได้เลย!</div>
+        <div id="freeSection" class="section-divider-mobile" style="display:none;">
+          <div class="header">
+            <div class="title"
+              style="background:linear-gradient(90deg, #10b981, #25f4ee); -webkit-background-clip:text;">🆓 คิวฟรี (1
+              ครั้ง/ไลฟ์)</div>
+            <div class="count-pill" id="freeTotalWaiting" style="color:#a7f3d0; border-color:rgba(16,185,129,0.4);">รอ 0
+              คิว</div>
+          </div>
+          <div class="current-card" id="freeCurrentBox" style="border-color:rgba(16,185,129,0.45);"></div>
+          <div class="waiting-title">คิวฟรีถัดไป</div>
+          <div class="waiting-list" id="freeWaitingBox"></div>
+          <div class="more-text" id="freeMoreBox" style="display:none;"></div>
         </div>
-
-        <div class="waiting-title">คิวถัดไป</div>
-        <div class="waiting-list" id="waitingBox"></div>
-        <div class="more-text" id="moreBox" style="display:none;"></div>
       </div>
+    </div>
 
-      <div id="freeSection" class="section-divider-mobile" style="display:none;">
-        <div class="header">
-          <div class="title" style="background:linear-gradient(90deg, #10b981, #25f4ee); -webkit-background-clip:text;">🆓 คิวฟรี (1 ครั้ง/ไลฟ์)</div>
-          <div class="count-pill" id="freeTotalWaiting" style="color:#a7f3d0; border-color:rgba(16,185,129,0.4);">รอ 0 คิว</div>
+    <div class="jar-panel" id="giftJarPanel" style="display:none;">
+      <div class="header">
+        <div class="title">🏺 โหลของขวัญ</div>
+        <div class="count-pill" id="jarGiftCount">0 ชิ้น</div>
+      </div>
+      <div class="jar-stage">
+        <div class="jar-pop-layer" id="jarPopLayer"></div>
+        <div class="jar-rim"></div>
+        <div class="jar-neck"></div>
+        <div class="jar-body" id="jarBody">
+          <div class="jar-liquid" id="jarLiquid"></div>
+          <div class="jar-items" id="jarItems"></div>
+          <div class="jar-shine"></div>
         </div>
-        <div class="current-card" id="freeCurrentBox" style="border-color:rgba(16,185,129,0.45);"></div>
-        <div class="waiting-title">คิวฟรีถัดไป</div>
-        <div class="waiting-list" id="freeWaitingBox"></div>
-        <div class="more-text" id="freeMoreBox" style="display:none;"></div>
       </div>
+      <div class="jar-last" id="jarLastSender">รอของขวัญชิ้นแรก...</div>
     </div>
-  </div>
-
-  <div class="jar-panel" id="giftJarPanel" style="display:none;">
-    <div class="header">
-      <div class="title">🏺 โหลของขวัญ</div>
-      <div class="count-pill" id="jarGiftCount">0 ชิ้น</div>
-    </div>
-    <div class="jar-stage">
-      <div class="jar-pop-layer" id="jarPopLayer"></div>
-      <div class="jar-rim"></div>
-      <div class="jar-neck"></div>
-      <div class="jar-body" id="jarBody">
-        <div class="jar-liquid" id="jarLiquid"></div>
-        <div class="jar-items" id="jarItems"></div>
-        <div class="jar-shine"></div>
-      </div>
-    </div>
-    <div class="jar-last" id="jarLastSender">รอของขวัญชิ้นแรก...</div>
-  </div>
   </div>
 
   <script>
@@ -534,6 +969,14 @@
     }
 
     socket.on('state:update', (state) => {
+      const VALID_THEMES = ['default', 'pixar', 'shinchan'];
+      const VALID_LAYOUTS = ['horizontal', 'vertical'];
+      const qTheme = params.get('theme');
+      const qLayout = params.get('layout');
+      const theme = VALID_THEMES.includes(qTheme) ? qTheme : (state?.settings?.overlayTheme || 'default');
+      const layout = VALID_LAYOUTS.includes(qLayout) ? qLayout : (state?.settings?.overlayLayout || 'horizontal');
+      document.body.dataset.theme = VALID_THEMES.includes(theme) ? theme : 'default';
+      document.body.dataset.layout = VALID_LAYOUTS.includes(layout) ? layout : 'horizontal';
       const jarPanel = document.getElementById('giftJarPanel');
       if (jarPanel) {
         jarPanel.style.display = state?.settings?.showGiftJarAnimation !== false ? 'block' : 'none';
@@ -740,4 +1183,5 @@
     });
   </script>
 </body>
+
 </html>
