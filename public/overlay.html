@@ -693,37 +693,143 @@
     }
 
     /* ==========================================================
-       THEME: CRAYON SHINCHAN  (paper, crayon outlines, red+yellow)
+       SHARED HELPERS (hidden unless the Shin-chan theme is active)
+       ========================================================== */
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .tx-sc,
+    .sc-live,
+    .rank-star,
+    .jar-sticker,
+    .jar-counter {
+      display: none;
+    }
+
+    /* ==========================================================
+       THEME: SHIN-CHAN FUN QUEUE
+       Kindergarten notebook · crayon outlines · stickers
        ========================================================== */
     body[data-theme="shinchan"] {
-      font-family: 'Mali', 'Noto Sans Thai', cursive;
+      --sc-yellow: #FFE34D;
+      --sc-red: #FF4B43;
+      --sc-blue: #70C9F5;
+      --sc-orange: #FF9D35;
+      --sc-cream: #FFF8E7;
+      --sc-ink: #49352A;
+      --sc-pink: #FFB6C8;
+      --sc-green: #83D475;
+      font-family: 'Mali', 'Nunito', 'Noto Sans Thai', cursive;
     }
 
+    body[data-theme="shinchan"] .tx-d {
+      display: none;
+    }
+
+    body[data-theme="shinchan"] .tx-sc {
+      display: inline;
+    }
+
+    body[data-theme="shinchan"] .sc-live {
+      display: inline-flex;
+    }
+
+    body[data-theme="shinchan"] .rank-star {
+      display: inline-block;
+    }
+
+    body[data-theme="shinchan"] .jar-sticker {
+      display: block;
+    }
+
+    body[data-theme="shinchan"] .jar-counter {
+      display: block;
+    }
+
+    /* --- Notebook cards (spiral binding + ruled lines) --- */
     body[data-theme="shinchan"] .widget,
     body[data-theme="shinchan"] .jar-panel {
-      color: #3b2a20;
+      position: relative;
+      color: var(--sc-ink);
+      padding: 28px clamp(12px, 2.4vw, 18px) clamp(12px, 2.4vw, 18px);
       background:
-        repeating-linear-gradient(0deg, rgba(232, 51, 42, .05) 0 2px, transparent 2px 26px),
-        #fff7dc;
-      border: 4px solid #3b2a20;
-      border-radius: 26px 34px 24px 36px / 34px 24px 36px 26px;
+        radial-gradient(circle at 11px 9px, var(--sc-ink) 0 2.6px, transparent 3.2px) 0 0 / 24px 18px repeat-x,
+        repeating-linear-gradient(0deg, transparent 0 27px, rgba(112, 201, 245, .38) 27px 28px),
+        var(--sc-cream);
+      border: 3.5px solid var(--sc-ink);
+      border-radius: 22px 30px 24px 32px / 30px 22px 32px 24px;
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
-      box-shadow: 7px 7px 0 #e8332a, 7px 7px 0 3px #3b2a20;
+      box-shadow: 6px 6px 0 var(--sc-orange), 6px 6px 0 3px var(--sc-ink);
     }
 
+    body[data-theme="shinchan"] .jar-panel {
+      box-shadow: 6px 6px 0 var(--sc-blue), 6px 6px 0 3px var(--sc-ink);
+    }
+
+    /* corner doodles (outside the content area, never over text) */
+    body[data-theme="shinchan"] .widget::before {
+      content: '☁️';
+      position: absolute;
+      top: -17px;
+      right: 52px;
+      font-size: 26px;
+      pointer-events: none;
+      animation: scFloat 5s ease-in-out infinite;
+    }
+
+    body[data-theme="shinchan"] .widget::after {
+      content: '⭐';
+      position: absolute;
+      bottom: -14px;
+      left: 16px;
+      font-size: 22px;
+      pointer-events: none;
+      animation: scSparkle 2.6s ease-in-out infinite;
+    }
+
+    body[data-theme="shinchan"] .jar-panel::before {
+      content: '💖';
+      position: absolute;
+      top: -14px;
+      left: 18px;
+      font-size: 22px;
+      pointer-events: none;
+      animation: scWiggle 2.8s ease-in-out infinite;
+    }
+
+    body[data-theme="shinchan"] .jar-panel::after {
+      content: '🖍️';
+      position: absolute;
+      bottom: -14px;
+      right: 18px;
+      font-size: 24px;
+      pointer-events: none;
+      transform: rotate(-20deg);
+    }
+
+    /* --- Headers --- */
     body[data-theme="shinchan"] .header {
-      border-bottom: 3px dashed #e8332a;
+      border-bottom: 3px dashed var(--sc-red);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
     }
 
     body[data-theme="shinchan"] .title,
     body[data-theme="shinchan"] #freeSection .title {
       background: none !important;
-      -webkit-text-fill-color: #e8332a !important;
-      color: #e8332a;
-      text-shadow: 2px 2px 0 #ffd23f;
+      -webkit-text-fill-color: var(--sc-red) !important;
+      color: var(--sc-red);
+      font-size: clamp(14px, 3vw, 18px);
       font-weight: 700;
-      transform: rotate(-1.2deg);
+      text-shadow: 2px 2px 0 var(--sc-yellow);
+      transform: rotate(-1deg);
     }
 
     body[data-theme="shinchan"] .title::before {
@@ -731,88 +837,217 @@
       -webkit-text-fill-color: initial;
     }
 
-    body[data-theme="shinchan"] .count-pill {
-      background: #ffd23f !important;
-      color: #3b2a20 !important;
-      border: 2.5px solid #3b2a20 !important;
-      border-radius: 16px 22px 14px 24px;
+    body[data-theme="shinchan"] .sc-live {
+      align-items: center;
+      gap: 5px;
+      background: var(--sc-red);
+      color: #fff;
+      border: 2.5px solid var(--sc-ink);
+      border-radius: 12px 16px 12px 18px;
+      padding: 1px 9px;
+      font-size: 12px;
       font-weight: 700;
+      letter-spacing: .6px;
+      box-shadow: 2px 2px 0 var(--sc-ink);
+    }
+
+    body[data-theme="shinchan"] .sc-live i {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #fff;
+      animation: scLivePulse 1.3s ease-in-out infinite;
+    }
+
+    body[data-theme="shinchan"] .count-pill {
+      background: var(--sc-blue) !important;
+      color: var(--sc-ink) !important;
+      border: 2.5px solid var(--sc-ink) !important;
+      border-radius: 14px 20px 12px 22px;
+      font-weight: 700;
+      box-shadow: 2px 2px 0 var(--sc-ink);
       transform: rotate(1.5deg);
     }
 
+    body[data-theme="shinchan"] #jarGiftCount {
+      display: none;
+    }
+
+    /* --- Current queue: the star of the show --- */
     body[data-theme="shinchan"] .current-card {
+      position: relative;
       background:
-        radial-gradient(circle at 92% 14%, #ff8f7a 0 8px, transparent 9px),
-        radial-gradient(circle at 86% 18%, #ff8f7a 0 6px, transparent 7px),
-        #ffe14d !important;
-      border: 3.5px solid #3b2a20 !important;
+        radial-gradient(circle, rgba(255, 157, 53, .38) 1.6px, transparent 2.2px) 0 0 / 16px 16px,
+        var(--sc-yellow) !important;
+      border: 4px solid var(--sc-ink) !important;
       border-radius: 20px 28px 18px 30px / 28px 18px 30px 20px;
-      box-shadow: 5px 5px 0 #e8332a;
-      color: #3b2a20;
-      transform: rotate(-.5deg);
+      box-shadow: 6px 6px 0 var(--sc-red);
+      color: var(--sc-ink);
+      padding: clamp(14px, 2.8vw, 20px);
+      margin-bottom: 16px;
+    }
+
+    body[data-theme="shinchan"] .current-card::after {
+      content: '⭐';
+      position: absolute;
+      right: -8px;
+      bottom: -14px;
+      font-size: 30px;
+      transform: rotate(14deg);
+      pointer-events: none;
+      animation: scWiggle 2.4s ease-in-out infinite;
+    }
+
+    body[data-theme="shinchan"] .current-card::before {
+      content: '🖍️';
+      position: absolute;
+      left: -6px;
+      top: -18px;
+      font-size: 24px;
+      transform: rotate(-25deg);
+      pointer-events: none;
     }
 
     body[data-theme="shinchan"] .current-label {
-      color: #e8332a !important;
+      display: inline-block;
+      background: var(--sc-red);
+      color: #fff !important;
+      border: 2.5px solid var(--sc-ink);
+      border-radius: 12px 16px 12px 18px;
+      padding: 0 10px;
+      font-size: 12px;
       font-weight: 700;
+      letter-spacing: .4px;
+      transform: rotate(-2deg);
+      text-transform: none;
     }
 
     body[data-theme="shinchan"] .current-user {
-      color: #3b2a20;
-      font-weight: 700;
+      color: var(--sc-ink);
+      font-weight: 800;
+      font-size: clamp(21px, 4.4vw, 30px);
+      line-height: 1.2;
+      text-shadow: 2px 2px 0 rgba(255, 255, 255, .7);
+      margin: 4px 0 2px;
     }
 
     body[data-theme="shinchan"] .current-gift {
-      color: #b5301f;
+      color: var(--sc-ink);
+      font-size: clamp(14px, 2.6vw, 17px);
+      font-weight: 700;
+    }
+
+    body[data-theme="shinchan"] .current-gift .gift-img {
+      width: 28px;
+      height: 28px;
     }
 
     body[data-theme="shinchan"] .current-note {
       background: #fffdf2;
-      color: #3b2a20;
-      border: 2px dashed #3b2a20;
+      color: var(--sc-ink);
+      border: 2px dashed var(--sc-ink);
       border-radius: 12px 16px 12px 18px;
     }
 
     body[data-theme="shinchan"] .time-text {
-      color: #7a5a44;
+      color: #7d6250;
+      font-weight: 700;
     }
 
     body[data-theme="shinchan"] .empty-current {
       color: #8a6a50;
     }
 
+    body[data-theme="shinchan"] .pop-in {
+      animation: scCrayonPop .65s cubic-bezier(.3, 1.4, .5, 1) backwards;
+    }
+
+    /* --- Next queue: paper stickers --- */
     body[data-theme="shinchan"] .waiting-title {
-      color: #e8332a;
+      color: var(--sc-ink);
+      font-size: 13px;
       font-weight: 700;
+      margin: 4px 0 8px;
+      display: inline-block;
+      background: var(--sc-pink);
+      border: 2.5px solid var(--sc-ink);
+      border-radius: 12px 16px 12px 18px;
+      padding: 0 10px;
+      transform: rotate(-1deg);
+    }
+
+    body[data-theme="shinchan"] .waiting-list {
+      gap: 10px;
+      padding-right: 5px;
     }
 
     body[data-theme="shinchan"] .wait-row {
-      background: #ffffff;
-      border: 2.5px solid #3b2a20;
+      --rot: 0deg;
+      --paper: #FFF3A8;
+      --ink-shadow: var(--sc-yellow);
+      background: var(--paper);
+      color: var(--sc-ink);
+      border: 3px solid var(--sc-ink);
       border-radius: 16px 22px 14px 24px / 22px 14px 24px 16px;
-      box-shadow: 4px 4px 0 #ffd23f;
-      color: #3b2a20;
+      box-shadow: 4px 4px 0 var(--ink-shadow);
+      transform: rotate(var(--rot));
+      transition: transform .22s cubic-bezier(.3, 1.7, .5, 1), box-shadow .22s;
     }
 
-    body[data-theme="shinchan"] .wait-row:nth-child(even) {
-      transform: rotate(.5deg);
-      box-shadow: 4px 4px 0 #ff9d8f;
+    body[data-theme="shinchan"] .wait-row:nth-child(5n+1) {
+      --paper: #FFF3A8;
+      --ink-shadow: var(--sc-yellow);
+      --rot: -.5deg;
     }
 
-    body[data-theme="shinchan"] .wait-row:nth-child(odd) {
-      transform: rotate(-.4deg);
+    body[data-theme="shinchan"] .wait-row:nth-child(5n+2) {
+      --paper: #FFD9E3;
+      --ink-shadow: var(--sc-pink);
+      --rot: .6deg;
+    }
+
+    body[data-theme="shinchan"] .wait-row:nth-child(5n+3) {
+      --paper: #D2EEFC;
+      --ink-shadow: var(--sc-blue);
+      --rot: -.4deg;
+    }
+
+    body[data-theme="shinchan"] .wait-row:nth-child(5n+4) {
+      --paper: #FFDDB8;
+      --ink-shadow: var(--sc-orange);
+      --rot: .5deg;
+    }
+
+    body[data-theme="shinchan"] .wait-row:nth-child(5n+5) {
+      --paper: #D6F1CE;
+      --ink-shadow: var(--sc-green);
+      --rot: -.6deg;
+    }
+
+    body[data-theme="shinchan"] .wait-row:hover {
+      transform: translateY(-3px) rotate(calc(var(--rot) * -1 - 1deg)) scale(1.015);
+      box-shadow: 6px 7px 0 var(--ink-shadow);
+    }
+
+    body[data-theme="shinchan"] .wait-row.is-new {
+      animation: scCrayonPop .6s cubic-bezier(.3, 1.4, .5, 1) backwards, scHighlight 1.8s ease-out;
     }
 
     body[data-theme="shinchan"] .wait-idx {
-      color: #e8332a;
+      color: var(--sc-red);
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
     }
 
     body[data-theme="shinchan"] .wait-name {
-      font-weight: 700;
+      font-weight: 800;
     }
 
     body[data-theme="shinchan"] .wait-sub {
-      color: #b5301f;
+      color: var(--sc-ink);
+      font-weight: 600;
     }
 
     body[data-theme="shinchan"] .wait-note {
@@ -821,56 +1056,336 @@
 
     body[data-theme="shinchan"] .more-text {
       color: #8a6a50;
+      font-weight: 700;
     }
 
     body[data-theme="shinchan"] .section-divider-mobile {
-      border-color: #e8332a !important;
+      border-color: var(--sc-red) !important;
+    }
+
+    body[data-theme="shinchan"] .rank-star {
+      font-size: 21px;
+      line-height: 1;
+      -webkit-text-stroke: .6px var(--sc-ink);
+      paint-order: stroke fill;
+      filter: drop-shadow(1px 1px 0 rgba(73, 53, 42, .35));
+    }
+
+    body[data-theme="shinchan"] .rank-star.r1 {
+      color: #FFD21F;
+      animation: scSparkle 1.8s ease-in-out infinite;
+    }
+
+    body[data-theme="shinchan"] .rank-star.r2 {
+      color: #D3DAE0;
+    }
+
+    body[data-theme="shinchan"] .rank-star.r3 {
+      color: #D9893F;
+    }
+
+    body[data-theme="shinchan"] .rank-star.r4 {
+      color: var(--sc-pink);
+      font-size: 15px;
+    }
+
+    /* --- Treasure jar --- */
+    body[data-theme="shinchan"] .jar-stage {
+      padding: 16px 0 14px;
+    }
+
+    body[data-theme="shinchan"] .jar-stage::after {
+      content: '';
+      display: block;
+      width: 180px;
+      height: 18px;
+      margin-top: -12px;
+      z-index: 1;
+      position: relative;
+      background: var(--sc-yellow);
+      border: 3px solid var(--sc-ink);
+      border-radius: 10px 10px 20px 20px;
+      box-shadow: 3px 3px 0 var(--sc-orange);
     }
 
     body[data-theme="shinchan"] .jar-rim {
-      background: #e8332a;
-      border: 3px solid #3b2a20;
-      box-shadow: none;
-      border-radius: 12px 16px 12px 18px;
+      position: relative;
+      width: 112px;
+      height: 18px;
+      background: var(--sc-red);
+      border: 3px solid var(--sc-ink);
+      border-radius: 10px 12px 10px 14px;
+      box-shadow: 2px 3px 0 var(--sc-orange);
+    }
+
+    body[data-theme="shinchan"] .jar-rim::after {
+      content: '';
+      position: absolute;
+      left: 10px;
+      right: 56%;
+      top: 3px;
+      height: 3px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, .75);
     }
 
     body[data-theme="shinchan"] .jar-neck {
+      width: 94px;
+      height: 10px;
       background: rgba(255, 255, 255, .6);
-      border-color: #3b2a20;
-      border-width: 3px;
+      border-left: 3px solid var(--sc-ink);
+      border-right: 3px solid var(--sc-ink);
     }
 
     body[data-theme="shinchan"] .jar-body {
-      background: rgba(255, 255, 255, .75);
-      border: 4px solid #3b2a20;
-      border-radius: 24px 28px 36px 32px / 28px 24px 32px 36px;
-      box-shadow: 5px 5px 0 #ffd23f;
+      background: linear-gradient(160deg, rgba(255, 255, 255, .85) 0%, rgba(255, 255, 255, .55) 45%, rgba(112, 201, 245, .28) 100%);
+      border: 4px solid var(--sc-ink);
+      border-radius: 22px 24px 38px 34px / 24px 22px 34px 38px;
+      box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .65), 4px 4px 0 var(--sc-orange);
     }
 
     body[data-theme="shinchan"] .jar-body.jar-pulse {
-      border-color: #e8332a;
-      box-shadow: 5px 5px 0 #e8332a, 0 0 18px rgba(232, 51, 42, .5);
+      border-color: var(--sc-red);
+      box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .65), 4px 4px 0 var(--sc-red), 0 0 18px rgba(255, 75, 67, .45);
     }
 
     body[data-theme="shinchan"] .jar-liquid {
-      background: repeating-linear-gradient(45deg, #ff8f7a 0 8px, #ff7a66 8px 16px);
-      border-top: 3px solid #3b2a20;
+      display: none;
     }
 
     body[data-theme="shinchan"] .jar-shine {
-      background: rgba(255, 255, 255, .7);
+      background: rgba(255, 255, 255, .9);
+      width: 14px;
+      left: 14px;
+      top: 14px;
+      height: 62%;
+    }
+
+    body[data-theme="shinchan"] .jar-gift-item {
+      font-size: 23px;
+      animation: jarGiftDrop .85s cubic-bezier(.22, .9, .36, 1) forwards, scGiftFloat 3.2s ease-in-out .95s infinite;
+    }
+
+    body[data-theme="shinchan"] .jar-sticker {
+      position: absolute;
+      font-size: 24px;
+      pointer-events: none;
+      z-index: 5;
+      animation: scWiggle 3s ease-in-out infinite;
+    }
+
+    body[data-theme="shinchan"] .jar-sticker.s1 {
+      left: 4px;
+      top: 52px;
+    }
+
+    body[data-theme="shinchan"] .jar-sticker.s2 {
+      right: 2px;
+      top: 104px;
+      animation-delay: -1s;
+    }
+
+    body[data-theme="shinchan"] .jar-sticker.s3 {
+      left: 8px;
+      bottom: 54px;
+      animation-delay: -2s;
+    }
+
+    body[data-theme="shinchan"] .jar-counter {
+      width: fit-content;
+      margin: 12px auto 2px;
+      padding: 3px 16px;
+      background: var(--sc-yellow);
+      color: var(--sc-ink);
+      border: 3px solid var(--sc-ink);
+      border-radius: 16px 22px 14px 24px;
+      box-shadow: 3px 3px 0 var(--sc-red);
+      transform: rotate(-1.5deg);
+      font-size: clamp(15px, 3.4vw, 19px);
+      font-weight: 800;
+      letter-spacing: .3px;
+      text-align: center;
+    }
+
+    body[data-theme="shinchan"] .jar-counter .n {
+      display: inline-block;
+      font-size: 1.35em;
+      color: var(--sc-red);
+      text-shadow: 1.5px 1.5px 0 #fff;
+    }
+
+    body[data-theme="shinchan"] .jar-counter .n.num-pop {
+      animation: scNumberPop .5s cubic-bezier(.3, 1.8, .5, 1);
     }
 
     body[data-theme="shinchan"] .jar-last {
       color: #6b5040;
+      font-weight: 700;
+      margin-top: 8px;
     }
 
     body[data-theme="shinchan"] .jar-pop-tag {
       background: #fff;
-      color: #e8332a;
-      border: 2.5px solid #3b2a20;
+      color: var(--sc-red);
+      border: 2.5px solid var(--sc-ink);
       font-weight: 700;
-      box-shadow: 3px 3px 0 #ffd23f;
+      box-shadow: 3px 3px 0 var(--sc-yellow);
+    }
+
+    /* --- Keyframes --- */
+    @keyframes scCrayonPop {
+      0% {
+        opacity: 0;
+        transform: scale(.6) rotate(-6deg);
+      }
+
+      55% {
+        opacity: 1;
+        transform: scale(1.08) rotate(2deg);
+      }
+
+      78% {
+        transform: scale(.97) rotate(-1deg);
+      }
+
+      100% {
+        opacity: 1;
+        transform: scale(1) rotate(var(--rot, 0deg));
+      }
+    }
+
+    @keyframes scHighlight {
+
+      0%,
+      45% {
+        outline: 3.5px solid var(--sc-red);
+        outline-offset: 3px;
+      }
+
+      100% {
+        outline: 3.5px solid transparent;
+        outline-offset: 3px;
+      }
+    }
+
+    @keyframes scLivePulse {
+
+      0%,
+      100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(255, 255, 255, .9);
+      }
+
+      50% {
+        transform: scale(.78);
+        box-shadow: 0 0 0 5px rgba(255, 255, 255, 0);
+      }
+    }
+
+    @keyframes scWiggle {
+
+      0%,
+      100% {
+        transform: rotate(-8deg);
+      }
+
+      50% {
+        transform: rotate(10deg) scale(1.08);
+      }
+    }
+
+    @keyframes scSparkle {
+
+      0%,
+      100% {
+        transform: scale(1) rotate(0deg);
+        filter: brightness(1);
+      }
+
+      50% {
+        transform: scale(1.22) rotate(14deg);
+        filter: brightness(1.15);
+      }
+    }
+
+    @keyframes scFloat {
+
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(-4px);
+      }
+    }
+
+    @keyframes scGiftFloat {
+
+      0%,
+      100% {
+        transform: translateY(0) rotate(var(--r1, 8deg));
+      }
+
+      50% {
+        transform: translateY(-3px) rotate(calc(var(--r1, 8deg) + 4deg));
+      }
+    }
+
+    @keyframes scNumberPop {
+      0% {
+        transform: scale(1);
+      }
+
+      40% {
+        transform: scale(1.7) rotate(-6deg);
+      }
+
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    /* --- Responsive --- */
+    @media (max-width: 480px) {
+
+      body[data-theme="shinchan"] .widget,
+      body[data-theme="shinchan"] .jar-panel {
+        padding: 26px 10px 12px;
+        box-shadow: 4px 4px 0 var(--sc-orange), 4px 4px 0 3px var(--sc-ink);
+      }
+
+      body[data-theme="shinchan"] .jar-panel {
+        box-shadow: 4px 4px 0 var(--sc-blue), 4px 4px 0 3px var(--sc-ink);
+      }
+
+      body[data-theme="shinchan"] .widget::before {
+        right: 30px;
+      }
+
+      body[data-theme="shinchan"] .current-card::after {
+        right: -2px;
+      }
+
+      body[data-theme="shinchan"] .sc-live {
+        font-size: 11px;
+        padding: 0 7px;
+      }
+
+      body[data-theme="shinchan"] .wait-row {
+        padding: 7px 9px;
+      }
+    }
+
+    /* --- Reduced motion --- */
+    @media (prefers-reduced-motion: reduce) {
+
+      body *,
+      body *::before,
+      body *::after {
+        animation: none !important;
+        transition: none !important;
+      }
     }
   </style>
 </head>
@@ -881,15 +1396,19 @@
       <div class="sections-grid">
         <div id="paidSection">
           <div class="header">
-            <div class="title">LIVE QUEUE • คิวดูดวง</div>
-            <div class="count-pill" id="totalWaiting">รอ 0 คิว</div>
+            <div class="title"><span class="tx-d">LIVE QUEUE • คิวดูดวง</span><span class="tx-sc">LIVE QUEUE — FUN
+                TIME!</span></div>
+            <div class="header-right"><span class="sc-live"><i></i>LIVE</span>
+              <div class="count-pill" id="totalWaiting">รอ 0 คิว</div>
+            </div>
           </div>
 
           <div class="current-card" id="currentBox">
             <div class="empty-current">รอคิวแรก... ส่งของขวัญหรือโอนจองคิวได้เลย!</div>
           </div>
 
-          <div class="waiting-title">คิวถัดไป</div>
+          <div class="waiting-title"><span class="tx-d">คิวถัดไป</span><span class="tx-sc">✏️ NEXT KIDS IN LINE</span>
+          </div>
           <div class="waiting-list" id="waitingBox"></div>
           <div class="more-text" id="moreBox" style="display:none;"></div>
         </div>
@@ -903,7 +1422,8 @@
               คิว</div>
           </div>
           <div class="current-card" id="freeCurrentBox" style="border-color:rgba(16,185,129,0.45);"></div>
-          <div class="waiting-title">คิวฟรีถัดไป</div>
+          <div class="waiting-title"><span class="tx-d">คิวฟรีถัดไป</span><span class="tx-sc">✏️ NEXT FREE KIDS</span>
+          </div>
           <div class="waiting-list" id="freeWaitingBox"></div>
           <div class="more-text" id="freeMoreBox" style="display:none;"></div>
         </div>
@@ -912,11 +1432,15 @@
 
     <div class="jar-panel" id="giftJarPanel" style="display:none;">
       <div class="header">
-        <div class="title">🏺 โหลของขวัญ</div>
+        <div class="title"><span class="tx-d">🏺 โหลของขวัญ</span><span class="tx-sc">SHIN-CHAN'S TREASURE JAR</span>
+        </div>
         <div class="count-pill" id="jarGiftCount">0 ชิ้น</div>
       </div>
       <div class="jar-stage">
         <div class="jar-pop-layer" id="jarPopLayer"></div>
+        <span class="jar-sticker s1">⭐</span>
+        <span class="jar-sticker s2">🍭</span>
+        <span class="jar-sticker s3">🧸</span>
         <div class="jar-rim"></div>
         <div class="jar-neck"></div>
         <div class="jar-body" id="jarBody">
@@ -925,12 +1449,19 @@
           <div class="jar-shine"></div>
         </div>
       </div>
+      <div class="jar-counter">🎁 <span class="n" id="jarBigCount">0</span> TREASURES</div>
       <div class="jar-last" id="jarLastSender">รอของขวัญชิ้นแรก...</div>
     </div>
   </div>
 
   <script>
     const socket = io();
+    const tx = (d, sc) => `<span class="tx-d">${d}</span><span class="tx-sc">${sc}</span>`;
+    const rankStar = (idx) => `<span class="rank-star r${Math.min(idx + 1, 4)}">★</span>`;
+    const seenIds = new Set();
+    const newUntil = new Map();
+    let seenReady = false;
+    let lastCurrentId;
     const params = new URLSearchParams(window.location.search);
     const maxDisplay = Math.max(1, Math.min(20, Number(params.get('limit')) || 5));
     const mode = params.get('mode') || 'all'; // 'all' | 'paid' | 'free'
@@ -983,14 +1514,24 @@
       }
 
       const waiting = Array.isArray(state.waiting) ? state.waiting : [];
-      document.getElementById('totalWaiting').textContent = `รอ ${waiting.length} คิว`;
+      document.getElementById('totalWaiting').innerHTML =
+        tx(`รอ ${waiting.length} คิว`, `🎈 ${waiting.length} QUEUE`);
+
+      const now = Date.now();
+      if (seenReady) {
+        waiting.forEach((i) => {
+          if (!seenIds.has(i.id)) newUntil.set(i.id, now + 1800);
+        });
+      }
+      waiting.forEach((i) => seenIds.add(i.id));
+      seenReady = true;
 
       const curBox = document.getElementById('currentBox');
       if (state.current) {
         const c = state.current;
         curBox.innerHTML = `
           <div class="current-top">
-            <div class="current-label">▶ คิวปัจจุบัน</div>
+            <div class="current-label">${tx('▶ คิวปัจจุบัน', '🎉 CURRENTLY PLAYING')}</div>
             <div class="time-text">เริ่ม ${formatTime(c.startedAt)}</div>
           </div>
           <div class="current-user">${formatDisplayUser(c)}</div>
@@ -1000,17 +1541,28 @@
       } else {
         curBox.innerHTML = `<div class="empty-current">รอคิวแรก... ส่งของขวัญหรือโอนจองคิวได้เลย!</div>`;
       }
+      const curId = state.current ? state.current.id : null;
+      if (curId !== lastCurrentId) {
+        lastCurrentId = curId;
+        curBox.classList.remove('pop-in');
+        void curBox.offsetWidth;
+        if (curId) curBox.classList.add('pop-in');
+      }
 
       const waitBox = document.getElementById('waitingBox');
       const shown = waiting.slice(0, maxDisplay);
       if (shown.length === 0) {
         waitBox.innerHTML = `<div style="font-size:12px; color:#9ca3af; padding:4px 0;">ยังไม่มีคิวรอ</div>`;
       } else {
-        waitBox.innerHTML = shown.map((item, idx) => `
-          <div class="wait-row">
+        waitBox.innerHTML = shown.map((item, idx) => {
+          const until = newUntil.get(item.id) || 0;
+          const isNew = until > now;
+          const elapsed = isNew ? Math.max(0, 1800 - (until - now)) : 0;
+          return `
+          <div class="wait-row${isNew ? ' is-new' : ''}"${isNew ? ` style="animation-delay:-${elapsed}ms"` : ''}>
             <div class="wait-top">
               <div class="wait-left">
-                <span class="wait-idx">#${idx + 1}</span>
+                <span class="wait-idx">${rankStar(idx)}#${idx + 1}</span>
                 <span class="wait-name">${formatDisplayUser(item)}</span>
               </div>
               <span class="time-text">${formatTime(item.createdAt)}</span>
@@ -1018,7 +1570,8 @@
             <div class="wait-sub">${formatBadge(item)}</div>
             ${item.note ? `<div class="wait-note">📝 ${escapeHtml(item.note)}</div>` : ''}
           </div>
-        `).join('');
+        `;
+        }).join('');
       }
 
       const moreBox = document.getElementById('moreBox');
@@ -1074,7 +1627,7 @@
             <div class="wait-row">
               <div class="wait-top">
                 <div class="wait-left">
-                  <span class="wait-idx" style="color:#10b981;">#${idx + 1}</span>
+                  <span class="wait-idx" style="color:#10b981;">${rankStar(idx)}#${idx + 1}</span>
                   <span class="wait-name">${formatDisplayUser(item)}</span>
                 </div>
                 <span class="time-text">${formatTime(item.createdAt)}</span>
@@ -1097,6 +1650,12 @@
     const JAR_MAX_ITEMS = 48;
     const JAR_COLS = 5;
     let jarTotalGifts = 0;
+
+    function jarFallbackIcon() {
+      if (document.body.dataset.theme !== 'shinchan') return '🎁';
+      const toys = ['🎁', '🧸', '🍬', '⭐', '🍭', '🚀', '🪁', '🎈', '🧁'];
+      return toys[Math.floor(Math.random() * toys.length)];
+    }
 
     function spawnJarGift(gift) {
       const jarItems = document.getElementById('jarItems');
@@ -1126,18 +1685,25 @@
 
       if (gift.giftPictureUrl) {
         const img = document.createElement('img');
-        img.src = gift.giftPictureUrl;
+        img.src giPictureUrl;
         img.alt = gift.giftName || '';
-        img.onerror = () => { el.textContent = '🎁'; };
+        img.onerror = () => { el.textContent = jarFallbackIcon(); };
         el.appendChild(img);
       } else {
-        el.textContent = '🎁';
+        el.textContent = jarFallbackIcon();
       }
 
       jarItems.appendChild(el);
       jarTotalGifts += 1;
 
       const countEl = document.getElementById('jarGiftCount');
+      const bigEl = document.getElementById('jarBigCount');
+      if (bigEl) {
+        bigEl.textContent = jarTotalGifts.toLocaleString();
+        bigEl.classList.remove('num-pop');
+        void bigEl.offsetWidth;
+        bigEl.classList.add('num-pop');
+      }
       if (countEl) countEl.textContent = `${jarTotalGifts.toLocaleString()} ชิ้น`;
 
       const fillPct = Math.min(88, Math.round((jarTotalGifts / 40) * 88));
