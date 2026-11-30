@@ -152,18 +152,20 @@
     }
 
     .current-note {
-      font-size: clamp(17px, 2.8vw, 20px);
-      font-weight: 700;
-      line-height: 1.45;
-      color: #e0f2fe;
-      margin-top: 9px;
-      background: rgba(0, 0, 0, 0.28);
-      padding: 9px 12px;
+      font-size: clamp(20px, 3.4vw, 24px);
+      font-weight: 800;
+      line-height: 1.4;
+      color: #ffffff;
+      margin-top: 10px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1.5px solid rgba(37, 244, 238, 0.55);
+      padding: 10px 14px;
       border-radius: 10px;
       word-break: break-word;
       display: flex;
       flex-direction: column;
       gap: 4px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
     }
 
     .note-line {
@@ -253,10 +255,13 @@
     }
 
     .wait-note {
-      font-size: clamp(15px, 2.4vw, 17px);
-      font-weight: 600;
-      line-height: 1.45;
-      color: #e2e8f0;
+      font-size: clamp(16px, 2.6vw, 19px);
+      font-weight: 700;
+      line-height: 1.4;
+      color: #ffffff;
+      background: rgba(15, 23, 42, 0.55);
+      padding: 6px 10px;
+      border-radius: 8px;
       margin-top: 6px;
       word-break: break-word;
       display: flex;
@@ -292,7 +297,9 @@
     }
 
     .jar-panel {
-      width: 240px;
+      width: auto;
+      min-width: 240px;
+      max-width: 480px;
       flex-shrink: 0;
       background: rgba(15, 17, 23, 0.88);
       backdrop-filter: blur(10px);
@@ -302,6 +309,133 @@
       padding: clamp(10px, 2vw, 14px);
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
     }
+
+    .jar-content-grid {
+      display: flex;
+      align-items: stretch;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .jar-visual-col {
+      flex: 0 0 auto;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .jar-top-col {
+      flex: 1 1 175px;
+      min-width: 170px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .jar-top-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #fde68a;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .jar-top-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .jar-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 9px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 13px;
+    }
+
+    .jar-top-user {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .jar-top-coins {
+      font-size: 12px;
+      font-weight: 800;
+      color: #fde68a;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .jar-top-empty {
+      font-size: 12px;
+      color: #9ca3af;
+      padding: 8px 4px;
+    }
+
+    /* High-contrast notes & Top Gifters theme overrides */
+    body[data-theme="pixar"] .current-note,
+    body[data-theme="pixar"] .wait-note {
+      background: #ffffff !important;
+      color: #0f294a !important;
+      border: 2px solid #3b82f6;
+      text-shadow: none;
+    }
+    body[data-theme="pixar"] .jar-top-title { color: #1b6fd1; }
+    body[data-theme="pixar"] .jar-top-row {
+      background: #ffffff;
+      border: 2px solid #bfe2fb;
+      color: #16345c;
+      box-shadow: 0 3px 0 #a6d3f3;
+    }
+    body[data-theme="pixar"] .jar-top-coins { color: #b45309; }
+    body[data-theme="pixar"] .jar-top-empty { color: #4e78a6; }
+
+    body[data-theme="shinchan"] .current-note,
+    body[data-theme="shinchan"] .wait-note {
+      background: #ffffff !important;
+      color: #2b1810 !important;
+      border: 2.5px dashed #49352A !important;
+      text-shadow: none;
+    }
+    body[data-theme="shinchan"] .jar-top-title { color: #FF4B43; }
+    body[data-theme="shinchan"] .jar-top-row {
+      background: #FFF3A8;
+      border: 2.5px solid #49352A;
+      color: #2b1810;
+      box-shadow: 3px 3px 0 #FF9D35;
+      border-radius: 12px 16px 12px 18px;
+    }
+    body[data-theme="shinchan"] .jar-top-coins { color: #b5301f; }
+    body[data-theme="shinchan"] .jar-top-empty { color: #6b5040; }
+
+    body[data-theme="royal_arcane"] .current-note,
+    body[data-theme="royal_arcane"] .wait-note {
+      background: rgba(20, 10, 18, 0.9) !important;
+      color: #FFF8E7 !important;
+      border: 1.5px solid #D6B36A !important;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    }
+    body[data-theme="royal_arcane"] .jar-top-title { color: #D6B36A; }
+    body[data-theme="royal_arcane"] .jar-top-row {
+      background: linear-gradient(135deg, rgba(48, 33, 63, 0.9), rgba(58, 36, 27, 0.92));
+      border: 1.5px solid #B88A45;
+      color: #F4E5C6;
+    }
+    body[data-theme="royal_arcane"] .jar-top-coins { color: #D6B36A; }
+    body[data-theme="royal_arcane"] .jar-top-empty { color: #C7B299; }
 
     @media (max-width: 600px) {
       .jar-panel {
@@ -1708,21 +1842,31 @@
         </div>
         <div class="count-pill" id="jarGiftCount">0 ชิ้น</div>
       </div>
-      <div class="jar-stage">
-        <div class="jar-pop-layer" id="jarPopLayer"></div>
-        <span class="jar-sticker s1">⭐</span>
-        <span class="jar-sticker s2">🍭</span>
-        <span class="jar-sticker s3">🧸</span>
-        <div class="jar-rim"></div>
-        <div class="jar-neck"></div>
-        <div class="jar-body" id="jarBody">
-          <div class="jar-liquid" id="jarLiquid"></div>
-          <div class="jar-items" id="jarItems"></div>
-          <div class="jar-shine"></div>
+      <div class="jar-content-grid">
+        <div class="jar-visual-col">
+          <div class="jar-stage">
+            <div class="jar-pop-layer" id="jarPopLayer"></div>
+            <span class="jar-sticker s1">⭐</span>
+            <span class="jar-sticker s2">🍭</span>
+            <span class="jar-sticker s3">🧸</span>
+            <div class="jar-rim"></div>
+            <div class="jar-neck"></div>
+            <div class="jar-body" id="jarBody">
+              <div class="jar-liquid" id="jarLiquid"></div>
+              <div class="jar-items" id="jarItems"></div>
+              <div class="jar-shine"></div>
+            </div>
+          </div>
+          <div class="jar-counter">🎁 <span class="n" id="jarBigCount">0</span> TREASURES</div>
+          <div class="jar-last" id="jarLastSender">รอของขวัญชิ้นแรก...</div>
+        </div>
+        <div class="jar-top-col">
+          <div class="jar-top-title">🏆 Top คนให้ของขวัญ</div>
+          <div class="jar-top-list" id="jarTopList">
+            <div class="jar-top-empty">ยังไม่มีผู้ส่งของขวัญ</div>
+          </div>
         </div>
       </div>
-      <div class="jar-counter">🎁 <span class="n" id="jarBigCount">0</span> TREASURES</div>
-      <div class="jar-last" id="jarLastSender">รอของขวัญชิ้นแรก...</div>
     </div>
   </div>
 
@@ -1794,6 +1938,17 @@
       const jarPanel = document.getElementById('giftJarPanel');
       if (jarPanel) {
         jarPanel.style.display = state?.settings?.showGiftJarAnimation !== false ? 'block' : 'none';
+      }
+
+      if (state?.giftJar) {
+        renderJarTopSenders(state.giftJar.topSenders || []);
+        const serverTotal = Number(state.giftJar.totalCount) || 0;
+        if (serverTotal === 0 && jarTotalGifts > 0) {
+          clearJarVisuals();
+        } else if (!jarHydrated && serverTotal > 0) {
+          hydrateJarFromState(state.giftJar);
+        }
+        jarHydrated = true;
       }
 
       const waiting = Array.isArray(state.waiting) ? state.waiting : [];
@@ -1933,6 +2088,69 @@
     const JAR_MAX_ITEMS = 48;
     const JAR_COLS = 5;
     let jarTotalGifts = 0;
+    let jarHydrated = false;
+
+    function updateJarCounters(total) {
+      const countEl = document.getElementById('jarGiftCount');
+      const bigEl = document.getElementById('jarBigCount');
+      const jarLiquid = document.getElementById('jarLiquid');
+      if (bigEl) {
+        bigEl.textContent = total.toLocaleString();
+        bigEl.classList.remove('num-pop');
+        void bigEl.offsetWidth;
+        bigEl.classList.add('num-pop');
+      }
+      if (countEl) countEl.textContent = `${total.toLocaleString()} ชิ้น`;
+      if (jarLiquid) {
+        const fillPct = Math.min(88, Math.round((total / 40) * 88));
+        jarLiquid.style.height = `${fillPct}%`;
+      }
+    }
+
+    function clearJarVisuals() {
+      const jarItems = document.getElementById('jarItems');
+      if (jarItems) jarItems.innerHTML = '';
+      jarTotalGifts = 0;
+      updateJarCounters(0);
+      const lastEl = document.getElementById('jarLastSender');
+      if (lastEl) lastEl.textContent = 'รอของขวัญชิ้นแรก...';
+    }
+
+    function hydrateJarFromState(giftJar) {
+      const recent = Array.isArray(giftJar?.recentGifts) ? giftJar.recentGifts : [];
+      const jarItems = document.getElementById('jarItems');
+      if (jarItems) jarItems.innerHTML = '';
+      jarTotalGifts = 0;
+      recent.forEach((g) => spawnJarGift(g, true));
+      jarTotalGifts = Number(giftJar?.totalCount) || recent.length;
+      updateJarCounters(jarTotalGifts);
+    }
+
+    function renderJarTopSenders(list) {
+      const el = document.getElementById('jarTopList');
+      if (!el) return;
+      if (!Array.isArray(list) || list.length === 0) {
+        el.innerHTML = `<div class="jar-top-empty">ยังไม่มีผู้ส่งของขวัญ</div>`;
+        return;
+      }
+      const medals = ['🥇', '🥈', '🥉'];
+      el.innerHTML = list.map((u, idx) => {
+        const rankBadge = medals[idx] || `#${idx + 1}`;
+        const name = escapeHtml(u.nickname || u.uniqueId || 'viewer');
+        const coins = Number(u.totalCoins || 0).toLocaleString();
+        return `
+          <div class="jar-top-row">
+            <span class="jar-top-user"><span>${rankBadge}</span><span>${name}</span></span>
+            <span class="jar-top-coins">${coins} 🪙</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    socket.on('jar:reset', () => {
+      clearJarVisuals();
+      renderJarTopSenders([]);
+    });
 
     function jarFallbackIcon() {
       if (document.body.dataset.theme !== 'shinchan') return '🎁';
@@ -1940,11 +2158,10 @@
       return toys[Math.floor(Math.random() * toys.length)];
     }
 
-    function spawnJarGift(gift) {
+    function spawnJarGift(gift, silent = false) {
       const jarItems = document.getElementById('jarItems');
       const jarBody = document.getElementById('jarBody');
-      const jarLiquid = document.getElementById('jarLiquid');
-      if (!jarItems || !jarBody || !jarLiquid) return;
+      if (!jarItems || !jarBody) return;
 
       const idx = jarItems.children.length;
       if (idx >= JAR_MAX_ITEMS) {
@@ -1980,24 +2197,14 @@
       jarItems.appendChild(el);
       jarTotalGifts += 1;
 
-      const countEl = document.getElementById('jarGiftCount');
-      const bigEl = document.getElementById('jarBigCount');
-      if (bigEl) {
-        bigEl.textContent = jarTotalGifts.toLocaleString();
-        bigEl.classList.remove('num-pop');
-        void bigEl.offsetWidth;
-        bigEl.classList.add('num-pop');
+      if (!silent) {
+        updateJarCounters(jarTotalGifts);
+        jarBody.classList.remove('jar-pulse');
+        void jarBody.offsetWidth;
+        jarBody.classList.add('jar-pulse');
+        clearTimeout(jarBody._pulseTimer);
+        jarBody._pulseTimer = setTimeout(() => jarBody.classList.remove('jar-pulse'), 500);
       }
-      if (countEl) countEl.textContent = `${jarTotalGifts.toLocaleString()} ชิ้น`;
-
-      const fillPct = Math.min(88, Math.round((jarTotalGifts / 40) * 88));
-      jarLiquid.style.height = `${fillPct}%`;
-
-      jarBody.classList.remove('jar-pulse');
-      void jarBody.offsetWidth;
-      jarBody.classList.add('jar-pulse');
-      clearTimeout(jarBody._pulseTimer);
-      jarBody._pulseTimer = setTimeout(() => jarBody.classList.remove('jar-pulse'), 500);
     }
 
     function showJarPop(gift, dropCount) {

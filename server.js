@@ -28,6 +28,7 @@ const queueManager = new QueueManager((queueState) => {
 const tiktokService = new TikTokService({
   onGift: (gift) => {
     const result = queueManager.enqueueGift(gift);
+    queueManager.recordJarGift(gift);
     io.emit('gift:received', {
       gift,
       added: result.added,
@@ -300,6 +301,7 @@ app.post('/api/queue/simulate', async (req, res) => {
   };
 
   const result = queueManager.enqueueGift(gift);
+  queueManager.recordJarGift(gift);
   io.emit('gift:received', {
     gift,
     added: result.added,
@@ -313,6 +315,12 @@ app.post('/api/queue/simulate', async (req, res) => {
 
 app.put('/api/settings', (req, res) => {
   const state = queueManager.updateSettings(req.body || {});
+  res.json({ ok: true, state });
+});
+
+app.post('/api/jar/reset', (_req, res) => {
+  const state = queueManager.resetGiftJar();
+  io.emit('jar:reset');
   res.json({ ok: true, state });
 });
 

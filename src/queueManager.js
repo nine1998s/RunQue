@@ -79,6 +79,11 @@ class QueueManager {
         waiting: [],
         usedUsers: [],
       },
+      giftJar: {
+        totalCount: 0,
+        recentGifts: [],
+        topSenders: {},
+      },
     };
     this._load();
   }
@@ -117,6 +122,13 @@ class QueueManager {
             ...(parsed.freeQueue || {}),
             waiting: Array.isArray(parsed.freeQueue?.waiting) ? parsed.freeQueue.waiting : [],
             usedUsers: Array.isArray(parsed.freeQueue?.usedUsers) ? parsed.freeQueue.usedUsers : [],
+          },
+          giftJar: {
+            totalCount: Number(parsed.giftJar?.totalCount) || 0,
+            recentGifts: Array.isArray(parsed.giftJar?.recentGifts) ? parsed.giftJar.recentGifts : [],
+            topSenders: parsed.giftJar?.topSenders && typeof parsed.giftJar.topSenders === 'object'
+              ? parsed.giftJar.topSenders
+              : {},
           },
         };
       }
@@ -176,7 +188,74 @@ class QueueManager {
       },
       pendingSlips: this.state.pendingSlips,
       freeQueue: this.state.freeQueue,
+      giftJar: {
+        totalCount: this.state.giftJar?.totalCount || 0,
+        recentGifts: this.state.giftJar?.recentGifts || [],
+        topSenders: this.getTopGiftSenders(5),
+      },
     };
+  }
+
+  getTopGiftSenders(limit = 5) {
+    const map = this.state.giftJar?.topSenders || {};
+    return Object.values(map)
+      .sort((a, b) => {
+        if ((b.totalCoins || 0) !== (a.totalCoins || 0)) {
+          return (b.totalCoins || 0) - (a.totalCoins || 0);
+        }
+        return (b.giftCount || 0) - (a.giftCount || 0);
+      })
+      .slice(0, limit);
+  }
+
+  recordJarGift(gift) {
+    if (!gift) return;
+    if (!this.state.giftJar) {
+      this.state.giftJar = { totalCount: 0, recentGifts: [], topSenders: {} };
+    }
+    const repeat = Math.max(1, Number(gift.repeatCount) || 1);
+    const coins = (Number(gift.diamondCount) || 0) * repeat;
+    const uniqueId = String(gift.uniqueId || gift.nickname || 'viewer').trim();
+    const nickname = String(gift.nickname || uniqueId).trim();
+    const key = String(gift.userId || uniqueId).toLowerCase();
+
+    this.state.giftJar.totalCount = (this.state.giftJar.totalCount || 0) + repeat;
+
+    const dropCount = Math.min(repeat, 6);
+    for (let i = 0; i < dropCount; i += 1) {
+      this.state.giftJar.recentGifts.push({
+        giftName: String(gift.giftName || 'Gift'),
+        giftPictureUrl: gift.giftPictureUrl || '',
+      });
+    }
+    if (this.state.giftJar.recentGifts.length > 48) {
+      this.state.giftJar.recentGifts = this.state.giftJar.recentGifts.slice(-48);
+    }
+
+    const existing = this.state.giftJar.topSenders[key] || {
+      userId: String(gift.userId || uniqueId),
+      uniqueId,
+      nickname,
+      totalCoins: 0,
+      giftCount: 0,
+    };
+    existing.uniqueId = uniqueId;
+    existing.nickname = nickname;
+    existing.totalCoins += coins;
+    existing.giftCount += repeat;
+    this.state.giftJar.topSenders[key] = existing;
+
+    this._emit();
+  }
+
+  resetGiftJar() {
+    this.state.giftJar = {
+      totalCount: 0,
+      recentGifts: [],
+      topSenders: {},
+    };
+    this._emit();
+    return this.getState();
   }
 
   getPublicPaymentInfo() {

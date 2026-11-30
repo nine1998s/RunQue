@@ -487,7 +487,10 @@
             <div style="font-size:12px; color:var(--muted); margin:2px 0 6px;">
               ทางลัดใน OBS: เติม <code>?theme=pixar&amp;layout=vertical</code> ท้ายลิงก์ /overlay เพื่อบังคับธีม/แนวเฉพาะแหล่งภาพนั้น
             </div>
-            <button type="submit" class="btn-ghost" style="margin-top:6px;">บันทึกการตั้งค่า</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+              <button type="submit" class="btn-ghost">บันทึกการตั้งค่า</button>
+              <button type="button" class="btn-ghost" id="resetJarBtn" style="border-color:rgba(254,44,85,0.5); color:#fda4af;">🗑️ Reset ของขวัญในโหล</button>
+            </div>
           </form>
         </div>
 
@@ -944,6 +947,12 @@
         overlayLayout: document.getElementById('setOverlayLayout').value,
       });
       showToast('บันทึกการตั้งค่าแล้ว');
+    });
+
+    document.getElementById('resetJarBtn').addEventListener('click', async () => {
+      if (!confirm('ต้องการล้างของขวัญในโหลและอันดับ Top คนให้ของขวัญทั้งหมดใช่ไหม?')) return;
+      const res = await api('/api/jar/reset', 'POST');
+      if (res.ok) showToast('รีเซ็ตของขวัญในโหลเรียบร้อยแล้ว');
     });
 
     socket.on('state:update', (state) => { appState = state; renderState(); });
