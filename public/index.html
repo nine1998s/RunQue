@@ -440,13 +440,19 @@
                 <input id="setAllowedGifts" type="text" placeholder="เช่น Rose, Galaxy" />
               </label>
             </div>
+            <div class="form-grid" style="margin-top:8px;">
+              <label class="field form-full">
+                การจัดลำดับคิว
+                <select id="setSortMode">
+                  <option value="gift_price">เรียงตามราคาของขวัญ (เหรียญมาก → น้อย)</option>
+                  <option value="transfer_price">เรียงตามราคาหลังบ้าน (ยอดโอนมาก → น้อย)</option>
+                  <option value="time">ไม่เรียงตามราคา (เรียงตามเวลาส่ง มาก่อนได้ก่อน)</option>
+                </select>
+              </label>
+            </div>
             <label class="checkbox-row">
               <input id="setCaptureChat" type="checkbox" checked />
               ดึงคำถามจากแชทของคนส่งของขวัญอัตโนมัติ
-            </label>
-            <label class="checkbox-row">
-              <input id="setSortByPrice" type="checkbox" checked />
-              เรียงคิวตามราคาโอน (ยอดสูงขึ้นลำดับแรกๆ ทันที)
             </label>
             <label class="checkbox-row">
               <input id="setAllowDup" type="checkbox" checked />
@@ -455,6 +461,10 @@
             <label class="checkbox-row">
               <input id="setAutoStart" type="checkbox" checked />
               เริ่มคิวแรกอัตโนมัติเมื่อคิวปัจจุบันว่าง
+            </label>
+            <label class="checkbox-row">
+              <input id="setShowGiftJar" type="checkbox" checked />
+              แสดง Animation โหลแก้วรับของขวัญใน Overlay
             </label>
             <button type="submit" class="btn-ghost" style="margin-top:6px;">บันทึกการตั้งค่า</button>
           </form>
@@ -685,9 +695,10 @@
       document.getElementById('setMinCoins').value = s.minCoins ?? 1;
       document.getElementById('setAllowedGifts').value = Array.isArray(s.allowedGifts) ? s.allowedGifts.join(', ') : '';
       document.getElementById('setCaptureChat').checked = s.captureChatQuestions !== false;
-      document.getElementById('setSortByPrice').checked = s.sortByPrice !== false;
+      document.getElementById('setSortMode').value = s.sortMode || (s.sortByPrice === false ? 'time' : 'transfer_price');
       document.getElementById('setAllowDup').checked = s.allowDuplicateUser !== false;
       document.getElementById('setAutoStart').checked = s.autoStartFirst !== false;
+      document.getElementById('setShowGiftJar').checked = s.showGiftJarAnimation !== false;
 
       // History
       document.getElementById('historyCount').textContent = appState.history.length;
@@ -902,9 +913,10 @@
         minCoins: Number(document.getElementById('setMinCoins').value),
         allowedGifts: document.getElementById('setAllowedGifts').value,
         captureChatQuestions: document.getElementById('setCaptureChat').checked,
-        sortByPrice: document.getElementById('setSortByPrice').checked,
+        sortMode: document.getElementById('setSortMode').value,
         allowDuplicateUser: document.getElementById('setAllowDup').checked,
         autoStartFirst: document.getElementById('setAutoStart').checked,
+        showGiftJarAnimation: document.getElementById('setShowGiftJar').checked,
       });
       showToast('บันทึกการตั้งค่าแล้ว');
     });

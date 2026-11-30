@@ -17,13 +17,17 @@ const DEFAULT_PACKAGES = [
   { id: 'pkg-7', name: 'ดวงคู่สมพงศ์', price: 1299, enabled: true, activeDays: [...ALL_DAYS] },
 ];
 
+const VALID_SORT_MODES = ['gift_price', 'transfer_price', 'time'];
+
 const DEFAULT_SETTINGS = {
   minCoins: 1,
   allowedGifts: [],
   allowDuplicateUser: true,
   autoStartFirst: true,
   sortByPrice: true,
+  sortMode: 'transfer_price', // 'gift_price' | 'transfer_price' | 'time'
   captureChatQuestions: true,
+  showGiftJarAnimation: true,
 };
 
 const DEFAULT_PAYMENT_SETTINGS = {
@@ -87,6 +91,11 @@ class QueueManager {
           settings: {
             ...DEFAULT_SETTINGS,
             ...(parsed.settings || {}),
+            sortMode: VALID_SORT_MODES.includes(parsed.settings?.sortMode)
+              ? parsed.settings.sortMode
+              : parsed.settings?.sortByPrice === false
+                ? 'time'
+                : 'transfer_price',
           },
           packages:
             Array.isArray(parsed.packages) && parsed.packages.length > 0
@@ -128,12 +137,21 @@ class QueueManager {
   }
 
   _sortWaiting() {
-    if (!this.state.settings.sortByPrice) return;
+    const mode = VALID_SORT_MODES.includes(this.state.settings.sortMode)
+      ? this.state.settings.sortMode
+      : this.state.settings.sortByPrice === false
+        ? 'time'
+        : 'transfer_price';
+
     this.state.waiting.sort((a, b) => {
-      const priceA = Number(a.amountBaht) || 0;
-      const priceB = Number(b.amountBaht) || 0;
-      if (priceB !== priceA) {
-        return priceB - priceA;
+      if (mode === 'gift_price') {
+        const coinsA = Number(a.totalCoins) || 0;
+        const coinsB = Number(b.totalCoins) || 0;
+        if (coinsB !== coinsA) return coinsB - coinsA;
+      } else if (mode === 'transfer_price') {
+        const priceA = Number(a.amountBaht) || 0;
+        const priceB = Number(b.amountBaht) || 0;
+        if (priceB !== priceA) return priceB - priceA;
       }
       return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
     });
@@ -649,11 +667,18 @@ class QueueManager {
     if (partial.autoStartFirst !== undefined) {
       next.autoStartFirst = Boolean(partial.autoStartFirst);
     }
-    if (partial.sortByPrice !== undefined) {
+    if (partial.sortMode !== undefined && VALID_SORT_MODES.includes(partial.sortMode)) {
+      next.sortMode = partial.sortMode;
+      next.sortByPrice = partial.sortMode !== 'time';
+    } else if (partial.sortByPrice !== undefined) {
       next.sortByPrice = Boolean(partial.sortByPrice);
+      next.sortMode = next.sortByPrice ? 'transfer_price' : 'time';
     }
     if (partial.captureChatQuestions !== undefined) {
       next.captureChatQuestions = Boolean(partial.captureChatQuestions);
+    }
+    if (partial.showGiftJarAnimation !== undefined) {
+      next.showGiftJarAnimation = Boolean(partial.showGiftJarAnimation);
     }
 
     this.state.settings = next;

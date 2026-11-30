@@ -250,9 +250,201 @@
         height: 18px;
       }
     }
+
+    /* Overlay Layout + Glass Jar Gift Animation */
+    .overlay-layout {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .jar-panel {
+      width: 240px;
+      flex-shrink: 0;
+      background: rgba(15, 17, 23, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: clamp(12px, 2vw, 18px);
+      padding: clamp(10px, 2vw, 14px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    @media (max-width: 600px) {
+      .jar-panel {
+        width: 100%;
+        max-width: 480px;
+      }
+    }
+
+    .jar-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 18px 0 8px;
+    }
+
+    .jar-pop-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 36px;
+      pointer-events: none;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .jar-pop-tag {
+      position: absolute;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fde68a;
+      background: rgba(15, 17, 23, 0.9);
+      border: 1px solid rgba(254, 44, 85, 0.55);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      animation: jarPopFloat 1.5s ease-out forwards;
+    }
+
+    @keyframes jarPopFloat {
+      0% { opacity: 0; transform: translateY(10px) scale(0.9); }
+      20% { opacity: 1; transform: translateY(0) scale(1); }
+      80% { opacity: 1; transform: translateY(-10px) scale(1); }
+      100% { opacity: 0; transform: translateY(-18px) scale(0.95); }
+    }
+
+    .jar-rim {
+      width: 96px;
+      height: 12px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(203, 213, 225, 0.18));
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      z-index: 3;
+    }
+
+    .jar-neck {
+      width: 82px;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border-left: 1.5px solid rgba(255, 255, 255, 0.28);
+      border-right: 1.5px solid rgba(255, 255, 255, 0.28);
+      z-index: 2;
+    }
+
+    .jar-body {
+      position: relative;
+      width: 154px;
+      height: 196px;
+      border-radius: 26px 26px 34px 34px;
+      background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03) 65%, rgba(37, 244, 238, 0.06));
+      border: 2px solid rgba(255, 255, 255, 0.32);
+      box-shadow:
+        inset 0 0 20px rgba(255, 255, 255, 0.08),
+        inset 0 -10px 24px rgba(37, 244, 238, 0.12),
+        0 10px 25px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .jar-body.jar-pulse {
+      border-color: rgba(37, 244, 238, 0.8);
+      box-shadow:
+        inset 0 0 24px rgba(254, 44, 85, 0.25),
+        inset 0 -14px 28px rgba(37, 244, 238, 0.28),
+        0 0 22px rgba(37, 244, 238, 0.35);
+    }
+
+    .jar-liquid {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 0%;
+      background: linear-gradient(180deg, rgba(37, 244, 238, 0.22), rgba(254, 44, 85, 0.28));
+      border-top: 1px solid rgba(37, 244, 238, 0.45);
+      transition: height 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .jar-items {
+      position: absolute;
+      inset: 6px 8px 8px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .jar-gift-item {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      line-height: 1;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
+      animation: jarGiftDrop 0.85s cubic-bezier(0.22, 0.9, 0.36, 1) forwards;
+    }
+
+    .jar-gift-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    @keyframes jarGiftDrop {
+      0% {
+        opacity: 0;
+        transform: translateY(-210px) scale(1.25) rotate(var(--r0, -18deg));
+      }
+      18% {
+        opacity: 1;
+      }
+      72% {
+        opacity: 1;
+        transform: translateY(4px) scale(0.95) rotate(var(--r1, 8deg));
+      }
+      86% {
+        transform: translateY(-6px) scale(1.04) rotate(var(--r1, 8deg));
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1) rotate(var(--r1, 8deg));
+      }
+    }
+
+    .jar-shine {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      width: 18px;
+      height: 75%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.02));
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .jar-last {
+      margin-top: 6px;
+      text-align: center;
+      font-size: 11px;
+      color: #cbd5e1;
+      min-height: 16px;
+      word-break: break-word;
+    }
   </style>
 </head>
 <body>
+  <div class="overlay-layout">
   <div class="widget" id="widgetRoot">
     <div class="sections-grid">
       <div id="paidSection">
@@ -281,6 +473,25 @@
         <div class="more-text" id="freeMoreBox" style="display:none;"></div>
       </div>
     </div>
+  </div>
+
+  <div class="jar-panel" id="giftJarPanel" style="display:none;">
+    <div class="header">
+      <div class="title">🏺 โหลของขวัญ</div>
+      <div class="count-pill" id="jarGiftCount">0 ชิ้น</div>
+    </div>
+    <div class="jar-stage">
+      <div class="jar-pop-layer" id="jarPopLayer"></div>
+      <div class="jar-rim"></div>
+      <div class="jar-neck"></div>
+      <div class="jar-body" id="jarBody">
+        <div class="jar-liquid" id="jarLiquid"></div>
+        <div class="jar-items" id="jarItems"></div>
+        <div class="jar-shine"></div>
+      </div>
+    </div>
+    <div class="jar-last" id="jarLastSender">รอของขวัญชิ้นแรก...</div>
+  </div>
   </div>
 
   <script>
@@ -323,6 +534,11 @@
     }
 
     socket.on('state:update', (state) => {
+      const jarPanel = document.getElementById('giftJarPanel');
+      if (jarPanel) {
+        jarPanel.style.display = state?.settings?.showGiftJarAnimation !== false ? 'block' : 'none';
+      }
+
       const waiting = Array.isArray(state.waiting) ? state.waiting : [];
       document.getElementById('totalWaiting').textContent = `รอ ${waiting.length} คิว`;
 
@@ -431,6 +647,95 @@
         } else {
           fMoreBox.style.display = 'none';
         }
+      }
+    });
+
+    // Glass Jar Gift Drop Animation
+    const JAR_MAX_ITEMS = 48;
+    const JAR_COLS = 5;
+    let jarTotalGifts = 0;
+
+    function spawnJarGift(gift) {
+      const jarItems = document.getElementById('jarItems');
+      const jarBody = document.getElementById('jarBody');
+      const jarLiquid = document.getElementById('jarLiquid');
+      if (!jarItems || !jarBody || !jarLiquid) return;
+
+      const idx = jarItems.children.length;
+      if (idx >= JAR_MAX_ITEMS) {
+        jarItems.removeChild(jarItems.firstElementChild);
+      }
+
+      const slot = jarTotalGifts % JAR_MAX_ITEMS;
+      const row = Math.floor(slot / JAR_COLS);
+      const col = slot % JAR_COLS;
+      const jitterX = (Math.random() - 0.5) * 14;
+      const jitterY = (Math.random() - 0.5) * 6;
+      const leftPx = Math.max(2, Math.min(108, 6 + col * 24 + jitterX));
+      const bottomPx = Math.max(2, Math.min(156, 2 + row * 17 + jitterY));
+
+      const el = document.createElement('div');
+      el.className = 'jar-gift-item';
+      el.style.left = `${leftPx}px`;
+      el.style.bottom = `${bottomPx}px`;
+      el.style.setProperty('--r0', `${Math.round((Math.random() - 0.5) * 50)}deg`);
+      el.style.setProperty('--r1', `${Math.round((Math.random() - 0.5) * 28)}deg`);
+
+      if (gift.giftPictureUrl) {
+        const img = document.createElement('img');
+        img.src = gift.giftPictureUrl;
+        img.alt = gift.giftName || '';
+        img.onerror = () => { el.textContent = '🎁'; };
+        el.appendChild(img);
+      } else {
+        el.textContent = '🎁';
+      }
+
+      jarItems.appendChild(el);
+      jarTotalGifts += 1;
+
+      const countEl = document.getElementById('jarGiftCount');
+      if (countEl) countEl.textContent = `${jarTotalGifts.toLocaleString()} ชิ้น`;
+
+      const fillPct = Math.min(88, Math.round((jarTotalGifts / 40) * 88));
+      jarLiquid.style.height = `${fillPct}%`;
+
+      jarBody.classList.remove('jar-pulse');
+      void jarBody.offsetWidth;
+      jarBody.classList.add('jar-pulse');
+      clearTimeout(jarBody._pulseTimer);
+      jarBody._pulseTimer = setTimeout(() => jarBody.classList.remove('jar-pulse'), 500);
+    }
+
+    function showJarPop(gift, dropCount) {
+      const popLayer = document.getElementById('jarPopLayer');
+      if (!popLayer) return;
+      const tag = document.createElement('div');
+      tag.className = 'jar-pop-tag';
+      const sender = gift.nickname || gift.uniqueId || 'viewer';
+      tag.textContent = `+${dropCount} 🎁 ${sender}`;
+      popLayer.appendChild(tag);
+      setTimeout(() => tag.remove(), 1550);
+    }
+
+    socket.on('gift:received', (evt) => {
+      const jarPanel = document.getElementById('giftJarPanel');
+      if (!jarPanel || jarPanel.style.display === 'none') return;
+      const gift = evt?.gift;
+      if (!gift) return;
+
+      const repeat = Math.max(1, Number(gift.repeatCount) || 1);
+      const dropCount = Math.min(repeat, 6);
+      for (let i = 0; i < dropCount; i += 1) {
+        setTimeout(() => spawnJarGift(gift), i * 120);
+      }
+
+      showJarPop(gift, repeat);
+
+      const lastEl = document.getElementById('jarLastSender');
+      if (lastEl) {
+        const sender = gift.nickname || gift.uniqueId || 'viewer';
+        lastEl.textContent = `ล่าสุด: ${sender} • ${gift.giftName || 'Gift'} x${repeat}`;
       }
     });
   </script>
