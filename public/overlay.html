@@ -1790,22 +1790,22 @@
     .marmot-mascot, .mm-only { display: none; pointer-events: none; }
 
     /* ==========================================================
-       THEME: HIMALAYAN MARMOT SNOW WORLD (Reference-Matched)
-       Snowy peaks · wooden plaques · paw prints · 5 animated marmots
+       THEME: HIMALAYAN MARMOT SNOW WORLD (Original Illustrated Art)
+       Authentic storybook marmots · mason jar · wooden signs
        ========================================================== */
     body[data-theme="marmot"] {
       --mm-fur: #A9825A;
       --mm-gold: #C69A66;
-      --mm-cream: #FFF1D8;
+      --mm-cream: #FDF2DF;
       --mm-snow: #FFFFFF;
-      --mm-glacier: #A8DDF5;
+      --mm-glacier: #9AD2F2;
       --mm-ice: #D6E8F9;
-      --mm-wood-light: #DFB27E;
-      --mm-wood-dark: #B67B48;
-      --mm-cocoa: #6B4732;
-      --mm-ink: #3B261B;
+      --mm-wood-light: #ECCB9E;
+      --mm-wood-mid: #D39B62;
+      --mm-wood-dark: #A66A38;
+      --mm-cocoa: #69432C;
+      --mm-ink: #472B1A;
       --mm-pink: #F6D6D3;
-      --mm-pine: #A9C9B2;
       font-family: 'Mitr', 'Nunito', 'Noto Sans Thai', sans-serif;
     }
 
@@ -1814,123 +1814,152 @@
       display: block;
       position: absolute;
       pointer-events: none;
+      user-select: none;
     }
 
+    /* Himalayan snowy peaks + prayer flags banner */
     body[data-theme="marmot"] .mm-mountains {
       top: -42px;
-      left: 10px;
-      width: calc(100% - 20px);
-      height: 48px;
-      z-index: 1;
-    }
-
-    body[data-theme="marmot"] .marmot-peeker {
-      width: 96px;
-      height: 76px;
-      top: -54px;
-      right: 18px;
-      z-index: 6;
-      filter: drop-shadow(0 4px 6px rgba(59, 38, 27, 0.25));
-      animation: mmPeekBob 3.4s ease-in-out infinite;
-    }
-
-    body[data-theme="marmot"] .mm-card-marmot {
-      width: 78px;
-      height: 72px;
       left: 6px;
-      bottom: -4px;
-      z-index: 4;
-      filter: drop-shadow(0 2px 4px rgba(59, 38, 27, 0.2));
-      animation: mmSway 3.8s ease-in-out infinite;
+      width: 68%;
+      max-width: 310px;
+      height: auto;
+      z-index: 2;
     }
 
+    /* 1. Top-Right Peeking Marmot */
+    body[data-theme="marmot"] .marmot-peeker {
+      width: 118px;
+      height: auto;
+      top: -45px;
+      right: 16px;
+      z-index: 7;
+      transform-origin: 55% 92%;
+      animation: mmPeekLook 3.6s ease-in-out infinite;
+    }
+
+    /* 2. Current Queue Sitting Marmot (inside Current Card left) */
+    body[data-theme="marmot"] .mm-card-marmot {
+      width: 92px;
+      height: auto;
+      left: 6px;
+      bottom: -2px;
+      z-index: 5;
+      transform-origin: 50% 96%;
+      animation: mmSitCurious 3.8s ease-in-out infinite;
+    }
+
+    /* 3. Bottom-Right Burrow Peeking Marmot */
     body[data-theme="marmot"] .mm-burrow-marmot {
-      width: 112px;
-      height: 68px;
-      right: 10px;
-      bottom: -3px;
+      width: 182px;
+      height: auto;
+      right: 4px;
+      bottom: 0;
       z-index: 4;
-      animation: mmBurrowPeek 4.6s ease-in-out infinite;
+      transform-origin: 60% 100%;
+      animation: mmBurrowPop 4.5s ease-in-out infinite;
     }
 
+    /* 4. Top-Right Sleeping Marmot on Jar Panel */
     body[data-theme="marmot"] .marmot-sleeper {
-      width: 96px;
-      height: 62px;
-      top: -40px;
+      width: 146px;
+      height: auto;
+      top: -34px;
+      right: 16px;
+      z-index: 6;
+      transform-origin: 50% 95%;
+      animation: mmSleepBreathe 3.8s ease-in-out infinite;
+    }
+
+    body[data-theme="marmot"] .mm-zzz-float {
+      top: -44px;
       right: 18px;
-      z-index: 6;
-      filter: drop-shadow(0 3px 5px rgba(59, 38, 27, 0.22));
-      animation: mmSleepBreathe 3.6s ease-in-out infinite;
-    }
-
-    body[data-theme="marmot"] .mm-zzz {
+      z-index: 8;
       font-weight: 800;
-      fill: #3B261B;
-      animation: mmZzzFloat 2.4s ease-in-out infinite;
+      color: #472B1A;
+      font-size: 14px;
+      letter-spacing: 1px;
+      text-shadow: 0 1px 0 #FFFFFF;
+      animation: mmZzzFloat 2.6s ease-in-out infinite;
     }
 
+    /* 5. Bottom-Right Standing Gift-Holding Marmot */
     body[data-theme="marmot"] .marmot-guard {
-      width: 108px;
-      height: 118px;
-      right: 8px;
-      bottom: 4px;
+      width: 148px;
+      height: auto;
+      right: 6px;
+      bottom: 2px;
       z-index: 6;
-      filter: drop-shadow(0 4px 6px rgba(59, 38, 27, 0.28));
-      animation: mmBounce 3.2s ease-in-out infinite;
+      transform-origin: 50% 96%;
+      animation: mmGiftWiggle 3.2s ease-in-out infinite;
     }
 
     body[data-theme="marmot"] .marmot-guard.mm-celebrate {
-      animation: mmCelebrate 0.65s cubic-bezier(0.22, 1.4, 0.36, 1);
+      animation: mmCelebrate 0.7s cubic-bezier(0.22, 1.45, 0.36, 1);
     }
 
-    body[data-theme="marmot"] .mm-alert {
-      animation: mmAlertPulse 1.8s ease-in-out infinite;
+    /* Paw-print trails */
+    body[data-theme="marmot"] .mm-paws {
+      color: rgba(121, 87, 68, 0.38);
+      font-size: 13px;
+      letter-spacing: 6px;
+      z-index: 2;
+    }
+    body[data-theme="marmot"] .mm-paws-top {
+      top: 44px;
+      right: 118px;
+      transform: rotate(-14deg);
+    }
+    body[data-theme="marmot"] .mm-paws-bottom {
+      bottom: 18px;
+      left: 86px;
+      font-size: 15px;
+      letter-spacing: 10px;
+      transform: rotate(-12deg);
     }
 
-    body[data-theme="marmot"] .marmot-eye {
-      transform-box: fill-box;
-      transform-origin: center;
-      animation: mmBlink 4.2s infinite;
-    }
-
+    /* Main Storybook Panels */
     body[data-theme="marmot"] .widget,
     body[data-theme="marmot"] .jar-panel {
       position: relative;
       margin-top: 46px;
       color: var(--mm-ink);
       background:
-        radial-gradient(ellipse 46px 14px at 10% 0%, #FFFFFF 82%, transparent 85%),
-        radial-gradient(ellipse 58px 16px at 32% 0%, #FFFFFF 82%, transparent 85%),
-        radial-gradient(ellipse 44px 14px at 56% 0%, #FFFFFF 82%, transparent 85%),
-        radial-gradient(ellipse 62px 16px at 84% 0%, #FFFFFF 82%, transparent 85%),
-        radial-gradient(ellipse 46px 12px at 12% 100%, #FFFFFF 80%, transparent 84%),
-        radial-gradient(ellipse 52px 12px at 86% 100%, #FFFFFF 80%, transparent 84%),
-        linear-gradient(180deg, #F3FAFF 0%, var(--mm-cream) 36%, #FFF8EC 100%);
+        radial-gradient(ellipse 48px 13px at 10% 0%, #FFFFFF 84%, transparent 87%),
+        radial-gradient(ellipse 62px 15px at 32% 0%, #FFFFFF 84%, transparent 87%),
+        radial-gradient(ellipse 46px 13px at 56% 0%, #FFFFFF 84%, transparent 87%),
+        radial-gradient(ellipse 56px 12px at 11% 100%, #FFFFFF 82%, transparent 86%),
+        radial-gradient(ellipse 64px 12px at 52% 100%, #FFFFFF 82%, transparent 86%),
+        linear-gradient(180deg, #FBF5E9 0%, #FDF2DF 52%, #FAEBD2 100%);
       border: 3.5px solid var(--mm-cocoa);
       border-radius: 26px;
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
-      box-shadow: 0 7px 0 var(--mm-glacier), 0 14px 28px rgba(59, 38, 27, 0.28);
-      padding: 20px clamp(12px, 2.4vw, 18px) 22px;
+      box-shadow:
+        inset 0 0 0 2px rgba(255, 255, 255, 0.75),
+        0 6px 0 var(--mm-glacier),
+        0 14px 28px rgba(59, 38, 27, 0.25);
+      padding: 18px clamp(12px, 2.4vw, 18px) 20px;
     }
 
     body[data-theme="marmot"] .widget {
-      padding-bottom: 42px;
+      padding-bottom: 54px;
     }
 
     body[data-theme="marmot"] .header {
-      border-bottom: 3px dashed #8ACCF0;
-      padding-bottom: 9px;
-      margin-bottom: 12px;
+      border-bottom: 2.5px dashed #7BC2EC;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
       position: relative;
-      z-index: 3;
+      z-index: 4;
     }
 
     body[data-theme="marmot"] .title,
     body[data-theme="marmot"] #freeSection .title {
       background: none !important;
-      -webkit-text-fill-color: var(--mm-cocoa) !important;
-      color: var(--mm-cocoa);
+      -webkit-text-fill-color: var(--mm-ink) !important;
+      color: var(--mm-ink);
+      font-size: clamp(15px, 2.6vw, 18px);
       font-weight: 700;
       text-shadow: 0 2px 0 #FFFFFF;
     }
@@ -1940,40 +1969,78 @@
       -webkit-text-fill-color: initial;
     }
 
-    body[data-theme="marmot"] .count-pill {
-      background: linear-gradient(180deg, var(--mm-wood-light), var(--mm-wood-dark)) !important;
-      color: #3B261B !important;
-      border: 2.5px solid var(--mm-cocoa) !important;
-      font-weight: 800;
-      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 3px 0 rgba(107, 71, 50, 0.28);
-      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+    /* Red Glossy ((•)) LIVE Badge just like Reference Image 2 */
+    body[data-theme="marmot"] .sc-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: linear-gradient(180deg, #FF6464 0%, #E02424 100%);
+      color: #FFFFFF;
+      border: 2px solid #9B1C1C;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 2px 4px rgba(155, 28, 28, 0.28);
+    }
+    body[data-theme="marmot"] .sc-live i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+      animation: scLivePulse 1.4s ease-in-out infinite;
     }
 
+    /* Rustic Carved Wood-Log Count Pills ('รอ 0 คิว', '0 ชิ้น') */
+    body[data-theme="marmot"] .count-pill {
+      position: relative;
+      z-index: 8;
+      background:
+        radial-gradient(ellipse 22px 6px at 26% 2%, #FFFFFF 82%, transparent 88%),
+        linear-gradient(180deg, #F5DEC0 0%, #DFAC74 52%, #B87B45 100%) !important;
+      color: #3E2211 !important;
+      border: 3px solid #5C361E !important;
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-size: 13.5px;
+      font-weight: 800;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.65), 0 3px 0 rgba(71, 43, 26, 0.32);
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    /* Current Queue Double-Rim Pill with Sitting Marmot on Left */
     body[data-theme="marmot"] .current-card {
       position: relative;
       background:
-        radial-gradient(ellipse 32px 10px at 15% 0%, #FFFFFF 82%, transparent 85%),
-        radial-gradient(ellipse 36px 11px at 48% 0%, #FFFFFF 82%, transparent 85%),
-        radial-gradient(ellipse 30px 10px at 82% 0%, #FFFFFF 82%, transparent 85%),
-        linear-gradient(165deg, #FFEBBF 0%, #FFF5E1 65%, #FFFFFF 100%) !important;
-      border: 3.5px solid var(--mm-cocoa) !important;
-      border-radius: 22px;
-      box-shadow: 0 5px 0 var(--mm-gold), 0 9px 16px rgba(121, 87, 68, 0.2);
+        radial-gradient(ellipse 36px 9px at 46% 100%, #FFFFFF 82%, transparent 86%),
+        radial-gradient(ellipse 34px 9px at 80% 100%, #FFFFFF 82%, transparent 86%),
+        linear-gradient(180deg, #FDF4E4 0%, #FCEBD2 100%) !important;
+      border: 3px solid #7A5236 !important;
+      border-radius: 34px;
+      box-shadow:
+        inset 0 0 0 3px #FFFFFF,
+        inset 0 0 0 4.5px rgba(182, 138, 98, 0.55),
+        0 5px 12px rgba(105, 67, 44, 0.16);
       color: var(--mm-ink);
-      padding: clamp(13px, 2.4vw, 18px) 40px clamp(13px, 2.4vw, 18px) 86px;
+      padding: 14px 44px 14px 102px;
       margin-bottom: 14px;
-      min-height: 82px;
+      min-height: 86px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
     }
 
     body[data-theme="marmot"] .current-card::after {
       content: '❄️';
       position: absolute;
-      right: 12px;
-      top: 10px;
-      font-size: 22px;
-      opacity: 0.9;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 24px;
+      opacity: 0.92;
       pointer-events: none;
-      animation: mmSparkle 2.8s ease-in-out infinite;
+      animation: mmSparkle 3s ease-in-out infinite;
     }
 
     body[data-theme="marmot"] .current-label {
@@ -1988,7 +2055,7 @@
 
     body[data-theme="marmot"] .current-user {
       color: var(--mm-ink);
-      margin-top: 4px;
+      margin-top: 3px;
     }
 
     body[data-theme="marmot"] .current-gift {
@@ -2006,25 +2073,41 @@
     }
 
     body[data-theme="marmot"] .time-text { color: #795744; font-weight: 600; }
-    body[data-theme="marmot"] .empty-current { color: #5A3E2E; font-weight: 600; }
-    body[data-theme="marmot"] .waiting-title {
+    body[data-theme="marmot"] .empty-current {
+      color: #472B1A;
+      font-size: clamp(13.5px, 2.2vw, 15.5px);
+      font-weight: 700;
+      text-align: left;
+      padding: 4px 0;
+    }
+
+    /* Use the Illustrated '🐾 คิวถัดไป' Wooden Sign Image */
+    body[data-theme="marmot"] #paidSection .waiting-title {
+      width: 128px;
+      height: 42px;
+      background: url('/assets/marmot/sign-next.png') left center / contain no-repeat;
+      color: transparent;
+      font-size: 0;
+      border: none;
+      padding: 0;
+      box-shadow: none;
+      margin-bottom: 8px;
+    }
+    body[data-theme="marmot"] #freeSection .waiting-title {
       color: #3B261B;
       font-size: 14px;
       font-weight: 800;
-      background: linear-gradient(180deg, var(--mm-wood-light), var(--mm-wood-dark));
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
+      background: linear-gradient(180deg, var(--mm-wood-light), var(--mm-wood-mid));
+      display: inline-block;
       padding: 3px 14px;
       border-radius: 12px;
       border: 2.5px solid var(--mm-cocoa);
-      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 3px 0 rgba(107, 71, 50, 0.25);
-      margin-bottom: 9px;
+      margin-bottom: 8px;
     }
 
     body[data-theme="marmot"] .waiting-list {
       position: relative;
-      z-index: 3;
+      z-index: 5;
     }
 
     body[data-theme="marmot"] .wait-row {
@@ -2034,7 +2117,7 @@
       box-shadow: 0 4px 0 var(--mm-glacier);
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
-    body[data-theme="marmot"] .wait-row:nth-child(5n+1) { background: var(--mm-cream); }
+    body[data-theme="marmot"] .wait-row:nth-child(5n+1) { background: #FFF7E8; }
     body[data-theme="marmot"] .wait-row:nth-child(5n+2) { background: var(--mm-ice); }
     body[data-theme="marmot"] .wait-row:nth-child(5n+3) { background: var(--mm-pink); }
     body[data-theme="marmot"] .wait-row:nth-child(5n+4) { background: #E4F2E7; }
@@ -2046,68 +2129,64 @@
 
     body[data-theme="marmot"] .wait-idx { color: #795744; }
     body[data-theme="marmot"] .wait-sub { color: #6B4423; }
-    body[data-theme="marmot"] .more-text { color: #795744; font-weight: 600; }
+    body[data-theme="marmot"] .more-text { color: #795744; font-weight: 600; position: relative; z-index: 5; }
     body[data-theme="marmot"] .section-divider-mobile { border-color: var(--mm-glacier) !important; }
 
-    /* Marmot Treasure Jar with Wooden Lid, Rope Tag & Wooden Sign */
-    body[data-theme="marmot"] .jar-rim {
-      width: 112px;
-      height: 22px;
-      background: linear-gradient(180deg, #E2B37E 0%, #C68B53 60%, #9E683B 100%);
-      border: 3px solid #5A3E2E;
-      border-radius: 10px 10px 6px 6px;
-      box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.5), 0 3px 0 rgba(90, 62, 46, 0.25);
-    }
-
-    body[data-theme="marmot"] .jar-neck {
+    /* ==========================================================
+       Marmot Illustrated Mason Jar + Rope Paw Tag + Wood Plaque
+       ========================================================== */
+    body[data-theme="marmot"] .jar-stage {
       position: relative;
-      width: 90px;
-      height: 12px;
-      background: linear-gradient(180deg, #E3C39B, #C89B6E);
-      border-left: 3px solid var(--mm-cocoa);
-      border-right: 3px solid var(--mm-cocoa);
-      border-bottom: 2.5px solid #8A5E3B;
+      width: 204px;
+      height: 303px;
+      padding: 0;
+      background: url('/assets/marmot/jar.png') center top / 100% 100% no-repeat;
     }
 
-    body[data-theme="marmot"] .mm-jar-tag {
-      top: 34px;
-      right: 12px;
-      width: 34px;
-      height: 38px;
-      z-index: 6;
-      transform-origin: top center;
-      animation: mmTagSwing 3.4s ease-in-out infinite;
+    body[data-theme="marmot"] .jar-rim,
+    body[data-theme="marmot"] .jar-neck,
+    body[data-theme="marmot"] .jar-shine,
+    body[data-theme="marmot"] .jar-liquid {
+      display: none !important;
     }
 
     body[data-theme="marmot"] .jar-body {
-      background: radial-gradient(circle at 35% 25%, rgba(255, 255, 255, 0.92), rgba(214, 232, 249, 0.6) 65%, rgba(168, 221, 245, 0.5));
-      border: 3.5px solid var(--mm-cocoa);
-      border-radius: 28px 28px 36px 36px;
-      box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.85), 0 6px 0 var(--mm-glacier);
+      position: absolute;
+      top: 52px;
+      left: 24px;
+      width: 152px;
+      height: 184px;
+      background: transparent !important;
+      border: none !important;
+      border-radius: 26px 26px 32px 32px;
+      box-shadow: none !important;
+      overflow: hidden;
     }
 
     body[data-theme="marmot"] .jar-body.jar-pulse {
-      border-color: #38bdf8;
-      box-shadow: inset 0 0 22px rgba(168, 221, 245, 0.85), 0 0 18px rgba(168, 221, 245, 0.9);
+      filter: drop-shadow(0 0 12px rgba(107, 200, 255, 0.85));
     }
 
-    body[data-theme="marmot"] .jar-liquid {
-      background: linear-gradient(180deg, rgba(168, 221, 245, 0.6), rgba(169, 201, 178, 0.55));
-      border-top: 2px solid #FFFFFF;
-    }
-
-    body[data-theme="marmot"] .jar-shine { background: rgba(255, 255, 255, 0.9); }
     body[data-theme="marmot"] .jar-last {
-      color: #3B261B;
-      font-weight: 700;
+      position: relative;
+      z-index: 5;
+      width: 168px;
+      margin: -41px auto 12px;
+      padding: 2px 6px;
+      color: #3E2211;
+      font-weight: 800;
       font-size: 12px;
-      background: linear-gradient(180deg, var(--mm-wood-light), var(--mm-wood-dark));
-      border: 2.5px solid var(--mm-cocoa);
-      border-radius: 14px;
-      padding: 4px 12px;
-      margin-top: 6px;
-      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 3px 0 rgba(90, 62, 46, 0.25);
+      line-height: 1.25;
+      text-align: center;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
+
     body[data-theme="marmot"] .jar-pop-tag {
       background: #FFFFFF;
       color: var(--mm-ink);
@@ -2116,71 +2195,78 @@
     }
 
     body[data-theme="marmot"] .jar-top-col {
-      padding-bottom: 95px;
+      padding-bottom: 148px;
+      position: relative;
+      z-index: 4;
     }
+
+    /* Illustrated '👑 🏆 Top คนให้ของขวัญ ✨' Wooden Sign */
     body[data-theme="marmot"] .jar-top-title {
-      color: #3B261B;
-      background: linear-gradient(180deg, var(--mm-wood-light), var(--mm-wood-dark));
-      border: 2.5px solid var(--mm-cocoa);
-      border-radius: 14px;
-      padding: 4px 12px;
-      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 3px 0 rgba(90, 62, 46, 0.25);
+      width: 100%;
+      max-width: 224px;
+      height: 54px;
+      background: url('/assets/marmot/sign-top.png') left center / contain no-repeat;
+      color: transparent;
+      font-size: 0;
+      border: none;
+      padding: 0;
+      box-shadow: none;
     }
+
     body[data-theme="marmot"] .jar-top-row {
-      background: #FFFFFF;
+      background: rgba(255, 255, 255, 0.92);
       border: 2px solid var(--mm-cocoa);
       color: var(--mm-ink);
       box-shadow: 0 3px 0 var(--mm-ice);
     }
     body[data-theme="marmot"] .jar-top-coins { color: #9A5B13; }
-    body[data-theme="marmot"] .jar-top-empty { color: #795744; }
+    body[data-theme="marmot"] .jar-top-empty {
+      color: #795744;
+      font-weight: 600;
+      font-size: 13px;
+      padding-left: 10px;
+    }
 
-    @keyframes mmBounce {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-4px); }
-    }
-    @keyframes mmPeekBob {
+    /* Lively & Cute Marmot Animations */
+    @keyframes mmPeekLook {
       0%, 100% { transform: translateY(0) rotate(0deg); }
-      50% { transform: translateY(-4px) rotate(-1.5deg); }
+      35% { transform: translateY(-4px) rotate(-2.5deg); }
+      70% { transform: translateY(-2px) rotate(2deg); }
     }
-    @keyframes mmSway {
-      0%, 100% { transform: rotate(-1.5deg); }
-      50% { transform: rotate(2deg); }
+    @keyframes mmSitCurious {
+      0%, 100% { transform: scaleY(1) rotate(0deg); }
+      45% { transform: scaleY(1.03) rotate(2deg); }
+      75% { transform: scaleY(0.99) rotate(-1.5deg); }
     }
-    @keyframes mmBurrowPeek {
-      0%, 100% { transform: translateY(2px); }
-      50% { transform: translateY(-3px); }
+    @keyframes mmBurrowPop {
+      0%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-5px) rotate(-1deg); }
+      75% { transform: translateY(1px); }
     }
     @keyframes mmSleepBreathe {
-      0%, 100% { transform: scaleY(1); }
-      50% { transform: scaleY(1.04); }
+      0%, 100% { transform: scale(1, 1); }
+      50% { transform: scale(1.02, 1.045); }
     }
     @keyframes mmZzzFloat {
-      0% { opacity: 0.2; transform: translate(0, 3px) scale(0.85); }
-      50% { opacity: 1; transform: translate(3px, -3px) scale(1.05); }
-      100% { opacity: 0.2; transform: translate(6px, -8px) scale(0.9); }
+      0% { opacity: 0.25; transform: translate(0, 4px) scale(0.88); }
+      50% { opacity: 1; transform: translate(4px, -4px) scale(1.08); }
+      100% { opacity: 0.15; transform: translate(8px, -10px) scale(0.92); }
     }
-    @keyframes mmAlertPulse {
-      0%, 100% { opacity: 0.45; transform: scale(0.95); }
-      50% { opacity: 1; transform: scale(1.1); }
-    }
-    @keyframes mmTagSwing {
-      0%, 100% { transform: rotate(-4deg); }
-      50% { transform: rotate(5deg); }
+    @keyframes mmGiftWiggle {
+      0%, 100% { transform: translateY(0) rotate(0deg) scaleY(1); }
+      30% { transform: translateY(-4px) rotate(-2deg) scaleY(1.02); }
+      65% { transform: translateY(-2px) rotate(2deg) scaleY(1.01); }
     }
     @keyframes mmCelebrate {
       0% { transform: translateY(0) scale(1); }
-      35% { transform: translateY(-16px) scale(1.1) rotate(-4deg); }
-      70% { transform: translateY(-4px) scale(1.03) rotate(3deg); }
+      30% { transform: translateY(-18px) scale(1.08) rotate(-5deg); }
+      60% { transform: translateY(-4px) scale(1.03) rotate(4deg); }
+      82% { transform: translateY(-9px) scale(1.04) rotate(-2deg); }
       100% { transform: translateY(0) scale(1); }
     }
-    @keyframes mmBlink {
-      0%, 92%, 100% { transform: scaleY(1); }
-      96% { transform: scaleY(0.12); }
-    }
     @keyframes mmSparkle {
-      0%, 100% { transform: scale(1) rotate(0deg); }
-      50% { transform: scale(1.18) rotate(12deg); }
+      0%, 100% { transform: translateY(-50%) scale(1) rotate(0deg); }
+      50% { transform: translateY(-50%) scale(1.15) rotate(12deg); }
     }
 
     /* --- Reduced motion --- */
@@ -2199,47 +2285,10 @@
 <body data-theme="default" data-layout="horizontal">
   <div class="overlay-layout">
     <div class="widget" id="widgetRoot">
-      <!-- Himalayan Mountains & Prayer Flags (Marmot Theme) -->
-      <svg class="mm-only mm-mountains" viewBox="0 0 420 54" preserveAspectRatio="none" aria-hidden="true">
-        <polygon points="0,54 45,18 90,54" fill="#9BC9E8" stroke="#5A7E9E" stroke-width="2"/>
-        <polygon points="45,18 32,30 45,27 58,31" fill="#FFFFFF"/>
-        <polygon points="70,54 135,8 200,54" fill="#B2D8F2" stroke="#5A7E9E" stroke-width="2"/>
-        <polygon points="135,8 115,24 132,20 148,26 156,23" fill="#FFFFFF"/>
-        <polygon points="175,54 245,12 315,54" fill="#9BC9E8" stroke="#5A7E9E" stroke-width="2"/>
-        <polygon points="245,12 225,27 244,24 265,28" fill="#FFFFFF"/>
-        <!-- Prayer flags -->
-        <line x1="20" y1="42" x2="105" y2="12" stroke="#6B4732" stroke-width="2"/>
-        <line x1="105" y1="12" x2="105" y2="48" stroke="#6B4732" stroke-width="2.5"/>
-        <polygon points="32,37 42,33 40,44" fill="#3B82F6"/>
-        <polygon points="46,32 56,28 54,39" fill="#FFFFFF"/>
-        <polygon points="60,27 70,23 68,34" fill="#EF4444"/>
-        <polygon points="74,22 84,18 82,29" fill="#22C55E"/>
-        <polygon points="88,17 98,13 96,24" fill="#FACC15"/>
-      </svg>
-
-      <!-- Himalayan Marmot Peeker (Top Right of Queue) -->
-      <svg class="marmot-mascot marmot-peeker" viewBox="0 0 130 100" aria-hidden="true">
-        <g class="mm-alert">
-          <line x1="22" y1="22" x2="10" y2="14" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>
-          <line x1="18" y1="32" x2="6" y2="30" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>
-          <line x1="24" y1="42" x2="12" y2="46" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>
-        </g>
-        <ellipse cx="68" cy="76" rx="34" ry="22" fill="#A9825A" stroke="#493224" stroke-width="3"/>
-        <ellipse cx="68" cy="80" rx="22" ry="15" fill="#E6C9A2"/>
-        <ellipse cx="66" cy="40" rx="28" ry="24" fill="#C69A66" stroke="#493224" stroke-width="3"/>
-        <path d="M41 34 Q66 12 91 34 Q81 26 66 27 Q51 26 41 34 Z" fill="#5E402E"/>
-        <circle cx="42" cy="25" r="6.5" fill="#A9825A" stroke="#493224" stroke-width="2.5"/>
-        <circle cx="90" cy="25" r="6.5" fill="#A9825A" stroke="#493224" stroke-width="2.5"/>
-        <ellipse cx="63" cy="46" rx="13" ry="10" fill="#FFF1D8"/>
-        <circle class="marmot-eye" cx="51" cy="37" r="3.6" fill="#1F140E"/>
-        <circle cx="50" cy="35.8" r="1.1" fill="#FFFFFF"/>
-        <circle class="marmot-eye" cx="76" cy="37" r="3.6" fill="#1F140E"/>
-        <circle cx="75" cy="35.8" r="1.1" fill="#FFFFFF"/>
-        <ellipse cx="62" cy="43" rx="5" ry="3.5" fill="#3B261B"/>
-        <path d="M58 49 Q62 53 66 49" fill="none" stroke="#3B261B" stroke-width="2.2" stroke-linecap="round"/>
-        <ellipse cx="44" cy="86" rx="10" ry="6.5" fill="#6E4E3B" stroke="#493224" stroke-width="2.5"/>
-        <ellipse cx="90" cy="86" rx="10" ry="6.5" fill="#6E4E3B" stroke="#493224" stroke-width="2.5"/>
-      </svg>
+      <img class="mm-only mm-mountains" src="/assets/marmot/mountains.png" alt="" />
+      <img class="marmot-mascot marmot-peeker" src="/assets/marmot/peeker.png" alt="" />
+      <span class="mm-only mm-paws mm-paws-top" aria-hidden="true">🐾🐾</span>
+      <span class="mm-only mm-paws mm-paws-bottom" aria-hidden="true">🐾🐾🐾</span>
       <div class="sections-grid">
         <div id="paidSection">
           <div class="header">
@@ -2250,49 +2299,19 @@
             </div>
           </div>
 
-          <div class="current-card" id="currentBox">
-            <div class="empty-current">รอคิวแรก... ส่งของขวัญหรือโอนจองคิวได้เลย!</div>
+          <div style="position:relative;">
+            <div class="current-card" id="currentBox">
+              <div class="empty-current">รอคิวแรก... ส่งของขวัญหรือโอนจองคิวได้เลย!</div>
+            </div>
+            <img class="marmot-mascot mm-card-marmot" src="/assets/marmot/sitting.png" alt="" />
           </div>
-          <!-- Marmot sitting on snowy rock inside Current Card -->
-          <svg class="marmot-mascot mm-card-marmot" viewBox="0 0 100 92" aria-hidden="true" style="position:relative; float:left; margin-top:-92px; margin-left:6px;">
-            <path d="M8 88 Q20 62 46 66 Q72 62 84 88 Z" fill="#9AA0A6" stroke="#493224" stroke-width="2.5"/>
-            <path d="M18 72 Q34 62 54 68" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
-            <ellipse cx="48" cy="56" rx="22" ry="18" fill="#C69A66" stroke="#493224" stroke-width="2.5"/>
-            <ellipse cx="48" cy="60" rx="14" ry="12" fill="#EED3AF"/>
-            <ellipse cx="50" cy="30" rx="18" ry="16" fill="#C69A66" stroke="#493224" stroke-width="2.5"/>
-            <path d="M34 25 Q50 11 66 25 Q58 20 50 21 Q42 20 34 25 Z" fill="#5E402E"/>
-            <circle cx="34" cy="20" r="4.5" fill="#A9825A" stroke="#493224" stroke-width="2"/>
-            <circle cx="66" cy="20" r="4.5" fill="#A9825A" stroke="#493224" stroke-width="2"/>
-            <ellipse cx="53" cy="34" rx="9" ry="7" fill="#FFF1D8"/>
-            <circle class="marmot-eye" cx="44" cy="28" r="2.6" fill="#1F140E"/>
-            <circle class="marmot-eye" cx="59" cy="28" r="2.6" fill="#1F140E"/>
-            <ellipse cx="53" cy="32" rx="3.6" ry="2.5" fill="#3B261B"/>
-            <circle cx="76" cy="80" r="4" fill="#FACC15"/>
-            <circle cx="82" cy="84" r="3" fill="#FFFFFF"/>
-          </svg>
 
           <div class="waiting-title"><span class="tx-d">คิวถัดไป</span><span class="tx-sc">✏️ NEXT KIDS IN LINE</span>
           </div>
           <div class="waiting-list" id="waitingBox"></div>
           <div class="more-text" id="moreBox" style="display:none;"></div>
 
-          <!-- Burrow Peeker Marmot (Bottom Right of Queue Panel) -->
-          <svg class="mm-only mm-burrow-marmot" viewBox="0 0 130 78" aria-hidden="true">
-            <path d="M6 76 Q30 48 64 56 Q98 48 124 76 Z" fill="#9AA0A6" stroke="#493224" stroke-width="2.5"/>
-            <ellipse cx="70" cy="52" rx="26" ry="18" fill="#A9825A" stroke="#493224" stroke-width="2.5"/>
-            <ellipse cx="70" cy="34" rx="21" ry="18" fill="#C69A66" stroke="#493224" stroke-width="2.5"/>
-            <path d="M51 29 Q70 13 89 29 Q80 23 70 24 Q60 23 51 29 Z" fill="#5E402E"/>
-            <circle cx="51" cy="22" r="5" fill="#A9825A" stroke="#493224" stroke-width="2"/>
-            <circle cx="89" cy="22" r="5" fill="#A9825A" stroke="#493224" stroke-width="2"/>
-            <ellipse cx="68" cy="39" rx="10" ry="7.5" fill="#FFF1D8"/>
-            <circle class="marmot-eye" cx="59" cy="32" r="2.8" fill="#1F140E"/>
-            <circle class="marmot-eye" cx="77" cy="32" r="2.8" fill="#1F140E"/>
-            <ellipse cx="68" cy="37" rx="4" ry="2.8" fill="#3B261B"/>
-            <ellipse cx="48" cy="64" rx="8" ry="5" fill="#6E4E3B" stroke="#493224" stroke-width="2"/>
-            <ellipse cx="90" cy="64" rx="8" ry="5" fill="#6E4E3B" stroke="#493224" stroke-width="2"/>
-            <circle cx="24" cy="62" r="5" fill="#FACC15"/>
-            <circle cx="16" cy="68" r="4" fill="#FFFFFF"/>
-          </svg>
+          <img class="mm-only mm-burrow-marmot" src="/assets/marmot/burrow.png" alt="" />
         </div>
 
         <div id="freeSection" class="section-divider-mobile" style="display:none;">
@@ -2313,52 +2332,11 @@
     </div>
 
     <div class="jar-panel" id="giftJarPanel" style="display:none;">
-      <!-- Sleeping Marmot on Top Right of Jar Panel -->
-      <svg class="marmot-mascot marmot-sleeper" viewBox="0 0 120 74" aria-hidden="true">
-        <text class="mm-zzz" x="88" y="20" font-size="14">z</text>
-        <text class="mm-zzz" x="98" y="13" font-size="17" style="animation-delay:0.5s">z</text>
-        <ellipse cx="56" cy="48" rx="34" ry="20" fill="#A9825A" stroke="#493224" stroke-width="3"/>
-        <ellipse cx="66" cy="42" rx="22" ry="18" fill="#C69A66" stroke="#493224" stroke-width="3"/>
-        <path d="M46 36 Q66 20 86 36 Q76 30 66 31 Q56 30 46 36 Z" fill="#5E402E"/>
-        <circle cx="46" cy="31" r="5.5" fill="#A9825A" stroke="#493224" stroke-width="2.5"/>
-        <circle cx="86" cy="31" r="5.5" fill="#A9825A" stroke="#493224" stroke-width="2.5"/>
-        <path d="M52 40 Q57 44 62 40" fill="none" stroke="#1F140E" stroke-width="2.5" stroke-linecap="round"/>
-        <path d="M70 40 Q75 44 80 40" fill="none" stroke="#1F140E" stroke-width="2.5" stroke-linecap="round"/>
-        <ellipse cx="66" cy="47" rx="4.5" ry="3" fill="#3B261B"/>
-        <circle cx="18" cy="54" r="5" fill="#FACC15"/>
-        <circle cx="28" cy="60" r="4" fill="#FFFFFF"/>
-      </svg>
-
-      <!-- Standing Gift-Holding Marmot (Bottom Right of Jar Panel) -->
-      <svg class="marmot-mascot marmot-guard" id="marmotGiftHolder" viewBox="0 0 120 132" aria-hidden="true">
-        <g class="mm-alert">
-          <line x1="96" y1="22" x2="110" y2="14" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>
-          <line x1="98" y1="34" x2="112" y2="32" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>
-        </g>
-        <path d="M12 126 Q60 106 108 126 Z" fill="#9AA0A6" stroke="#493224" stroke-width="2.5"/>
-        <ellipse cx="58" cy="84" rx="34" ry="34" fill="#A9825A" stroke="#493224" stroke-width="3"/>
-        <ellipse cx="58" cy="88" rx="22" ry="26" fill="#EED3AF"/>
-        <ellipse cx="58" cy="40" rx="26" ry="23" fill="#C69A66" stroke="#493224" stroke-width="3"/>
-        <path d="M34 34 Q58 13 82 34 Q70 26 58 27 Q46 26 34 34 Z" fill="#5E402E"/>
-        <circle cx="34" cy="26" r="6" fill="#A9825A" stroke="#493224" stroke-width="2.5"/>
-        <circle cx="82" cy="26" r="6" fill="#A9825A" stroke="#493224" stroke-width="2.5"/>
-        <ellipse cx="58" cy="46" rx="12" ry="9" fill="#FFF1D8"/>
-        <circle class="marmot-eye" cx="46" cy="38" r="3.4" fill="#1F140E"/>
-        <circle cx="45" cy="36.8" r="1" fill="#FFFFFF"/>
-        <circle class="marmot-eye" cx="70" cy="38" r="3.4" fill="#1F140E"/>
-        <circle cx="69" cy="36.8" r="1" fill="#FFFFFF"/>
-        <ellipse cx="58" cy="43" rx="4.5" ry="3.2" fill="#3B261B"/>
-        <path d="M54 49 Q58 53 62 49" fill="none" stroke="#3B261B" stroke-width="2.2" stroke-linecap="round"/>
-        <!-- Gift box with red ribbon -->
-        <rect x="40" y="68" width="36" height="30" rx="5" fill="#FDE68A" stroke="#493224" stroke-width="2.5"/>
-        <rect x="54" y="68" width="8" height="30" fill="#EF4444"/>
-        <rect x="40" y="79" width="36" height="8" fill="#EF4444"/>
-        <path d="M58 68 C48 56 42 64 58 68 C74 64 68 56 58 68 Z" fill="#EF4444" stroke="#493224" stroke-width="1.8"/>
-        <ellipse cx="36" cy="84" rx="8" ry="6" fill="#6E4E3B" stroke="#493224" stroke-width="2.2"/>
-        <ellipse cx="80" cy="84" rx="8" ry="6" fill="#6E4E3B" stroke="#493224" stroke-width="2.2"/>
-      </svg>
+      <img class="marmot-mascot marmot-sleeper" src="/assets/marmot/sleeper.png" alt="" />
+      <span class="mm-only mm-zzz-float" aria-hidden="true">zZz</span>
+      <img class="marmot-mascot marmot-guard" id="marmotGiftHolder" src="/assets/marmot/gift-holder.png" alt="" />
       <div class="header">
-        <div class="title"><span class="tx-d">🏺 โหลของขวัญ</span><span class="tx-sc">SHIN-CHAN'S TREASURE JAR</span>
+        <div class="title"><span class="tx-d">🎁 โหลของขวัญ</span><span class="tx-sc">SHIN-CHAN'S TREASURE JAR</span>
         </div>
         <div class="count-pill" id="jarGiftCount">0 ชิ้น</div>
       </div>
@@ -2371,16 +2349,6 @@
             <span class="jar-sticker s3">🧸</span>
             <div class="jar-rim"></div>
             <div class="jar-neck"></div>
-            <!-- Paw-Print Wooden Tag Tied to Jar Neck (Marmot Theme) -->
-            <svg class="mm-only mm-jar-tag" viewBox="0 0 36 42" aria-hidden="true">
-              <path d="M8 2 L20 12" stroke="#C89B6E" stroke-width="3" stroke-linecap="round"/>
-              <path d="M12 10 H28 L32 22 L20 38 L8 22 Z" fill="#DFB27E" stroke="#5A3E2E" stroke-width="2.2"/>
-              <circle cx="20" cy="15" r="2" fill="#5A3E2E"/>
-              <circle cx="20" cy="27" r="4" fill="#5A3E2E"/>
-              <circle cx="15" cy="21" r="1.8" fill="#5A3E2E"/>
-              <circle cx="20" cy="19" r="1.8" fill="#5A3E2E"/>
-              <circle cx="25" cy="21" r="1.8" fill="#5A3E2E"/>
-            </svg>
             <div class="jar-body" id="jarBody">
               <div class="jar-liquid" id="jarLiquid"></div>
               <div class="jar-items" id="jarItems"></div>
