@@ -1787,6 +1787,261 @@
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
     }
 
+    .marmot-mascot { display: none; pointer-events: none; }
+
+    /* ==========================================================
+       THEME: HIMALAYAN MARMOT SNOW WORLD
+       Fur brown · snowy wooden signs · glacier blue · pastel cards
+       ========================================================== */
+    body[data-theme="marmot"] {
+      --mm-fur: #A9825A;
+      --mm-gold: #C69A66;
+      --mm-cream: #FFF1D8;
+      --mm-snow: #FFFFFF;
+      --mm-glacier: #A8DDF5;
+      --mm-ice: #D6E8F9;
+      --mm-gray: #B9B8B3;
+      --mm-cocoa: #795744;
+      --mm-ink: #3B261B;
+      --mm-pink: #F6D6D3;
+      --mm-pine: #A9C9B2;
+      font-family: 'Mitr', 'Nunito', 'Noto Sans Thai', sans-serif;
+    }
+
+    body[data-theme="marmot"] .marmot-mascot {
+      display: block;
+      position: absolute;
+      z-index: 6;
+      filter: drop-shadow(0 4px 6px rgba(59, 38, 27, 0.25));
+    }
+
+    body[data-theme="marmot"] .marmot-peeker {
+      width: 78px;
+      height: 62px;
+      top: -46px;
+      right: 22px;
+      animation: mmBounce 3.2s ease-in-out infinite;
+    }
+
+    body[data-theme="marmot"] .marmot-guard {
+      width: 72px;
+      height: 60px;
+      top: -44px;
+      right: 18px;
+      animation: mmBounce 3.6s ease-in-out infinite;
+    }
+
+    body[data-theme="marmot"] .marmot-eye {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: mmBlink 4.2s infinite;
+    }
+
+    body[data-theme="marmot"] .widget,
+    body[data-theme="marmot"] .jar-panel {
+      position: relative;
+      margin-top: 32px;
+      color: var(--mm-ink);
+      background:
+        radial-gradient(ellipse 38px 14px at 14% 0%, #FFFFFF 80%, transparent 82%),
+        radial-gradient(ellipse 46px 16px at 34% 0%, #FFFFFF 80%, transparent 82%),
+        radial-gradient(ellipse 40px 14px at 56% 0%, #FFFFFF 80%, transparent 82%),
+        radial-gradient(ellipse 48px 16px at 78% 0%, #FFFFFF 80%, transparent 82%),
+        linear-gradient(180deg, #EAF6FD 0%, var(--mm-cream) 42%, #FFF9EE 100%);
+      border: 3.5px solid var(--mm-cocoa);
+      border-radius: 24px;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      box-shadow: 0 7px 0 var(--mm-glacier), 0 14px 28px rgba(59, 38, 27, 0.28);
+      padding: 20px clamp(12px, 2.4vw, 18px) clamp(14px, 2.4vw, 18px);
+    }
+
+    body[data-theme="marmot"] .header {
+      border-bottom: 3px dashed var(--mm-glacier);
+      padding-bottom: 9px;
+      margin-bottom: 12px;
+    }
+
+    body[data-theme="marmot"] .title,
+    body[data-theme="marmot"] #freeSection .title {
+      background: none !important;
+      -webkit-text-fill-color: var(--mm-cocoa) !important;
+      color: var(--mm-cocoa);
+      font-weight: 700;
+      text-shadow: 0 2px 0 #FFFFFF;
+    }
+
+    body[data-theme="marmot"] .title::before {
+      content: '🏔️ ';
+      -webkit-text-fill-color: initial;
+    }
+
+    body[data-theme="marmot"] .count-pill {
+      background: var(--mm-ice) !important;
+      color: var(--mm-ink) !important;
+      border: 2.5px solid var(--mm-cocoa) !important;
+      font-weight: 700;
+      box-shadow: 0 2px 0 var(--mm-glacier);
+    }
+
+    body[data-theme="marmot"] .current-card {
+      position: relative;
+      background:
+        radial-gradient(ellipse 32px 10px at 15% 0%, #FFFFFF 82%, transparent 85%),
+        radial-gradient(ellipse 36px 11px at 48% 0%, #FFFFFF 82%, transparent 85%),
+        radial-gradient(ellipse 30px 10px at 82% 0%, #FFFFFF 82%, transparent 85%),
+        linear-gradient(165deg, #FFE8BA 0%, #FFF1D8 65%, #FFFFFF 100%) !important;
+      border: 3.5px solid var(--mm-cocoa) !important;
+      border-radius: 20px;
+      box-shadow: 0 6px 0 var(--mm-gold), 0 10px 18px rgba(121, 87, 68, 0.22);
+      color: var(--mm-ink);
+      padding: clamp(13px, 2.4vw, 18px);
+      margin-bottom: 14px;
+    }
+
+    body[data-theme="marmot"] .current-card::after {
+      content: '❄️';
+      position: absolute;
+      right: 12px;
+      bottom: 8px;
+      font-size: 20px;
+      opacity: 0.85;
+      pointer-events: none;
+      animation: mmSparkle 2.8s ease-in-out infinite;
+    }
+
+    body[data-theme="marmot"] .current-label {
+      display: inline-block;
+      background: var(--mm-cocoa);
+      color: #FFFFFF !important;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    body[data-theme="marmot"] .current-user {
+      color: var(--mm-ink);
+      margin-top: 5px;
+    }
+
+    body[data-theme="marmot"] .current-gift {
+      color: #6B4423;
+    }
+
+    body[data-theme="marmot"] .current-note,
+    body[data-theme="marmot"] .wait-note {
+      font-family: 'Mitr', 'Noto Sans Thai', sans-serif !important;
+      background: #FFFFFF !important;
+      color: #3B261B !important;
+      border: 2.5px solid var(--mm-cocoa) !important;
+      box-shadow: 0 3px 0 var(--mm-ice);
+      text-shadow: none;
+    }
+
+    body[data-theme="marmot"] .time-text { color: #795744; font-weight: 600; }
+    body[data-theme="marmot"] .empty-current { color: #795744; }
+    body[data-theme="marmot"] .waiting-title {
+      color: var(--mm-ink);
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--mm-ice);
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 2px solid var(--mm-cocoa);
+      margin-bottom: 8px;
+    }
+
+    body[data-theme="marmot"] .wait-row {
+      border: 2.5px solid var(--mm-cocoa);
+      border-radius: 16px;
+      color: var(--mm-ink);
+      box-shadow: 0 4px 0 var(--mm-glacier);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    body[data-theme="marmot"] .wait-row:nth-child(5n+1) { background: var(--mm-cream); }
+    body[data-theme="marmot"] .wait-row:nth-child(5n+2) { background: var(--mm-ice); }
+    body[data-theme="marmot"] .wait-row:nth-child(5n+3) { background: var(--mm-pink); }
+    body[data-theme="marmot"] .wait-row:nth-child(5n+4) { background: #E4F2E7; }
+    body[data-theme="marmot"] .wait-row:nth-child(5n+5) { background: #F5E6D3; }
+    body[data-theme="marmot"] .wait-row:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 var(--mm-glacier);
+    }
+
+    body[data-theme="marmot"] .wait-idx { color: #795744; }
+    body[data-theme="marmot"] .wait-sub { color: #6B4423; }
+    body[data-theme="marmot"] .more-text { color: #795744; font-weight: 600; }
+    body[data-theme="marmot"] .section-divider-mobile { border-color: var(--mm-glacier) !important; }
+
+    /* Marmot Treasure Jar */
+    body[data-theme="marmot"] .jar-rim {
+      width: 108px;
+      height: 16px;
+      background: linear-gradient(180deg, #C69A66, #795744);
+      border: 3px solid #5A3E2E;
+      border-radius: 10px;
+      box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    body[data-theme="marmot"] .jar-neck {
+      width: 88px;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.65);
+      border-left: 3px solid var(--mm-cocoa);
+      border-right: 3px solid var(--mm-cocoa);
+    }
+
+    body[data-theme="marmot"] .jar-body {
+      background: radial-gradient(circle at 35% 25%, rgba(255, 255, 255, 0.9), rgba(214, 232, 249, 0.55) 65%, rgba(168, 221, 245, 0.45));
+      border: 3.5px solid var(--mm-cocoa);
+      border-radius: 26px 26px 36px 36px;
+      box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.8), 0 6px 0 var(--mm-glacier);
+    }
+
+    body[data-theme="marmot"] .jar-body.jar-pulse {
+      border-color: #38bdf8;
+      box-shadow: inset 0 0 22px rgba(168, 221, 245, 0.85), 0 0 18px rgba(168, 221, 245, 0.9);
+    }
+
+    body[data-theme="marmot"] .jar-liquid {
+      background: linear-gradient(180deg, rgba(168, 221, 245, 0.6), rgba(169, 201, 178, 0.55));
+      border-top: 2px solid #FFFFFF;
+    }
+
+    body[data-theme="marmot"] .jar-shine { background: rgba(255, 255, 255, 0.85); }
+    body[data-theme="marmot"] .jar-last { color: #5A3E2E; font-weight: 600; }
+    body[data-theme="marmot"] .jar-pop-tag {
+      background: #FFFFFF;
+      color: var(--mm-ink);
+      border: 2.5px solid var(--mm-cocoa);
+      box-shadow: 0 3px 0 var(--mm-glacier);
+    }
+
+    body[data-theme="marmot"] .jar-top-title { color: var(--mm-cocoa); }
+    body[data-theme="marmot"] .jar-top-row {
+      background: #FFFFFF;
+      border: 2px solid var(--mm-cocoa);
+      color: var(--mm-ink);
+      box-shadow: 0 3px 0 var(--mm-ice);
+    }
+    body[data-theme="marmot"] .jar-top-coins { color: #9A5B13; }
+    body[data-theme="marmot"] .jar-top-empty { color: #795744; }
+
+    @keyframes mmBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes mmBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(0.12); }
+    }
+    @keyframes mmSparkle {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      50% { transform: scale(1.18) rotate(12deg); }
+    }
+
     /* --- Reduced motion --- */
     @media (prefers-reduced-motion: reduce) {
 
@@ -1803,6 +2058,36 @@
 <body data-theme="default" data-layout="horizontal">
   <div class="overlay-layout">
     <div class="widget" id="widgetRoot">
+      <!-- Himalayan Marmot Mascot (peeking on snow sign) -->
+      <svg class="marmot-mascot marmot-peeker" viewBox="0 0 120 96" aria-hidden="true">
+        <!-- Chubby body -->
+        <ellipse cx="60" cy="74" rx="34" ry="22" fill="#A9825A" stroke="#5A3E2E" stroke-width="3"/>
+        <ellipse cx="60" cy="78" rx="22" ry="16" fill="#E6C9A2"/>
+        <!-- Broad marmot head with dark crown -->
+        <ellipse cx="60" cy="40" rx="28" ry="24" fill="#C69A66" stroke="#5A3E2E" stroke-width="3"/>
+        <path d="M35 34 Q60 12 85 34 Q75 26 60 27 Q45 26 35 34 Z" fill="#6E4E3B"/>
+        <!-- Small rounded side ears -->
+        <circle cx="35" cy="26" r="7" fill="#A9825A" stroke="#5A3E2E" stroke-width="2.5"/>
+        <circle cx="35" cy="26" r="3" fill="#E6C9A2"/>
+        <circle cx="85" cy="26" r="7" fill="#A9825A" stroke="#5A3E2E" stroke-width="2.5"/>
+        <circle cx="85" cy="26" r="3" fill="#E6C9A2"/>
+        <!-- Cheeks & short muzzle -->
+        <ellipse cx="44" cy="46" rx="7" ry="5" fill="#F6D6D3" opacity="0.65"/>
+        <ellipse cx="76" cy="46" rx="7" ry="5" fill="#F6D6D3" opacity="0.65"/>
+        <ellipse cx="60" cy="47" rx="13" ry="10" fill="#FFF1D8"/>
+        <!-- Small black eyes -->
+        <circle class="marmot-eye" cx="46" cy="39" r="3.6" fill="#231812"/>
+        <circle cx="45" cy="37.8" r="1.1" fill="#FFFFFF"/>
+        <circle class="marmot-eye" cx="74" cy="39" r="3.6" fill="#231812"/>
+        <circle cx="73" cy="37.8" r="1.1" fill="#FFFFFF"/>
+        <!-- Small dark nose & goofy surprised mouth -->
+        <ellipse cx="60" cy="44" rx="5" ry="3.5" fill="#3B261B"/>
+        <path d="M56 50 Q60 55 64 50" fill="#795744" stroke="#3B261B" stroke-width="2" stroke-linecap="round"/>
+        <rect x="58" y="50" width="4" height="2.6" rx="1" fill="#FFFFFF"/>
+        <!-- Stubby front paws resting on panel -->
+        <ellipse cx="38" cy="86" rx="9" ry="6" fill="#795744" stroke="#5A3E2E" stroke-width="2.5"/>
+        <ellipse cx="82" cy="86" rx="9" ry="6" fill="#795744" stroke="#5A3E2E" stroke-width="2.5"/>
+      </svg>
       <div class="sections-grid">
         <div id="paidSection">
           <div class="header">
@@ -1841,6 +2126,27 @@
     </div>
 
     <div class="jar-panel" id="giftJarPanel" style="display:none;">
+      <!-- Himalayan Marmot Guarding Treasure -->
+      <svg class="marmot-mascot marmot-guard" viewBox="0 0 110 92" aria-hidden="true">
+        <ellipse cx="55" cy="70" rx="30" ry="20" fill="#A9825A" stroke="#5A3E2E" stroke-width="3"/>
+        <ellipse cx="55" cy="74" rx="19" ry="14" fill="#E6C9A2"/>
+        <ellipse cx="55" cy="38" rx="25" ry="22" fill="#C69A66" stroke="#5A3E2E" stroke-width="3"/>
+        <path d="M33 32 Q55 12 77 32 Q67 25 55 26 Q43 25 33 32 Z" fill="#6E4E3B"/>
+        <circle cx="33" cy="25" r="6.5" fill="#A9825A" stroke="#5A3E2E" stroke-width="2.5"/>
+        <circle cx="77" cy="25" r="6.5" fill="#A9825A" stroke="#5A3E2E" stroke-width="2.5"/>
+        <ellipse cx="55" cy="45" rx="12" ry="9" fill="#FFF1D8"/>
+        <circle class="marmot-eye" cx="43" cy="37" r="3.4" fill="#231812"/>
+        <circle cx="42" cy="35.8" r="1" fill="#FFFFFF"/>
+        <circle class="marmot-eye" cx="67" cy="37" r="3.4" fill="#231812"/>
+        <circle cx="66" cy="35.8" r="1" fill="#FFFFFF"/>
+        <ellipse cx="55" cy="42" rx="4.5" ry="3.2" fill="#3B261B"/>
+        <path d="M50 48 Q55 52 60 48" fill="none" stroke="#3B261B" stroke-width="2.2" stroke-linecap="round"/>
+        <!-- Mini gift held by paws -->
+        <rect x="44" y="62" width="22" height="18" rx="4" fill="#FF9D35" stroke="#5A3E2E" stroke-width="2.2"/>
+        <path d="M55 62 V80 M44 71 H66" stroke="#FFFFFF" stroke-width="2.5"/>
+        <ellipse cx="38" cy="70" rx="7" ry="5.5" fill="#795744" stroke="#5A3E2E" stroke-width="2.2"/>
+        <ellipse cx="72" cy="70" rx="7" ry="5.5" fill="#795744" stroke="#5A3E2E" stroke-width="2.2"/>
+      </svg>
       <div class="header">
         <div class="title"><span class="tx-d">🏺 โหลของขวัญ</span><span class="tx-sc">SHIN-CHAN'S TREASURE JAR</span>
         </div>
@@ -1931,7 +2237,7 @@
     }
 
     socket.on('state:update', (state) => {
-      const VALID_THEMES = ['default', 'pixar', 'shinchan', 'royal_arcane'];
+      const VALID_THEMES = ['default', 'pixar', 'shinchan', 'royal_arcane', 'marmot'];
       const VALID_LAYOUTS = ['horizontal', 'vertical'];
       const qTheme = params.get('theme');
       const qLayout = params.get('layout');
