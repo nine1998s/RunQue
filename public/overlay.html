@@ -1883,12 +1883,167 @@
       animation: mmZzzFloat 2.6s ease-in-out infinite;
     }
 
-    /* 5. Bottom-Right Standing Gift-Holding Marmot */
-    body[data-theme="marmot"] .marmot-guard {
-      width: 148px;
+    /* 5. Companion Row next to Glass Jar: Interactive Sleeping/Reacting Marmot + Gift-Holder Marmot */
+    .mm-jar-companion-row { display: none; }
+
+    body[data-theme="marmot"] .jar-panel {
+      max-width: 520px;
+    }
+
+    body[data-theme="marmot"] .jar-top-col {
+      padding-bottom: 4px;
+      position: relative;
+      z-index: 4;
+      justify-content: space-between;
+    }
+
+    body[data-theme="marmot"] .mm-jar-companion-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 4px;
+      margin-top: auto;
+      padding-top: 12px;
+      min-height: 146px;
+      position: relative;
+    }
+
+    body[data-theme="marmot"] .mm-react-actor {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      width: 116px;
+      min-height: 132px;
+      flex-shrink: 0;
+      z-index: 7;
+    }
+
+    body[data-theme="marmot"] .mm-react-sprite {
+      display: block;
+      max-width: 114px;
+      max-height: 136px;
+      width: auto;
       height: auto;
-      right: 6px;
-      bottom: 2px;
+      object-fit: contain;
+      transform-origin: 50% 94%;
+      filter: drop-shadow(0 4px 6px rgba(59, 38, 27, 0.28));
+      transition: filter 0.2s ease;
+    }
+
+    body[data-theme="marmot"] .mm-react-sprite.state-sleep {
+      max-height: 82px;
+      animation: mmSleepBreathe 3.4s ease-in-out infinite;
+    }
+    body[data-theme="marmot"] .mm-react-sprite.state-peek {
+      max-height: 86px;
+      animation: mmActorPeek 0.5s ease-out;
+    }
+    body[data-theme="marmot"] .mm-react-sprite.state-meh {
+      max-height: 92px;
+      animation: mmActorMeh 1.6s ease-in-out infinite;
+    }
+    body[data-theme="marmot"] .mm-react-sprite.state-stand {
+      max-height: 138px;
+      animation: mmActorStand 0.45s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+    body[data-theme="marmot"] .mm-react-sprite.state-scream {
+      max-height: 144px;
+      animation: mmActorScream 0.26s ease-in-out infinite;
+      filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.45)) drop-shadow(0 4px 6px rgba(59, 38, 27, 0.3));
+    }
+    body[data-theme="marmot"] .mm-react-sprite.state-spin {
+      max-height: 144px;
+      animation: mmActorSpin360 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body[data-theme="marmot"] .mm-react-sprite.state-gangnam {
+      max-height: 148px;
+      animation: mmActorGangnamBounce 0.42s ease-in-out infinite;
+      filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.65)) drop-shadow(0 4px 6px rgba(59, 38, 27, 0.3));
+    }
+
+    body[data-theme="marmot"] .mm-react-zzz {
+      position: absolute;
+      top: 34px;
+      left: 18px;
+      font-weight: 800;
+      font-size: 14px;
+      color: #472B1A;
+      text-shadow: 0 1px 0 #FFFFFF;
+      pointer-events: none;
+      animation: mmZzzFloat 2.4s ease-in-out infinite;
+    }
+
+    body[data-theme="marmot"] .mm-react-bubble {
+      position: absolute;
+      bottom: calc(100% - 10px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #FFFFFF;
+      color: #3B261B;
+      border: 2.5px solid #5C361E;
+      border-radius: 14px;
+      padding: 4px 10px;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 4px 10px rgba(59, 38, 27, 0.25);
+      z-index: 12;
+      pointer-events: none;
+      animation: mmBubblePop 0.32s cubic-bezier(0.22, 1.5, 0.36, 1);
+    }
+    body[data-theme="marmot"] .mm-react-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -7px;
+      left: 50%;
+      transform: translateX(-50%) rotate(45deg);
+      width: 10px;
+      height: 10px;
+      background: inherit;
+      border-right: 2.5px solid #5C361E;
+      border-bottom: 2.5px solid #5C361E;
+    }
+    body[data-theme="marmot"] .mm-react-bubble.bubble-scream {
+      background: linear-gradient(180deg, #FEF08A, #FCA5A5);
+      color: #991B1B;
+      border-color: #991B1B;
+      font-size: 15px;
+      animation: mmBubblePop 0.25s ease-out, mmActorScream 0.3s ease-in-out infinite;
+    }
+    body[data-theme="marmot"] .mm-react-bubble.bubble-scream::after {
+      border-color: #991B1B;
+    }
+    body[data-theme="marmot"] .mm-react-bubble.bubble-gangnam {
+      background: linear-gradient(90deg, #FDE047, #F472B6, #60A5FA);
+      color: #1E1B4B;
+      border-color: #312E81;
+      font-size: 13.5px;
+    }
+    body[data-theme="marmot"] .mm-react-bubble.bubble-gangnam::after {
+      background: #F472B6;
+      border-color: #312E81;
+    }
+
+    body[data-theme="marmot"] .mm-react-disco {
+      position: absolute;
+      bottom: -2px;
+      width: 120px;
+      height: 20px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(250, 204, 21, 0.75) 0%, rgba(244, 114, 182, 0.45) 55%, transparent 75%);
+      pointer-events: none;
+      animation: mmDiscoPulse 0.45s ease-in-out infinite alternate;
+    }
+
+    body[data-theme="marmot"] .marmot-guard {
+      position: relative;
+      right: auto;
+      bottom: auto;
+      width: 78px;
+      height: auto;
+      flex-shrink: 0;
       z-index: 6;
       transform-origin: 50% 96%;
       animation: mmGiftWiggle 3.2s ease-in-out infinite;
@@ -2137,8 +2292,8 @@
        ========================================================== */
     body[data-theme="marmot"] .jar-stage {
       position: relative;
-      width: 204px;
-      height: 303px;
+      width: 186px;
+      height: 276px;
       padding: 0;
       background: url('/assets/marmot/jar.png') center top / 100% 100% no-repeat;
     }
@@ -2152,10 +2307,10 @@
 
     body[data-theme="marmot"] .jar-body {
       position: absolute;
-      top: 52px;
-      left: 24px;
-      width: 152px;
-      height: 184px;
+      top: 47px;
+      left: 22px;
+      width: 138px;
+      height: 168px;
       background: transparent !important;
       border: none !important;
       border-radius: 26px 26px 32px 32px;
@@ -2170,8 +2325,8 @@
     body[data-theme="marmot"] .jar-last {
       position: relative;
       z-index: 5;
-      width: 168px;
-      margin: -41px auto 12px;
+      width: 154px;
+      margin: -38px auto 10px;
       padding: 2px 6px;
       color: #3E2211;
       font-weight: 800;
@@ -2192,12 +2347,6 @@
       color: var(--mm-ink);
       border: 2.5px solid var(--mm-cocoa);
       box-shadow: 0 3px 0 var(--mm-glacier);
-    }
-
-    body[data-theme="marmot"] .jar-top-col {
-      padding-bottom: 148px;
-      position: relative;
-      z-index: 4;
     }
 
     /* Illustrated '👑 🏆 Top คนให้ของขวัญ ✨' Wooden Sign */
@@ -2268,6 +2417,43 @@
       0%, 100% { transform: translateY(-50%) scale(1) rotate(0deg); }
       50% { transform: translateY(-50%) scale(1.15) rotate(12deg); }
     }
+    @keyframes mmActorPeek {
+      0% { transform: scale(0.96, 0.92); }
+      60% { transform: scale(1.04, 1.05) translateY(-2px); }
+      100% { transform: scale(1, 1); }
+    }
+    @keyframes mmActorMeh {
+      0%, 100% { transform: rotate(0deg) translateX(0); }
+      35% { transform: rotate(3.5deg) translateX(3px); }
+      70% { transform: rotate(-2deg) translateX(-2px); }
+    }
+    @keyframes mmActorStand {
+      0% { transform: scaleY(0.65) translateY(18px); }
+      65% { transform: scaleY(1.06) translateY(-4px); }
+      100% { transform: scaleY(1) translateY(0); }
+    }
+    @keyframes mmActorScream {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(-3px, -2px) rotate(-2deg); }
+      75% { transform: translate(3px, -1px) rotate(2deg); }
+    }
+    @keyframes mmActorSpin360 {
+      0% { transform: perspective(400px) rotateY(0deg) translateY(0); }
+      50% { transform: perspective(400px) rotateY(180deg) translateY(-14px) scale(1.08); }
+      100% { transform: perspective(400px) rotateY(360deg) translateY(0); }
+    }
+    @keyframes mmActorGangnamBounce {
+      0%, 100% { transform: translateY(0) rotate(-3deg); }
+      50% { transform: translateY(-10px) rotate(3deg); }
+    }
+    @keyframes mmBubblePop {
+      0% { opacity: 0; transform: translateX(-50%) translateY(8px) scale(0.75); }
+      100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+    }
+    @keyframes mmDiscoPulse {
+      0% { transform: scaleX(0.9); filter: hue-rotate(0deg); }
+      100% { transform: scaleX(1.12); filter: hue-rotate(90deg); }
+    }
 
     /* --- Reduced motion --- */
     @media (prefers-reduced-motion: reduce) {
@@ -2286,7 +2472,7 @@
   <div class="overlay-layout">
     <div class="widget" id="widgetRoot">
       <img class="mm-only mm-mountains" src="/assets/marmot/mountains.png" alt="" />
-      <img class="marmot-mascot marmot-peeker" src="/assets/marmot/peeker.png" alt="" />
+      <img class="marmot-mascot marmot-peeker" id="mmPeekerImg" src="/assets/marmot/peeker.png" alt="" />
       <span class="mm-only mm-paws mm-paws-top" aria-hidden="true">🐾🐾</span>
       <span class="mm-only mm-paws mm-paws-bottom" aria-hidden="true">🐾🐾🐾</span>
       <div class="sections-grid">
@@ -2303,7 +2489,7 @@
             <div class="current-card" id="currentBox">
               <div class="empty-current">รอคิวแรก... ส่งของขวัญหรือโอนจองคิวได้เลย!</div>
             </div>
-            <img class="marmot-mascot mm-card-marmot" src="/assets/marmot/sitting.png" alt="" />
+            <img class="marmot-mascot mm-card-marmot" id="mmSittingImg" src="/assets/marmot/sitting.png" alt="" />
           </div>
 
           <div class="waiting-title"><span class="tx-d">คิวถัดไป</span><span class="tx-sc">✏️ NEXT KIDS IN LINE</span>
@@ -2311,7 +2497,7 @@
           <div class="waiting-list" id="waitingBox"></div>
           <div class="more-text" id="moreBox" style="display:none;"></div>
 
-          <img class="mm-only mm-burrow-marmot" src="/assets/marmot/burrow.png" alt="" />
+          <img class="mm-only mm-burrow-marmot" id="mmBurrowImg" src="/assets/marmot/burrow.png" alt="" />
         </div>
 
         <div id="freeSection" class="section-divider-mobile" style="display:none;">
@@ -2334,7 +2520,6 @@
     <div class="jar-panel" id="giftJarPanel" style="display:none;">
       <img class="marmot-mascot marmot-sleeper" src="/assets/marmot/sleeper.png" alt="" />
       <span class="mm-only mm-zzz-float" aria-hidden="true">zZz</span>
-      <img class="marmot-mascot marmot-guard" id="marmotGiftHolder" src="/assets/marmot/gift-holder.png" alt="" />
       <div class="header">
         <div class="title"><span class="tx-d">🎁 โหลของขวัญ</span><span class="tx-sc">SHIN-CHAN'S TREASURE JAR</span>
         </div>
@@ -2359,9 +2544,20 @@
           <div class="jar-last" id="jarLastSender">รอของขวัญชิ้นแรก...</div>
         </div>
         <div class="jar-top-col">
-          <div class="jar-top-title">🏆 Top คนให้ของขวัญ</div>
-          <div class="jar-top-list" id="jarTopList">
-            <div class="jar-top-empty">ยังไม่มีผู้ส่งของขวัญ</div>
+          <div>
+            <div class="jar-top-title">🏆 Top คนให้ของขวัญ</div>
+            <div class="jar-top-list" id="jarTopList">
+              <div class="jar-top-empty">ยังไม่มีผู้ส่งของขวัญ</div>
+            </div>
+          </div>
+          <div class="mm-jar-companion-row">
+            <div class="mm-react-actor" id="jarSleepActorWrap">
+              <div class="mm-react-disco" id="jarReactDisco" style="display:none;"></div>
+              <div class="mm-react-bubble" id="jarReactBubble" style="display:none;"></div>
+              <span class="mm-react-zzz" id="jarReactZzz" aria-hidden="true">zZz</span>
+              <img class="mm-react-sprite state-sleep" id="jarReactSprite" src="/assets/marmot/react-sleep.png" alt="" />
+            </div>
+            <img class="marmot-mascot marmot-guard" id="marmotGiftHolder" src="/assets/marmot/gift-holder.png" alt="" />
           </div>
         </div>
       </div>
@@ -2742,7 +2938,235 @@
         void holder.offsetWidth;
         holder.classList.add('mm-celebrate');
       }
+
+      const totalCoins = (Number(gift.diamondCount) || 0) * repeat;
+      triggerJarMarmotReaction(totalCoins);
     });
+
+    // ==========================================================
+    // Marmot Multi-Frame Sprite Blinking & 5-Tier Gift Reactions
+    // ==========================================================
+    const MARMOT_SPRITE_URLS = [
+      '/assets/marmot/peeker.png',
+      '/assets/marmot/peeker-blink.png',
+      '/assets/marmot/sitting.png',
+      '/assets/marmot/sitting-blink.png',
+      '/assets/marmot/burrow.png',
+      '/assets/marmot/burrow-blink.png',
+      '/assets/marmot/gift-holder.png',
+      '/assets/marmot/gift-holder-blink.png',
+      '/assets/marmot/react-sleep.png',
+      '/assets/marmot/react-open.png',
+      '/assets/marmot/react-meh.png',
+      '/assets/marmot/react-stand.png',
+      '/assets/marmot/react-scream.png',
+      '/assets/marmot/react-gangnam-1.png',
+      '/assets/marmot/react-gangnam-2.png',
+    ];
+    MARMOT_SPRITE_URLS.forEach((url) => {
+      const im = new Image();
+      im.src = url;
+    });
+
+    // Natural staggered sprite blinking for panel marmots
+    [
+      ['mmPeekerImg', '/assets/marmot/peeker.png', '/assets/marmot/peeker-blink.png', 3100],
+      ['mmSittingImg', '/assets/marmot/sitting.png', '/assets/marmot/sitting-blink.png', 3700],
+      ['mmBurrowImg', '/assets/marmot/burrow.png', '/assets/marmot/burrow-blink.png', 4300],
+      ['marmotGiftHolder', '/assets/marmot/gift-holder.png', '/assets/marmot/gift-holder-blink.png', 2900],
+    ].forEach(([id, openSrc, blinkSrc, baseMs], idx) => {
+      function scheduleBlink() {
+        const delay = baseMs + Math.floor(Math.random() * 1800);
+        setTimeout(() => {
+          const el = document.getElementById(id);
+          if (el && document.body.dataset.theme === 'marmot') {
+            el.src = blinkSrc;
+            setTimeout(() => {
+              el.src = openSrc;
+              // Occasional cute double-blink
+              if (Math.random() < 0.35) {
+                setTimeout(() => {
+                  el.src = blinkSrc;
+                  setTimeout(() => { el.src = openSrc; }, 130);
+                }, 150);
+              }
+            }, 140);
+          }
+          scheduleBlink();
+        }, delay);
+      }
+      setTimeout(scheduleBlink, 800 + idx * 600);
+    });
+
+    let marmotReactTimers = [];
+    let currentMarmotTier = 0;
+
+    function clearMarmotReactTimers() {
+      marmotReactTimers.forEach((t) => clearTimeout(t));
+      marmotReactTimers = [];
+    }
+
+    function addReactTimer(fn, ms) {
+      const t = setTimeout(fn, ms);
+      marmotReactTimers.push(t);
+      return t;
+    }
+
+    function resetMarmotToSleep() {
+      clearMarmotReactTimers();
+      currentMarmotTier = 0;
+      const sp = document.getElementById('jarReactSprite');
+      const zzz = document.getElementById('jarReactZzz');
+      const bub = document.getElementById('jarReactBubble');
+      const disco = document.getElementById('jarReactDisco');
+      if (sp) {
+        sp.src = '/assets/marmot/react-sleep.png';
+        sp.className = 'mm-react-sprite state-sleep';
+        sp.style.transform = '';
+      }
+      if (zzz) zzz.style.display = '';
+      if (bub) {
+        bub.style.display = 'none';
+        bub.className = 'mm-react-bubble';
+        bub.textContent = '';
+      }
+      if (disco) disco.style.display = 'none';
+    }
+
+    function showMarmotBubble(text, extraClass = '') {
+      const bub = document.getElementById('jarReactBubble');
+      if (!bub) return;
+      bub.className = `mm-react-bubble${extraClass ? ' ' + extraClass : ''}`;
+      bub.textContent = text;
+      bub.style.display = 'block';
+    }
+
+    function triggerJarMarmotReaction(rawCoins) {
+      if (document.body.dataset.theme !== 'marmot') return;
+      const coins = Math.max(1, Number(rawCoins) || 1);
+
+      let tier = 1;
+      if (coins >= 500) tier = 5;
+      else if (coins >= 100) tier = 4;
+      else if (coins >= 50) tier = 3;
+      else if (coins > 10) tier = 2;
+
+      // Do not interrupt a higher-tier reaction currently playing (e.g. Gangnam dance) with a 1-coin Rose
+      if (tier < currentMarmotTier) return;
+
+      clearMarmotReactTimers();
+      currentMarmotTier = tier;
+
+      const sp = document.getElementById('jarReactSprite');
+      const zzz = document.getElementById('jarReactZzz');
+      const bub = document.getElementById('jarReactBubble');
+      const disco = document.getElementById('jarReactDisco');
+      if (!sp) return;
+
+      if (zzz) zzz.style.display = 'none';
+      if (bub) bub.style.display = 'none';
+      if (disco) disco.style.display = 'none';
+      sp.style.transform = '';
+
+      if (tier === 1) {
+        // 1 - 10 coins: แค่ลืมตาดู (multi-frame blink & peek)
+        sp.src = '/assets/marmot/react-open.png';
+        sp.className = 'mm-react-sprite state-peek';
+        addReactTimer(() => { sp.src = '/assets/marmot/react-sleep.png'; }, 750);
+        addReactTimer(() => { sp.src = '/assets/marmot/react-open.png'; }, 920);
+        addReactTimer(() => { sp.src = '/assets/marmot/react-sleep.png'; }, 2400);
+        addReactTimer(() => { sp.src = '/assets/marmot/react-open.png'; }, 2560);
+        addReactTimer(resetMarmotToSleep, 3400);
+      } else if (tier === 2) {
+        // > 10 < 50 coins: ลืมตา แล้วหันหัวมองแบบ "แค่นี้เองหรอ"
+        sp.src = '/assets/marmot/react-open.png';
+        sp.className = 'mm-react-sprite state-peek';
+        addReactTimer(() => {
+          sp.src = '/assets/marmot/react-meh.png';
+          sp.className = 'mm-react-sprite state-meh';
+          showMarmotBubble('แค่นี้เองหรอ... 💧');
+        }, 420);
+        addReactTimer(() => { sp.style.transform = 'scaleX(-1)'; }, 1850);
+        addReactTimer(() => { sp.style.transform = ''; }, 2650);
+        addReactTimer(resetMarmotToSleep, 4300);
+      } else if (tier === 3) {
+        // >= 50 < 100 coins: ลุกขึ้นยืนมอง
+        sp.src = '/assets/marmot/react-open.png';
+        sp.className = 'mm-react-sprite state-peek';
+        addReactTimer(() => {
+          sp.src = '/assets/marmot/react-stand.png';
+          sp.className = 'mm-react-sprite state-stand';
+          showMarmotBubble('โอ๊ะ! 👀');
+        }, 300);
+        addReactTimer(() => { sp.style.transform = 'scaleX(-1)'; }, 1700);
+        addReactTimer(() => { sp.style.transform = ''; }, 2700);
+        addReactTimer(() => {
+          if (bub) bub.style.display = 'none';
+          sp.src = '/assets/marmot/react-open.png';
+          sp.className = 'mm-react-sprite state-peek';
+        }, 4100);
+        addReactTimer(resetMarmotToSleep, 4600);
+      } else if (tier === 4) {
+        // >= 100 < 500 coins: ยืนแล้วตกใจ "อ๊ากกกกก"
+        sp.src = '/assets/marmot/react-stand.png';
+        sp.className = 'mm-react-sprite state-stand';
+        addReactTimer(() => {
+          sp.src = '/assets/marmot/react-scream.png';
+          sp.className = 'mm-react-sprite state-scream';
+          showMarmotBubble('อ๊ากกกกก!! 😱', 'bubble-scream');
+        }, 260);
+        // Rapid jaw open/close scream frames
+        [950, 1750, 2650].forEach((ms) => {
+          addReactTimer(() => { sp.src = '/assets/marmot/react-stand.png'; }, ms);
+          addReactTimer(() => { sp.src = '/assets/marmot/react-scream.png'; }, ms + 140);
+        });
+        addReactTimer(() => {
+          sp.src = '/assets/marmot/react-stand.png';
+          sp.className = 'mm-react-sprite state-stand';
+        }, 4500);
+        addReactTimer(resetMarmotToSleep, 5100);
+      } else {
+        // >= 500 coins: ลุกขึ้น หมุนตัวเต้นท่า กังนัมสไตล์!
+        if (disco) disco.style.display = 'block';
+        sp.src = '/assets/marmot/react-stand.png';
+        sp.className = 'mm-react-sprite state-spin';
+        showMarmotBubble('🕺 กังนัมสไตล์!! ✨', 'bubble-gangnam');
+
+        const danceFrames = [
+          ['/assets/marmot/react-gangnam-1.png', ''],
+          ['/assets/marmot/react-gangnam-1.png', 'scaleX(-1)'],
+          ['/assets/marmot/react-gangnam-1.png', ''],
+          ['/assets/marmot/react-gangnam-1.png', 'scaleX(-1)'],
+          ['/assets/marmot/react-gangnam-2.png', ''],
+          ['/assets/marmot/react-gangnam-2.png', 'scaleX(-1)'],
+          ['/assets/marmot/react-gangnam-2.png', ''],
+          ['/assets/marmot/react-gangnam-2.png', 'scaleX(-1)'],
+        ];
+
+        addReactTimer(() => {
+          sp.className = 'mm-react-sprite state-gangnam';
+        }, 620);
+
+        for (let step = 0; step < 24; step += 1) {
+          addReactTimer(() => {
+            // Do a mid-song 360 spin on step 12!
+            if (step === 12) {
+              sp.className = 'mm-react-sprite state-spin';
+              addReactTimer(() => { sp.className = 'mm-react-sprite state-gangnam'; }, 620);
+            }
+            const [frameUrl, flip] = danceFrames[step % danceFrames.length];
+            sp.src = frameUrl;
+            sp.style.transform = flip;
+          }, 620 + step * 240);
+        }
+
+        addReactTimer(resetMarmotToSleep, 620 + 24 * 240 + 350);
+      }
+    }
+
+    if (params.get('previewCoins')) {
+      setTimeout(() => triggerJarMarmotReaction(Number(params.get('previewCoins'))), 900);
+    }
   </script>
 </body>
 
