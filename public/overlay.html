@@ -1685,7 +1685,7 @@
 
       if (gift.giftPictureUrl) {
         const img = document.createElement('img');
-        img.src giPictureUrl;
+        img.src = gift.giftPictureUrl;
         img.alt = gift.giftName || '';
         img.onerror = () => { el.textContent = jarFallbackIcon(); };
         el.appendChild(img);
