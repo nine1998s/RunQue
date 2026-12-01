@@ -331,6 +331,7 @@
     .jar-top-col {
       flex: 1 1 175px;
       min-width: 170px;
+      min-height: 0;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -343,12 +344,26 @@
       display: flex;
       align-items: center;
       gap: 5px;
+      flex-shrink: 0;
     }
 
     .jar-top-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
+      max-height: 155px;
+      overflow-y: auto;
+      padding-right: 2px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+    }
+
+    .jar-top-list::-webkit-scrollbar {
+      width: 4px;
+    }
+    .jar-top-list::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
     }
 
     .jar-top-row {
@@ -356,11 +371,12 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 6px 9px;
-      border-radius: 9px;
+      padding: 4px 8px;
+      border-radius: 8px;
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.12);
-      font-size: 13px;
+      font-size: 12px;
+      flex-shrink: 0;
     }
 
     .jar-top-user {
@@ -1897,14 +1913,19 @@
       justify-content: space-between;
     }
 
+    body[data-theme="marmot"] .jar-top-list {
+      max-height: 102px;
+    }
+
     body[data-theme="marmot"] .mm-jar-companion-row {
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
       gap: 4px;
       margin-top: auto;
-      padding-top: 12px;
-      min-height: 146px;
+      padding-top: 8px;
+      min-height: 140px;
+      flex-shrink: 0;
       position: relative;
     }
 
