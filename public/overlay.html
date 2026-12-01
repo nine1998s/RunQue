@@ -153,20 +153,22 @@
 
     .current-note {
       font-family: 'Mitr', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: clamp(24px, 4.5vw, 30px);
+      font-size: clamp(14px, 2.2vw, 17px);
       font-weight: 600;
-      line-height: 1.4;
-      letter-spacing: 0.2px;
+      line-height: 1.35;
+      letter-spacing: 0.15px;
       color: #ffffff;
-      margin-top: 10px;
+      margin-top: 8px;
       background: rgba(15, 23, 42, 0.85);
       border: 2px solid rgba(37, 244, 238, 0.65);
-      padding: 11px 14px;
+      padding: 7px 11px;
       border-radius: 10px;
       word-break: break-word;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
+      max-height: 74px;
+      overflow: hidden;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
     }
 
@@ -258,18 +260,20 @@
 
     .wait-note {
       font-family: 'Mitr', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: clamp(18px, 3.2vw, 22px);
+      font-size: clamp(12px, 1.8vw, 14px);
       font-weight: 500;
-      line-height: 1.4;
+      line-height: 1.3;
       color: #ffffff;
       background: rgba(15, 23, 42, 0.65);
-      padding: 7px 10px;
+      padding: 4px 8px;
       border-radius: 8px;
-      margin-top: 6px;
+      margin-top: 4px;
       word-break: break-word;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2px;
+      max-height: 44px;
+      overflow: hidden;
     }
 
     .more-text {
@@ -350,32 +354,21 @@
     .jar-top-list {
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      max-height: 155px;
-      overflow-y: auto;
-      padding-right: 2px;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
-    }
-
-    .jar-top-list::-webkit-scrollbar {
-      width: 4px;
-    }
-    .jar-top-list::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.25);
-      border-radius: 999px;
+      gap: 4px;
+      overflow: hidden;
     }
 
     .jar-top-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 4px 8px;
+      gap: 6px;
+      padding: 3px 8px;
       border-radius: 8px;
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.12);
-      font-size: 12px;
+      font-size: 11.5px;
+      line-height: 1.25;
       flex-shrink: 0;
     }
 
@@ -1914,7 +1907,7 @@
     }
 
     body[data-theme="marmot"] .jar-top-list {
-      max-height: 102px;
+      max-height: 145px;
     }
 
     body[data-theme="marmot"] .mm-jar-companion-row {
@@ -1923,8 +1916,8 @@
       justify-content: space-between;
       gap: 4px;
       margin-top: auto;
-      padding-top: 8px;
-      min-height: 140px;
+      padding-top: 4px;
+      min-height: 112px;
       flex-shrink: 0;
       position: relative;
     }
@@ -1935,16 +1928,16 @@
       flex-direction: column;
       align-items: center;
       justify-content: flex-end;
-      width: 116px;
-      min-height: 132px;
+      width: 100px;
+      min-height: 108px;
       flex-shrink: 0;
       z-index: 7;
     }
 
     body[data-theme="marmot"] .mm-react-sprite {
       display: block;
-      max-width: 114px;
-      max-height: 136px;
+      max-width: 98px;
+      max-height: 108px;
       width: auto;
       height: auto;
       object-fit: contain;
@@ -2627,13 +2620,14 @@
       return `@${escapeHtml(uid || nick)}`;
     }
 
-    function formatNoteHtml(note) {
+    function formatNoteHtml(note, maxLines = 2) {
       const lines = String(note || '')
         .split(/\r?\n|\s+•\s+/)
         .map((l) => l.trim())
         .filter(Boolean);
       if (lines.length === 0) return '';
-      return lines
+      const shown = lines.slice(-maxLines);
+      return shown
         .map((line, i) => `<span class="note-line">${i === 0 ? '📝' : '💬'} ${escapeHtml(line)}</span>`)
         .join('');
     }
@@ -2732,7 +2726,7 @@
               <span class="time-text">${formatTime(item.createdAt)}</span>
             </div>
             <div class="wait-sub">${formatBadge(item)}</div>
-            ${item.note ? `<div class="wait-note">${formatNoteHtml(item.note)}</div>` : ''}
+            ${item.note ? `<div class="wait-note">${formatNoteHtml(item.note, 1)}</div>` : ''}
           </div>
         `;
         }).join('');
@@ -2796,7 +2790,7 @@
                 </div>
                 <span class="time-text">${formatTime(item.createdAt)}</span>
               </div>
-              ${item.note ? `<div class="wait-note">${formatNoteHtml(item.note)}</div>` : ''}
+              ${item.note ? `<div class="wait-note">${formatNoteHtml(item.note, 1)}</div>` : ''}
             </div>
           `).join('');
 
@@ -2852,15 +2846,42 @@
       updateJarCounters(jarTotalGifts);
     }
 
+    const JAR_TOP_PAGE_SIZE = 5;
+    let jarTopAllSenders = [];
+    let jarTopPageIdx = 0;
+
     function renderJarTopSenders(list) {
+      jarTopAllSenders = Array.isArray(list) ? list : [];
+      const totalPages = Math.max(1, Math.ceil(jarTopAllSenders.length / JAR_TOP_PAGE_SIZE));
+      if (jarTopPageIdx >= totalPages) jarTopPageIdx = 0;
+      renderJarTopPage();
+    }
+
+    function renderJarTopPage() {
       const el = document.getElementById('jarTopList');
+      const titleEl = document.querySelector('.jar-top-title');
       if (!el) return;
-      if (!Array.isArray(list) || list.length === 0) {
+
+      const list = jarTopAllSenders;
+      if (list.length === 0) {
+        if (titleEl) titleEl.textContent = '🏆 Top คนให้ของขวัญ';
         el.innerHTML = `<div class="jar-top-empty">ยังไม่มีผู้ส่งของขวัญ</div>`;
         return;
       }
+
+      const totalPages = Math.max(1, Math.ceil(list.length / JAR_TOP_PAGE_SIZE));
+      if (jarTopPageIdx >= totalPages) jarTopPageIdx = 0;
+      if (titleEl) {
+        titleEl.textContent = totalPages > 1
+          ? `🏆 Top คนให้ของขวัญ (${jarTopPageIdx + 1}/${totalPages})`
+          : '🏆 Top คนให้ของขวัญ';
+      }
+
+      const start = jarTopPageIdx * JAR_TOP_PAGE_SIZE;
+      const slice = list.slice(start, start + JAR_TOP_PAGE_SIZE);
       const medals = ['🥇', '🥈', '🥉'];
-      el.innerHTML = list.map((u, idx) => {
+      el.innerHTML = slice.map((u, i) => {
+        const idx = start + i;
         const rankBadge = medals[idx] || `#${idx + 1}`;
         const name = escapeHtml(u.nickname || u.uniqueId || 'viewer');
         const coins = Number(u.totalCoins || 0).toLocaleString();
@@ -2872,6 +2893,14 @@
         `;
       }).join('');
     }
+
+    setInterval(() => {
+      const totalPages = Math.ceil(jarTopAllSenders.length / JAR_TOP_PAGE_SIZE);
+      if (totalPages > 1) {
+        jarTopPageIdx = (jarTopPageIdx + 1) % totalPages;
+        renderJarTopPage();
+      }
+    }, 4000);
 
     socket.on('jar:reset', () => {
       clearJarVisuals();
