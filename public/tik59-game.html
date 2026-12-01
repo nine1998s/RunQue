@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FivePoint9 Live Game Overlay</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chonburi&family=Kanit:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100vw; height: 100vh;
+      background: transparent;
+      overflow: hidden;
+      font-family: 'Kanit', sans-serif;
+      color: #fce7f3;
+      user-select: none;
+    }
+    #root { position: relative; width: 100%; height: 100%; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .fp9-card {
+      background: rgba(21, 8, 16, 0.86);
+      border: 1.5px solid rgba(232, 62, 150, 0.45);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.5), 0 0 20px rgba(232, 62, 150, 0.18);
+      border-radius: 18px;
+      padding: 14px 18px;
+      backdrop-filter: blur(10px);
+    }
+    .fp9-badge {
+      background: linear-gradient(135deg, #c62a78, #e83e96);
+      color: #fff;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+    /* Match-3 Gift Swap Interactive Board */
+    .swap-wrap {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 350px;
+    }
+    .swap-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px;
+      background: rgba(15, 5, 12, 0.85); padding: 8px; border-radius: 16px;
+      border: 2px solid rgba(232, 62, 150, 0.5);
+    }
+    .swap-cell {
+      aspect-ratio: 1/1; border-radius: 9px;
+      background: rgba(255,255,255,0.08);
+      display: grid; place-items: center; font-size: 22px; cursor: pointer;
+      transition: transform 0.15s, background 0.15s;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .swap-cell.sel { background: rgba(232, 62, 150, 0.45); transform: scale(1.1); border-color: #f472b6; }
+    .swap-cell.ice { background: rgba(56, 189, 248, 0.35); border-color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script>
+    const socket = io();
+    const gameId = (window.location.pathname.split('/').pop() || 'jar-gift-v1').toLowerCase();
+    const params = new URLSearchParams(window.location.search);
+    const isDemo = params.get('demo') === '1';
+    const root = document.getElementById('root');
+
+    let tik59State = null;
+    let overlayStats = null;
+    const imgCache = new Map();
+
+    function loadImg(url) {
+      if (!url) return null;
+      if (imgCache.has(url)) return imgCache.get(url);
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.src = url;
+      imgCache.set(url, im);
+      return im;
+    }
+
+    function cfg() {
+      return tik59State?.gameSettings?.[gameId] || {};
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // WebAudio SFX Engine
+    let actx = null;
+    function sfx(kind = 'pop') {
+      if (isDemo) return;
+      try {
+        if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === 'suspended') actx.resume();
+        const t = actx.currentTime;
+        const osc = actx.createOscillator();
+        const g = actx.createGain();
+        if (kind === 'tick') {
+          osc.frequency.setValueAtTime(950, t);
+          g.gain.setValueAtTime(0.08, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+          osc.connect(g).connect(actx.destination);
+          osc.start(t); osc.stop(t + 0.045);
+          return;
+        }
+        if (kind === 'boom' || kind === 'splat') {
+          const len = actx.sampleRate * 0.3;
+          const b = actx.createBuffer(1, len, actx.sampleRate);
+          const d = b.getChannelData(0);
+          for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25));
+          const src = actx.createBufferSource();
+          src.buffer = b;
+          g.gain.setValueAtTime(0.18, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+          src.connect(g).connect(actx.destination);
+          src.start(t);
+          return;
+        }
+        const freqs = kind === 'win' ? [523, 659, 784, 1046] : [580, 760];
+        freqs.forEach((f, i) => {
+          const o = actx.createOscillator();
+          const gn = actx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(f, t + i * 0.07);
+          gn.gain.setValueAtTime(0.14, t + i * 0.07);
+          gn.gain.exponentialRampToValueAtTime(0.001, t + i * 0.07 + 0.18);
+          o.connect(gn).connect(actx.destination);
+          o.start(t + i * 0.07); o.stop(t + i * 0.07 + 0.2);
+        });
+      } catch (_) {}
+    }
+
+    // =======================================================
+    // DOM-based Games (Gift Swap Match-3, Ranking, Challenge, Translator, Gifts Show, Img Widgets)
+    // =======================================================
+    const DOM_GAMES = ['gift-swap', 'ranking', 'challenge', 'translator', 'gifts-show', 'img-widgets'];
+
+    // Gift Swap Match-3
+    const SWAP_ICONS = ['🌹', '🍩', '💖', '💎', '👑', '🧸'];
+    let swapBoard = [];
+    let swapScore = 0;
+    let swapSelected = null;
+
+    function initGiftSwap() {
+      swapBoard = Array.from({ length: 49 }, () => ({
+        icon: SWAP_ICONS[Math.floor(Math.random() * SWAP_ICONS.length)],
+        ice: false,
+      }));
+      renderGiftSwap();
+    }
+
+    function renderGiftSwap() {
+      root.innerHTML = `
+        <div class="fp9-card swap-wrap">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span style="font-weight:800;color:#f472b6;">🍬 สลับของขวัญ (Gift Swap)</span>
+            <span class="fp9-badge">คะแนน: ${swapScore}</span>
+          </div>
+          <div class="swap-grid">
+            ${swapBoard.map((c, idx) => `
+              <div class="swap-cell ${swapSelected === idx ? 'sel' : ''} ${c.ice ? 'ice' : ''}" onclick="clickSwapCell(${idx})">
+                ${c.icon}
+              </div>
+            `).join('')}
+          </div>
+          <div style="font-size:11px;color:#c084a8;text-align:center;margin-top:6px;">คลิกสลับเรียง 3 ชิ้น • คนดูส่งของขวัญเพื่อดรอประเบิด/สายฟ้า!</div>
+        </div>
+      `;
+    }
+
+    window.clickSwapCell = (idx) => {
+      if (swapBoard[idx]?.ice) {
+        swapBoard[idx].ice = false;
+        renderGiftSwap();
+        return;
+      }
+      if (swapSelected === null) {
+        swapSelected = idx;
+        renderGiftSwap();
+        return;
+      }
+      const r1 = Math.floor(swapSelected / 7), c1 = swapSelected % 7;
+      const r2 = Math.floor(idx / 7), c2 = idx % 7;
+      if (Math.abs(r1 - r2) + Math.abs(c1 - c2) === 1) {
+        const tmp = swapBoard[swapSelected];
+        swapBoard[swapSelected] = swapBoard[idx];
+        swapBoard[idx] = tmp;
+        checkSwapMatches();
+      }
+      swapSelected = null;
+      renderGiftSwap();
+    };
+
+    function checkSwapMatches() {
+      const matched = new Set();
+      for (let r = 0; r < 7; r++) {
+        for (let c = 0; c < 5; c++) {
+          const i = r * 7 + c;
+          if (swapBoard[i].icon === swapBoard[i + 1].icon && swapBoard[i].icon === swapBoard[i + 2].icon) {
+            matched.add(i); matched.add(i + 1); matched.add(i + 2);
+          }
+        }
+      }
+      for (let c = 0; c < 7; c++) {
+        for (let r = 0; r < 5; r++) {
+          const i = r * 7 + c;
+          if (swapBoard[i].icon === swapBoard[i + 7].icon && swapBoard[i].icon === swapBoard[i + 14].icon) {
+            matched.add(i); matched.add(i + 7); matched.add(i + 14);
+          }
+        }
+      }
+      if (matched.size > 0) {
+        sfx('win');
+        swapScore += matched.size * 10;
+        matched.forEach((i) => {
+          swapBoard[i] = { icon: SWAP_ICONS[Math.floor(Math.random() * SWAP_ICONS.length)], ice: false };
+        });
+      }
+    }
+
+    // Shelf (Gifts Show)
+    const shelfCounts = new Map();
+    function renderGiftsShow() {
+      const items = [...shelfCounts.entries()].slice(-12);
+      root.innerHTML = `
+        <div class="fp9-card" style="position:absolute;bottom:20px;left:50%;transform:translateX(-50%);width:min(92vw,520px);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <span style="font-weight:800;color:#f472b6;">🎪 ชั้นวางของขวัญ (ยิ่งส่งซ้ำยิ่งชิ้นใหญ่!)</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-items:end;min-height:170px;background:linear-gradient(180deg,rgba(45,10,30,0.6),rgba(21,8,16,0.9));padding:14px;border-radius:12px;border-bottom:6px solid #9d2060;">
+            ${items.length === 0 ? `<div style="grid-column:1/-1;text-align:center;color:#9d6080;padding:30px 0;">รอของขวัญชิ้นแรกขึ้นโชว์บนชั้นวาง...</div>` : items.map(([name, info]) => {
+              const sz = Math.min(86, 34 + info.count * (cfg().growthPerRepeat || 6));
+              return `<div style="text-align:center;">
+                ${info.url ? `<img src="${esc(info.url)}" style="width:${sz}px;height:${sz}px;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(232,62,150,0.45));transition:all 0.25s;" />` : `<div style="font-size:${sz * 0.75}px;">🎁</div>`}
+                <div style="font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(name)} x${info.count}</div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRankingDom() {
+      const c = cfg();
+      const isLikes = c.mode === 'likes';
+      let list = isLikes ? (overlayStats?.topLikers || []) : (overlayStats?.topGifters || []);
+      if (list.length === 0 && isDemo) {
+        list = [{ nickname: 'mint_th', coins: 1200, likes: 4500 }, { nickname: 'boss_live', coins: 650, likes: 2100 }, { nickname: 'nong_fern', coins: 300, likes: 980 }];
+      }
+      const medals = ['🥇', '🥈', '🥉'];
+      root.innerHTML = `
+        <div class="fp9-card" style="margin:18px;max-width:380px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <span style="font-weight:800;color:#f472b6;">${esc(c.title || '🏆 จัดอันดับผู้ชม')}</span>
+            <span class="fp9-badge">${isLikes ? 'ยอดไลก์' : 'ยอดเหรียญ'}</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:7px;">
+            ${list.slice(0, c.maxRanks || 5).map((u, i) => `
+              <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.06);padding:7px 11px;border-radius:10px;border:1px solid rgba(232,62,150,0.22);">
+                <span style="font-weight:700;">${medals[i] || '#' + (i + 1)} ${esc(u.nickname)}</span>
+                <span style="font-weight:800;color:#fbbf24;">${Number(isLikes ? u.likes : u.coins).toLocaleString()} ${isLikes ? '❤️' : '🪙'}</span>
+              </div>
+            `).join('') || `<div style="color:#9d6080;font-size:13px;">ยังไม่มีคะแนนในรอบนี้</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderChallengeDom(completedBy = null) {
+      const c = cfg();
+      const cur = completedBy ? c.target : (c.current || 0);
+      const pct = Math.min(100, Math.round((cur / Math.max(1, c.target || 10)) * 100));
+      root.innerHTML = `
+        <div class="fp9-card" style="margin:18px;max-width:400px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-weight:800;color:#f472b6;">🏁 ภารกิจวีเจ (Challenge)</span>
+            <span class="fp9-badge">${cur} / ${c.target || 10}</span>
+          </div>
+          <div style="font-size:18px;font-weight:800;margin-bottom:8px;">${esc(c.title || 'ลุกนั่ง 10 ครั้ง')}</div>
+          <div style="height:20px;background:rgba(255,255,255,0.1);border-radius:99px;overflow:hidden;border:1px solid rgba(232,62,150,0.4);">
+            <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#e83e96,#fbbf24);transition:width 0.35s;"></div>
+          </div>
+          <div style="font-size:12px;color:#c084a8;margin-top:6px;">
+            ${completedBy ? `🎉 ภารกิจสำเร็จโดย @${esc(completedBy)}!!` : (c.giftName ? `ส่ง ${esc(c.giftName)} เพื่อสะสมภารกิจ` : 'ส่งของขวัญอะไรก็ได้เพื่อช่วยทำภารกิจ!')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTranslatorDom(sub = null) {
+      const s = sub || tik59State?.lastSubtitle || (isDemo ? { sourceText: 'ขอบคุณสำหรับของขวัญนะคะทุกคน!', translations: { en: 'Thank you everyone for the gifts!', zh: '感谢大家的礼物！' } } : null);
+      if (!s) { root.innerHTML = ''; return; }
+      const transHtml = Object.entries(s.translations || {}).map(([lang, txt]) =>
+        `<div style="font-size:18px;font-weight:700;color:#fde68a;">[${lang.toUpperCase()}] ${esc(txt)}</div>`
+      ).join('');
+      root.innerHTML = `
+        <div style="position:absolute;bottom:28px;left:50%;transform:translateX(-50%);text-align:center;width:min(92vw,680px);" class="fp9-card">
+          <div style="font-size:21px;font-weight:800;color:#ffffff;text-shadow:0 2px 8px #e83e96;margin-bottom:4px;">🎤 ${esc(s.sourceText)}</div>
+          ${transHtml}
+        </div>
+      `;
+    }
+
+    // =======================================================
+    // 60fps HTML5 Canvas Game Engines (21 Animated Games!)
+    // =======================================================
+    let cvs = null, ctx = null;
+    let W = 800, H = 600;
+    const entities = [];
+    const subEntities = [];
+    let airEnergy = isDemo ? 55 : 15;
+    let shakePower = 0;
+    let wheelDeg = 0, wheelVel = 0, wheelLabel = '';
+    let craneState = { x: 180, targetX: 180, y: 55, phase: 'idle', won: false, gift: null, banner: '' };
+    let boxJumper = { jumping: false, vy: 0, y: 0, popGift: null, popTimer: 0 };
+    let sushiChefs = [];
+    let rotHaeDancers = [];
+    let pixelGrid = Array.from({ length: 256 }, () => null);
+    let spaceCenter = null;
+
+    if (!DOM_GAMES.includes(gameId)) {
+      cvs = document.createElement('canvas');
+      root.appendChild(cvs);
+      ctx = cvs.getContext('2d');
+      const onResize = () => {
+        W = cvs.width = window.innerWidth || 600;
+        H = cvs.height = window.innerHeight || 600;
+      };
+      window.addEventListener('resize', onResize);
+      onResize();
+      requestAnimationFrame(loop);
+    } else {
+      if (gameId === 'gift-swap') initGiftSwap();
+      if (gameId === 'gifts-show') renderGiftsShow();
+      if (gameId === 'ranking') renderRankingDom();
+      if (gameId === 'challenge') renderChallengeDom();
+      if (gameId === 'translator') renderTranslatorDom();
+    }
+
+    function drawJarFrame(cx, cy, jw, jh, titleText) {
+      ctx.save();
+      // Lid
+      ctx.fillStyle = '#b45309';
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(cx - jw * 0.38, cy - jh / 2 - 22, jw * 0.76, 22, 8);
+      ctx.fill(); ctx.stroke();
+      // Glass body
+      const grad = ctx.createLinearGradient(cx - jw / 2, cy - jh / 2, cx + jw / 2, cy + jh / 2);
+      grad.addColorStop(0, 'rgba(255,255,255,0.18)');
+      grad.addColorStop(0.5, 'rgba(232,62,150,0.08)');
+      grad.addColorStop(1, 'rgba(56,189,248,0.16)');
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(cx - jw / 2, cy - jh / 2, jw, jh, [22, 22, 42, 42]);
+      ctx.fill(); ctx.stroke();
+      // Label
+      if (titleText) {
+        ctx.fillStyle = 'rgba(21,8,16,0.82)';
+        ctx.beginPath();
+        ctx.roundRect(cx - 95, cy + jh / 2 + 8, 190, 28, 99);
+        ctx.fill();
+        ctx.fillStyle = '#fce7f3';
+        ctx.font = 'bold 13px Kanit, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(titleText, cx, cy + jh / 2 + 27);
+      }
+      ctx.restore();
+    }
+
+    function drawCircleImg(img, x, y, r, fallbackEmoji = '🎁') {
+      ctx.save();
+      if (img && img.complete && img.naturalWidth > 0) {
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(img, x - r, y - r, r * 2, r * 2);
+        ctx.restore();
+        return;
+      }
+      ctx.font = `${Math.round(r * 1.45)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(fallbackEmoji, x, y);
+      ctx.restore();
+    }
+
+    function drawStickman(x, y, scale = 1, phase = 0, headImg = null) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.strokeStyle = '#fce7f3';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      // Head
+      if (headImg && headImg.complete && headImg.naturalWidth > 0) {
+        drawCircleImg(headImg, 0, -26, 11, '🙂');
+      } else {
+        ctx.beginPath(); ctx.arc(0, -24, 8, 0, Math.PI * 2); ctx.stroke();
+      }
+      // Torso
+      ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(0, 4); ctx.stroke();
+      // Arms & Legs animated
+      const sw = Math.sin(phase) * 9;
+      ctx.beginPath(); ctx.moveTo(-11, -7 + sw * 0.4); ctx.lineTo(0, -12); ctx.lineTo(11, -7 - sw * 0.4); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-9, 18); ctx.lineTo(0, 4); ctx.lineTo(9, 18 - Math.abs(sw * 0.5)); ctx.stroke();
+      ctx.restore();
+    }
+
+    function onGiftEvent(g) {
+      const gImg = loadImg(g.giftPictureUrl);
+      const uImg = loadImg(g.profilePictureUrl);
+      const count = Math.min(6, Math.max(1, g.repeatCount || 1));
+
+      if (gameId === 'gifts-show') {
+        const cur = shelfCounts.get(g.giftName) || { count: 0, url: g.giftPictureUrl };
+        cur.count += g.repeatCount || 1;
+        if (g.giftPictureUrl) cur.url = g.giftPictureUrl;
+        shelfCounts.set(g.giftName, cur);
+        renderGiftsShow();
+        return;
+      }
+
+      if (gameId === 'gift-swap') {
+        // Power-up clears middle row!
+        sfx('boom');
+        for (let c = 0; c < 7; c++) {
+          swapBoard[21 + c] = { icon: SWAP_ICONS[Math.floor(Math.random() * SWAP_ICONS.length)], ice: false };
+        }
+        swapScore += 70;
+        renderGiftSwap();
+        return;
+      }
+
+      if (gameId === 'img-widgets') {
+        const rules = cfg().rules || [];
+        const rule = rules.find((r) => r.enabled && r.event === 'gift' && (g.totalCoins || 1) >= (r.minCoins || 0)) || rules[0];
+        if (!rule) return;
+        sfx('win');
+        const txt = String(rule.caption || '{user} ส่ง {gift}!').replace(/\{user\}/g, g.nickname || g.uniqueId).replace(/\{gift\}/g, g.giftName);
+        root.innerHTML = `<div class="fp9-card" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;min-width:280px;">
+          <div style="font-size:48px;">${esc(rule.emoji || '🎉')}</div>
+          <div style="font-size:18px;font-weight:800;margin-top:6px;">${esc(txt)}</div>
+        </div>`;
+        clearTimeout(window._iwT);
+        window._iwT = setTimeout(() => { root.innerHTML = ''; }, (rule.durationSec || 4) * 1000);
+        return;
+      }
+
+      if (gameId === 'challenge') {
+        renderChallengeDom();
+        return;
+      }
+
+      if (gameId === 'ranking') {
+        renderRankingDom();
+        return;
+      }
+
+      // Canvas games!
+      sfx('pop');
+
+      if (gameId === 'jar-v1') {
+        const existing = entities.find((e) => e.uid === g.uniqueId);
+        const pwr = Math.max(1, g.totalCoins || 1) * (cfg().giftPowerMultiplier || 12);
+        if (existing) {
+          existing.power += pwr;
+          existing.r = Math.min(46, 20 + Math.sqrt(existing.power) * 1.4);
+        } else {
+          entities.push({
+            uid: g.uniqueId, nick: g.nickname, img: uImg || gImg,
+            x: W / 2 + (Math.random() - 0.5) * 120, y: H / 2 - 60,
+            vx: (Math.random() - 0.5) * 6 || 3, vy: (Math.random() - 0.5) * 6 || -3,
+            r: Math.min(44, 20 + Math.sqrt(pwr) * 1.3), power: pwr, rot: 0,
+          });
+          if (entities.length > 14) entities.shift();
+        }
+      } else if (['jar-gift-v0', 'jar-gift-v1', 'jar-gift-v2', 'jar-gift-v3'].includes(gameId)) {
+        for (let i = 0; i < count; i++) {
+          setTimeout(() => {
+            if (gameId === 'jar-gift-v0') {
+              entities.push({ img: gImg, x: W / 2 + (Math.random() - 0.5) * 90, y: H / 2 - 180, vx: (Math.random() - 0.5) * 2, vy: 2, r: 18 });
+            } else if (gameId === 'jar-gift-v1') {
+              subEntities.push({ kind: 'climber', progress: 0, img: gImg, head: uImg, nick: g.nickname, dive: Math.random() * 100 < (cfg().diveChance || 25) });
+            } else if (gameId === 'jar-gift-v2') {
+              const vehicles = ['🚀', '⛵', '🛸', '🚁'];
+              subEntities.push({ kind: 'vehicle', x: -50, y: H / 2 - 190, vx: 4.2, dropped: false, veh: vehicles[Math.floor(Math.random() * vehicles.length)], img: gImg, nick: g.nickname });
+            } else if (gameId === 'jar-gift-v3') {
+              subEntities.push({ kind: 'relay', progress: 0, img: gImg, head: uImg, nick: g.nickname });
+            }
+          }, i * 240);
+        }
+      } else if (gameId === 'crane-game') {
+        craneState = {
+          x: craneState.x,
+          targetX: W / 2 + (Math.random() - 0.5) * 150,
+          y: H / 2 - 140,
+          phase: 'move',
+          won: g.craneWon !== undefined ? g.craneWon : (Math.random() * 100 < (cfg().winRate ?? 40)),
+          gift: { img: gImg, name: g.giftName, nick: g.nickname },
+          banner: '',
+        };
+      } else if (gameId === 'hit-the-box') {
+        boxJumper.jumping = true;
+        boxJumper.vy = -12;
+        boxJumper.popGift = { img: gImg, nick: g.nickname, name: g.giftName };
+      } else if (gameId === 'gift-tree') {
+        entities.push({
+          img: gImg, nick: g.nickname,
+          angle: -Math.PI * 0.85 + Math.random() * Math.PI * 0.7,
+          dist: 35 + Math.random() * 95,
+          scale: 0.2,
+        });
+        if (entities.length > 40) entities.shift();
+      } else if (gameId === 'snow-globe') {
+        entities.push({ img: gImg, x: W / 2 + (Math.random() - 0.5) * 120, y: H / 2 + 40, vx: (Math.random() - 0.5) * 3, vy: -2 });
+        if (entities.length > 30) entities.shift();
+        if ((g.totalCoins || 1) >= (cfg().autoShakeCoins || 30)) shakePower = 18;
+      } else if (gameId === 'space') {
+        const isCenter = (g.totalCoins || 1) >= (cfg().gravityMinCoins || 100) ||
+          (cfg().gravityGift && g.giftName.toLowerCase() === cfg().gravityGift.toLowerCase());
+        if (isCenter) {
+          spaceCenter = { img: uImg || gImg, nick: g.nickname };
+        } else {
+          entities.push({
+            img: gImg, nick: g.nickname,
+            orbitR: 55 + Math.random() * 130,
+            ang: Math.random() * Math.PI * 2,
+            spd: 0.012 + Math.random() * 0.02,
+          });
+          if (entities.length > 32) entities.shift();
+        }
+      } else if (gameId === 'gift-parachute') {
+        const isBalloon = Math.random() < 0.35;
+        entities.push({
+          img: gImg, nick: g.nickname, isBalloon,
+          x: 60 + Math.random() * (W - 120),
+          y: -30, vy: isBalloon ? 1.3 : 1.8, landed: false, phase: Math.random() * 6,
+        });
+        if (entities.length > (cfg().maxGroundItems || 28)) entities.shift();
+      } else if (gameId === 'gift-machine') {
+        entities.push({ img: gImg, nick: g.nickname, name: g.giftName, x: 40, transformed: false });
+      } else if (gameId === 'drone-gift') {
+        for (let i = 0; i < 18; i++) {
+          entities.push({
+            x: Math.random() * W, y: H + 20,
+            tx: W * 0.18 + (entities.length % 18) * ((W * 0.64) / 18),
+            ty: H * 0.35 + Math.sin(i) * 28,
+            color: ['#e83e96', '#25f4ee', '#fbbf24', '#a855f7'][i % 4],
+            nick: i === 0 ? g.nickname : '',
+          });
+        }
+        if (entities.length > 90) entities.splice(0, entities.length - 90);
+      } else if (gameId === 'gift-firework') {
+        const shapes = ['heart', 'star', 'ring'];
+        const sh = cfg().shape && cfg().shape !== 'mixed' ? cfg().shape : shapes[Math.floor(Math.random() * shapes.length)];
+        subEntities.push({
+          x: W * (0.2 + Math.random() * 0.6), y: H,
+          vy: -(9 + Math.random() * 3), shape: sh,
+          scale: Math.min(2.2, 0.9 + Math.log10((g.totalCoins || 1) + 1) * 0.5),
+          color: ['#e83e96', '#25f4ee', '#fbbf24', '#4ade80'][Math.floor(Math.random() * 4)],
+          img: gImg, nick: g.nickname,
+        });
+      } else if (gameId === 'loy-krathong') {
+        if (cfg().allowRockThrow !== false && (g.totalCoins || 1) <= 1 && entities.length > 0 && Math.random() < 0.45) {
+          // Throw rock at random krathong!
+          const target = entities[Math.floor(Math.random() * entities.length)];
+          subEntities.push({ kind: 'rock', x: W / 2, y: 40, tx: target.x, ty: target.y, target, nick: g.nickname });
+        } else {
+          entities.push({
+            x: -50, y: H * (0.62 + Math.random() * 0.22),
+            spd: 0.6 + Math.random() * 0.5,
+            tier: (g.totalCoins || 1) >= 99 ? 'royal' : (g.totalCoins || 1) >= 10 ? 'gold' : 'lotus',
+            nick: g.nickname, img: uImg, hp: 2, sinking: false,
+          });
+          if (entities.length > 16) entities.shift();
+          if (Math.random() * 100 < (cfg().diverKidChance || 30)) {
+            subEntities.push({ kind: 'diver', x: W * (0.3 + Math.random() * 0.4), y: H * 0.75, life: 140 });
+          }
+        }
+      } else if (gameId === 'spin') {
+        wheelVel = 0.38 + Math.random() * 0.15;
+        wheelLabel = `กำลังหมุนให้ @${g.nickname}...`;
+      } else if (gameId === 'rot-hae') {
+        rotHaeDancers.push({
+          nick: g.nickname, img: uImg || gImg,
+          vip: (g.totalCoins || 1) >= (cfg().vipMinCoins || 99),
+          until: Date.now() + ((cfg().baseDanceSec || 8) + Math.min(20, g.totalCoins || 1)) * 1000,
+          offset: (Math.random() - 0.5) * 160,
+        });
+        if (rotHaeDancers.length > 8) rotHaeDancers.shift();
+      } else if (gameId === 'gifts-train') {
+        entities.push({ img: gImg, uImg, nick: g.nickname, name: g.giftName });
+        if (entities.length > (cfg().maxCars || 8)) entities.shift();
+      } else if (gameId === 'pixel-screen') {
+        const colors = ['#e83e96', '#f472b6', '#25f4ee', '#fbbf24', '#a855f7', '#4ade80'];
+        for (let k = 0; k < Math.min(25, Math.max(2, g.totalCoins || 2)); k++) {
+          const idx = Math.floor(Math.random() * 256);
+          pixelGrid[idx] = colors[Math.floor(Math.random() * colors.length)];
+        }
+      } else if (gameId === 'throw-gift') {
+        const modes = ['bounce', 'crack', 'pow', 'splat'];
+        const m = cfg().effectMode && cfg().effectMode !== 'random' ? cfg().effectMode : modes[Math.floor(Math.random() * modes.length)];
+        entities.push({
+          img: gImg, nick: g.nickname, mode: m,
+          x: Math.random() < 0.5 ? 20 : W - 20, y: H - 30,
+          tx: W / 2 + (Math.random() - 0.5) * 140, ty: H / 2 + (Math.random() - 0.5) * 100,
+          p: 0, slideY: 0, alpha: 1,
+        });
+      } else if (gameId === 'kaiten-sushi') {
+        const omakase = (g.totalCoins || 1) >= (cfg().omakaseMinCoins || 99);
+        entities.push({
+          nick: g.nickname, img: uImg,
+          plateColor: omakase ? '#fbbf24' : (g.totalCoins || 1) >= 10 ? '#e83e96' : '#38bdf8',
+          sushi: omakase ? '🍱 โอมากาเสะทองคำ!' : '🍣',
+          x: -40, omakase, life: omakase ? 220 : 400,
+        });
+      }
+    }
+
+    let tFrame = 0;
+    function loop() {
+      tFrame += 1;
+      ctx.clearRect(0, 0, W, H);
+      const cx = W / 2, cy = H / 2;
+
+      if (gameId === 'jar-v1') {
+        drawJarFrame(cx, cy, 260, 310, '⚙️ ศึกโหลกงจักร');
+        entities.forEach((e, i) => {
+          e.x += e.vx; e.y += e.vy; e.rot += 0.14;
+          if (e.x - e.r < cx - 122) { e.x = cx - 122 + e.r; e.vx *= -1; }
+          if (e.x + e.r > cx + 122) { e.x = cx + 122 - e.r; e.vx *= -1; }
+          if (e.y - e.r < cy - 145) { e.y = cy - 145 + e.r; e.vy *= -1; }
+          if (e.y + e.r > cy + 145) { e.y = cy + 145 - e.r; e.vy *= -1; }
+          // Saw-blade teeth
+          ctx.save();
+          ctx.translate(e.x, e.y);
+          ctx.rotate(e.rot);
+          ctx.strokeStyle = '#f472b6';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          for (let k = 0; k < 12; k++) {
+            const a = (k * Math.PI) / 6;
+            const rad = k % 2 === 0 ? e.r + 6 : e.r - 2;
+            k === 0 ? ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad) : ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          }
+          ctx.closePath(); ctx.stroke();
+          ctx.restore();
+          drawCircleImg(e.img, e.x, e.y, e.r - 3, '⚔️');
+        });
+      } else if (['jar-gift-v0', 'jar-gift-v1', 'jar-gift-v2', 'jar-gift-v3'].includes(gameId)) {
+        const titles = {
+          'jar-gift-v0': '🎁 โหลออริจินัล',
+          'jar-gift-v1': '🎁 โหลหุ่นก้างปลาปีนบันได',
+          'jar-gift-v2': '🚀 โหลจรวดส่งของขวัญ',
+          'jar-gift-v3': '🧑‍🤝‍🧑 โหลสามัคคีส่งต่อ',
+        };
+        drawJarFrame(cx, cy + 20, 220, 270, titles[gameId]);
+
+        // Ladder on left for v1 & v3
+        if (gameId === 'jar-gift-v1' || gameId === 'jar-gift-v3') {
+          const lx = cx - 132, topY = cy - 115, botY = cy + 150;
+          ctx.strokeStyle = '#d97706'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(lx, topY); ctx.lineTo(lx, botY); ctx.moveTo(lx + 18, topY); ctx.lineTo(lx + 18, botY); ctx.stroke();
+          for (let y = topY + 15; y < botY; y += 22) {
+            ctx.beginPath(); ctx.moveTo(lx, y); ctx.lineTo(lx + 18, y); ctx.stroke();
+          }
+        }
+
+        for (let i = subEntities.length - 1; i >= 0; i--) {
+          const s = subEntities[i];
+          if (s.kind === 'climber') {
+            s.progress += 0.014;
+            const py = (cy + 145) - Math.min(1, s.progress) * 260;
+            const px = s.progress < 1 ? cx - 123 : cx - 123 + (s.progress - 1) * 220;
+            drawStickman(px, py, 0.9, tFrame * 0.25, s.head);
+            drawCircleImg(s.img, px + 12, py - 18, 12, '🎁');
+            if (s.progress >= 1.35) {
+              entities.push({ img: s.img, x: cx + (Math.random() - 0.5) * 60, y: cy - 120, vx: (Math.random() - 0.5) * 2, vy: 2, r: 17 });
+              subEntities.splice(i, 1);
+            }
+          } else if (s.kind === 'vehicle') {
+            s.x += s.vx;
+            ctx.font = '34px sans-serif';
+            ctx.fillText(s.veh, s.x, s.y);
+            if (!s.dropped && s.x >= cx - 15) {
+              s.dropped = true;
+              entities.push({ img: s.img, x: cx + (Math.random() - 0.5) * 50, y: s.y + 10, vx: (Math.random() - 0.5) * 1.5, vy: 2.5, r: 17 });
+            }
+            if (s.x > W + 60) subEntities.splice(i, 1);
+          } else if (s.kind === 'relay') {
+            s.progress += 0.018;
+            for (let k = 0; k < 4; k++) {
+              drawStickman(cx - 190 + k * 24, cy + 142 - k * 55, 0.85, tFrame * 0.2 + k, s.head);
+            }
+            const gx = (cx - 190) + Math.min(1, s.progress) * 90;
+            const gy = (cy + 130) - Math.min(1, s.progress) * 220;
+            drawCircleImg(s.img, gx, gy, 14, '🎁');
+            if (s.progress >= 1.1) {
+              entities.push({ img: s.img, x: cx + (Math.random() - 0.5) * 60, y: cy - 115, vx: (Math.random() - 0.5) * 2, vy: 2, r: 17 });
+              subEntities.splice(i, 1);
+            }
+          }
+        }
+
+        // Settling gifts inside jar
+        if (entities.length > 38) entities.shift();
+        entities.forEach((e, idx) => {
+          e.vy = (e.vy || 0) + 0.25;
+          e.x += e.vx || 0;
+          e.y += e.vy;
+          const floorY = cy + 132 - Math.floor(idx / 6) * 28;
+          if (e.y > floorY) { e.y = floorY; e.vy *= -0.3; e.vx *= 0.7; }
+          if (e.x < cx - 88) { e.x = cx - 88; e.vx *= -0.6; }
+          if (e.x > cx + 88) { e.x = cx + 88; e.vx *= -0.6; }
+          drawCircleImg(e.img, e.x, e.y, e.r || 17, '🎁');
+        });
+      } else if (gameId === 'crane-game') {
+        // Arcade Cabinet
+        ctx.strokeStyle = '#e83e96'; ctx.lineWidth = 5;
+        ctx.fillStyle = 'rgba(21,8,16,0.78)';
+        ctx.beginPath(); ctx.roundRect(cx - 150, cy - 170, 300, 340, 20); ctx.fill(); ctx.stroke();
+        // Plushie pool at bottom
+        const plush = ['🧸', '🐰', '🐼', '🦄', '💎', '🎁'];
+        for (let i = 0; i < 6; i++) {
+          ctx.font = '32px sans-serif';
+          ctx.fillText(plush[i], cx - 115 + i * 42, cy + 145);
+        }
+        // Claw machine state machine
+        if (craneState.phase === 'move') {
+          craneState.x += Math.sign(craneState.targetX - craneState.x) * 3;
+          if (Math.abs(craneState.targetX - craneState.x) < 4) craneState.phase = 'drop';
+        } else if (craneState.phase === 'drop') {
+          craneState.y += 3.5;
+          if (craneState.y >= cy + 105) craneState.phase = 'lift';
+        } else if (craneState.phase === 'lift') {
+          craneState.y -= 3;
+          if (!craneState.won && craneState.y < cy + 20 && craneState.gift) {
+            craneState.gift = null;
+            craneState.banner = '😢 หลุดมือไปนิดเดียว!';
+          }
+          if (craneState.y <= cy - 125) {
+            if (craneState.won) {
+              sfx('win');
+              craneState.banner = `🎉 @${craneState.gift?.nick || 'Viewer'} คีบติดแล้ว!`;
+            }
+            craneState.phase = 'idle';
+          }
+        }
+        // Gantry & Cable
+        ctx.strokeStyle = '#fce7f3'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(craneState.x, cy - 165); ctx.lineTo(craneState.x, craneState.y); ctx.stroke();
+        ctx.font = '28px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('🏗️', craneState.x, craneState.y + 10);
+        if (craneState.gift && (craneState.phase === 'lift' || craneState.won)) {
+          drawCircleImg(craneState.gift.img, craneState.x, craneState.y + 32, 16, '🧸');
+        }
+        if (craneState.banner) {
+          ctx.fillStyle = '#fde68a'; ctx.font = 'bold 15px Kanit';
+          ctx.fillText(craneState.banner, cx, cy - 182);
+        }
+      } else if (gameId === 'hit-the-box') {
+        // Mystery [?] Box
+        const bounce = boxJumper.popTimer > 0 ? -8 : 0;
+        if (boxJumper.popTimer > 0) boxJumper.popTimer -= 1;
+        ctx.fillStyle = '#f59e0b'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(cx - 36, cy - 90 + bounce, 72, 72, 12); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 34px Kanit'; ctx.textAlign = 'center';
+        ctx.fillText('?', cx, cy - 42 + bounce);
+        // Jumper
+        if (boxJumper.jumping) {
+          boxJumper.y += boxJumper.vy;
+          boxJumper.vy += 0.65;
+          if (boxJumper.y <= -52 && boxJumper.vy < 0) {
+            boxJumper.vy = 2;
+            boxJumper.popTimer = 14;
+            sfx('win');
+          }
+          if (boxJumper.y >= 0) { boxJumper.y = 0; boxJumper.jumping = false; }
+        }
+        drawStickman(cx, cy + 55 + boxJumper.y, 1.35, tFrame * 0.15);
+        if (boxJumper.popGift) {
+          drawCircleImg(boxJumper.popGift.img, cx, cy - 125, 22, '🎁');
+          ctx.fillStyle = '#fde68a'; ctx.font = 'bold 14px Kanit';
+          ctx.fillText(`@${boxJumper.popGift.nick}`, cx, cy - 156);
+        }
+      } else if (gameId === 'gift-tree') {
+        const growth = Math.min(1.45, 0.85 + entities.length * 0.02);
+        ctx.save();
+        ctx.translate(cx, cy + 160);
+        ctx.scale(growth, growth);
+        // Trunk
+        ctx.fillStyle = '#78350f';
+        ctx.beginPath(); ctx.roundRect(-18, -120, 36, 120, 8); ctx.fill();
+        // Canopy
+        ctx.fillStyle = cfg().treeTheme === 'emerald' ? 'rgba(16,185,129,0.85)' : 'rgba(244,114,182,0.85)';
+        [[-55, -140, 58], [55, -140, 58], [0, -185, 72]].forEach(([bx, by, br]) => {
+          ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+        });
+        entities.forEach((e) => {
+          if (e.scale < 1) e.scale += 0.05;
+          const gx = Math.cos(e.angle) * e.dist;
+          const gy = -155 + Math.sin(e.angle) * (e.dist * 0.55);
+          drawCircleImg(e.img, gx, gy, 15 * e.scale, '🌸');
+        });
+        ctx.restore();
+      } else if (gameId === 'snow-globe') {
+        const sx = shakePower > 0 ? (Math.random() - 0.5) * shakePower : 0;
+        if (shakePower > 0) shakePower *= 0.93;
+        ctx.save();
+        ctx.translate(sx, 0);
+        // Base
+        ctx.fillStyle = '#7c2d12'; ctx.beginPath(); ctx.roundRect(cx - 110, cy + 105, 220, 42, 12); ctx.fill();
+        // Globe
+        const g = ctx.createRadialGradient(cx - 30, cy - 40, 10, cx, cy, 130);
+        g.addColorStop(0, 'rgba(255,255,255,0.28)');
+        g.addColorStop(1, 'rgba(56,189,248,0.22)');
+        ctx.fillStyle = g; ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(cx, cy, 128, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Swirling snow dots
+        ctx.fillStyle = '#fff';
+        for (let i = 0; i < 35; i++) {
+          const a = (tFrame * 0.02 + i * 1.7) % (Math.PI * 2);
+          const r = ((i * 23 + tFrame) % 115);
+          ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+        entities.forEach((e) => {
+          if (shakePower > 2) { e.vx = (Math.random() - 0.5) * 8; e.vy = -Math.random() * 7; }
+          e.vy += 0.15; e.x += e.vx; e.y += e.vy;
+          if (e.y > cy + 85) { e.y = cy + 85; e.vy *= -0.4; e.vx *= 0.85; }
+          const dx = e.x - cx, dy = e.y - cy;
+          if (Math.hypot(dx, dy) > 105) { e.x = cx + dx * 0.85; e.vx *= -0.6; }
+          drawCircleImg(e.img, e.x, e.y, 16, '❄️');
+        });
+        ctx.restore();
+      } else if (gameId === 'space') {
+        // Stars
+        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        for (let i = 0; i < 40; i++) {
+          ctx.fillRect((i * 97) % W, (i * 53) % H, 2, 2);
+        }
+        drawCircleImg(spaceCenter?.img, cx, cy, 34, '🪐');
+        if (spaceCenter?.nick) {
+          ctx.fillStyle = '#fde68a'; ctx.font = 'bold 13px Kanit'; ctx.textAlign = 'center';
+          ctx.fillText(`🌟 @${spaceCenter.nick}`, cx, cy + 50);
+        }
+        entities.forEach((e) => {
+          e.ang += e.spd;
+          const ox = cx + Math.cos(e.ang) * e.orbitR;
+          const oy = cy + Math.sin(e.ang) * (e.orbitR * 0.58);
+          ctx.strokeStyle = 'rgba(232,62,150,0.18)';
+          ctx.beginPath(); ctx.ellipse(cx, cy, e.orbitR, e.orbitR * 0.58, 0, 0, Math.PI * 2); ctx.stroke();
+          drawCircleImg(e.img, ox, oy, 15, '✨');
+        });
+      } else if (gameId === 'gift-parachute') {
+        entities.forEach((e) => {
+          if (!e.landed) {
+            e.y += e.vy;
+            e.phase += 0.05;
+            e.x += Math.sin(e.phase) * 1.2;
+            ctx.font = '26px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(e.isBalloon ? '🎈' : '🪂', e.x, e.y - 22);
+            if (e.y >= H - 28) { e.y = H - 28; e.landed = true; }
+          }
+          drawCircleImg(e.img, e.x, e.y, 16, '🎁');
+        });
+      } else if (gameId === 'gift-machine') {
+        // Conveyor belt
+        ctx.fillStyle = '#334155'; ctx.fillRect(20, cy + 35, W - 40, 14);
+        // Factory Box in center
+        ctx.fillStyle = '#831843'; ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.roundRect(cx - 65, cy - 55, 130, 95, 14); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 14px Kanit'; ctx.textAlign = 'center';
+        ctx.fillText(`🏭 โหมด: ${(cfg().styleMode || 'yarn').toUpperCase()}`, cx, cy - 10);
+
+        for (let i = entities.length - 1; i >= 0; i--) {
+          const e = entities[i];
+          e.x += 2.6;
+          if (e.x >= cx && !e.transformed) { e.transformed = true; sfx('win'); }
+          ctx.save();
+          if (e.transformed) {
+            ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = 16;
+          }
+          drawCircleImg(e.img, e.x, cy + 16, e.transformed ? 22 : 16, e.transformed ? '🧶' : '🎁');
+          ctx.restore();
+          if (e.x > W + 40) entities.splice(i, 1);
+        }
+      } else if (gameId === 'drone-gift') {
+        const word = cfg().formationText || 'LOVE VJ 💖';
+        ctx.fillStyle = 'rgba(232,62,150,0.9)';
+        ctx.font = 'bold 34px Chonburi, Kanit, sans-serif';
+        ctx.textAlign = 'center';
+        if (entities.length > 0) {
+          ctx.shadowColor = '#25f4ee'; ctx.shadowBlur = 18;
+          ctx.fillText(word, cx, cy - 40);
+          ctx.shadowBlur = 0;
+        }
+        entities.forEach((d) => {
+          d.x += (d.tx - d.x) * 0.05;
+          d.y += (d.ty - d.y) * 0.05;
+          ctx.fillStyle = d.color;
+          ctx.beginPath(); ctx.arc(d.x, d.y + Math.sin(tFrame * 0.08 + d.tx) * 4, 4, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (gameId === 'gift-firework') {
+        for (let i = subEntities.length - 1; i >= 0; i--) {
+          const r = subEntities[i];
+          r.y += r.vy; r.vy += 0.16;
+          ctx.fillStyle = r.color;
+          ctx.beginPath(); ctx.arc(r.x, r.y, 4, 0, Math.PI * 2); ctx.fill();
+          if (r.vy >= -0.5) {
+            sfx('boom');
+            const n = 40;
+            for (let k = 0; k < n; k++) {
+              const t = (Math.PI * 2 * k) / n;
+              let vx, vy;
+              if (r.shape === 'heart') {
+                vx = (16 * Math.pow(Math.sin(t), 3)) * 0.22 * r.scale;
+                vy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.22 * r.scale;
+              } else if (r.shape === 'star') {
+                const rad = (k % 2 === 0 ? 4.5 : 2) * r.scale;
+                vx = Math.cos(t) * rad; vy = Math.sin(t) * rad;
+              } else {
+                vx = Math.cos(t) * 4 * r.scale; vy = Math.sin(t) * 2.2 * r.scale;
+              }
+              entities.push({ x: r.x, y: r.y, vx, vy, color: r.color, alpha: 1 });
+            }
+            subEntities.splice(i, 1);
+          }
+        }
+        for (let i = entities.length - 1; i >= 0; i--) {
+          const p = entities[i];
+          p.x += p.vx; p.y += p.vy; p.vy += 0.03; p.alpha -= 0.015;
+          if (p.alpha <= 0) { entities.splice(i, 1); continue; }
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      } else if (gameId === 'air-dance') {
+        airEnergy = Math.max(8, airEnergy - 0.06);
+        const hRatio = airEnergy / 100;
+        const bx = cx, by = H - 55;
+        // Blower fan base
+        ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.roundRect(bx - 42, by, 84, 34, 8); ctx.fill();
+        // Multi-segment inflatable tube body
+        ctx.strokeStyle = '#e83e96'; ctx.lineWidth = 34; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        const segH = 42 * (0.35 + hRatio * 0.85);
+        let px = bx, py = by;
+        for (let s = 1; s <= 4; s++) {
+          const sway = Math.sin(tFrame * (0.08 + hRatio * 0.12) + s) * (18 + (1 - hRatio) * 35);
+          px = bx + sway;
+          py = by - s * segH;
+          ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        // Waving arms + goofy face at top
+        ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 12;
+        ctx.beginPath();
+        ctx.moveTo(px - 45, py - Math.sin(tFrame * 0.25) * 35);
+        ctx.lineTo(px, py + 15);
+        ctx.lineTo(px + 45, py + Math.cos(tFrame * 0.25) * 35);
+        ctx.stroke();
+        ctx.font = '26px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('🤪', px, py + 8);
+      } else if (gameId === 'loy-krathong') {
+        // Moon & River
+        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(W - 80, 70, 34, 0, Math.PI * 2); ctx.fill();
+        const rGrad = ctx.createLinearGradient(0, H * 0.55, 0, H);
+        rGrad.addColorStop(0, 'rgba(14, 116, 144, 0.72)');
+        rGrad.addColorStop(1, 'rgba(15, 23, 42, 0.92)');
+        ctx.fillStyle = rGrad; ctx.fillRect(0, H * 0.55, W, H * 0.45);
+
+        for (let i = entities.length - 1; i >= 0; i--) {
+          const k = entities[i];
+          k.x += k.spd;
+          const bob = Math.sin(tFrame * 0.06 + i) * 4 + (k.sinking ? 25 : 0);
+          ctx.font = k.tier === 'royal' ? '40px sans-serif' : '30px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(k.tier === 'royal' ? '👑🪷🕯️' : '🪷🕯️', k.x, k.y + bob);
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Kanit';
+          ctx.fillText(`@${k.nick}`, k.x, k.y + bob + 20);
+          if (k.x > W + 80 || k.sinking) entities.splice(i, 1);
+        }
+        for (let i = subEntities.length - 1; i >= 0; i--) {
+          const s = subEntities[i];
+          if (s.kind === 'rock') {
+            s.x += (s.tx - s.x) * 0.15; s.y += (s.ty - s.y) * 0.15;
+            ctx.font = '20px sans-serif'; ctx.fillText('🪨', s.x, s.y);
+            if (Math.hypot(s.tx - s.x, s.ty - s.y) < 12) {
+              sfx('boom');
+              if (s.target) s.target.sinking = true;
+              subEntities.splice(i, 1);
+            }
+          } else if (s.kind === 'diver') {
+            s.life -= 1;
+            ctx.font = '26px sans-serif'; ctx.fillText('🏊‍♂️🪙', s.x, s.y);
+            if (s.life <= 0) subEntities.splice(i, 1);
+          }
+        }
+      } else if (gameId === 'spin') {
+        const slices = cfg().slices || [{ label: 'รางวัล 1', color: '#e83e96' }, { label: 'รางวัล 2', color: '#a855f7' }];
+        const prevPeg = Math.floor((wheelDeg / (Math.PI * 2)) * slices.length);
+        if (wheelVel > 0.001) {
+          wheelDeg += wheelVel;
+          wheelVel *= 0.986;
+          const newPeg = Math.floor((wheelDeg / (Math.PI * 2)) * slices.length);
+          if (newPeg !== prevPeg) sfx('tick');
+          if (wheelVel <= 0.0015) {
+            wheelVel = 0;
+            const arc = (Math.PI * 2) / slices.length;
+            const norm = (((-Math.PI / 2 - wheelDeg) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+            const win = slices[Math.floor(norm / arc) % slices.length];
+            wheelLabel = `🎉 ผลลัพธ์: ${win?.label || ''}!`;
+            sfx('win');
+          }
+        }
+        const r = Math.min(W, H) * 0.34;
+        const arc = (Math.PI * 2) / slices.length;
+        slices.forEach((sl, idx) => {
+          const a0 = wheelDeg + idx * arc;
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, a0, a0 + arc); ctx.closePath();
+          ctx.fillStyle = sl.color || '#e83e96'; ctx.fill();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(a0 + arc / 2);
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 13px Kanit'; ctx.textAlign = 'right';
+          ctx.fillText(sl.label, r - 14, 5);
+          ctx.restore();
+        });
+        // Clapper peg pointer
+        ctx.font = '28px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('🔻', cx, cy - r - 6);
+        if (wheelLabel) {
+          ctx.fillStyle = '#fde68a'; ctx.font = 'bold 16px Kanit';
+          ctx.fillText(wheelLabel, cx, cy + r + 32);
+        }
+      } else if (gameId === 'rot-hae') {
+        // Neon Thai Sound Parade Truck!
+        const ty = H - 95;
+        const bounce = Math.abs(Math.sin(tFrame * 0.2)) * 4;
+        ctx.fillStyle = '#be185d'; ctx.strokeStyle = '#25f4ee'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.roundRect(cx - 210, ty - 75 - bounce, 420, 80, 14); ctx.fill(); ctx.stroke();
+        // Speakers pulsing
+        for (let s = 0; s < 5; s++) {
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(cx - 160 + s * 80, ty - 35 - bounce, 20 + (tFrame % 6 === 0 ? 3 : 0), 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = '#fde68a'; ctx.font = 'bold 14px Kanit'; ctx.textAlign = 'center';
+        ctx.fillText('🚚 รถแห่มหาสนุก FivePoint9 🔊', cx, ty - 85 - bounce);
+
+        const now = Date.now();
+        rotHaeDancers = rotHaeDancers.filter((d) => d.until > now);
+        rotHaeDancers.forEach((d, idx) => {
+          const dx = cx + d.offset;
+          const dy = d.vip ? ty - 125 - bounce : ty - 95 - bounce;
+          drawStickman(dx, dy, d.vip ? 1.25 : 1.0, tFrame * 0.35 + idx, d.img);
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 11px Kanit';
+          ctx.fillText(d.vip ? `👑 @${d.nick}` : `@${d.nick}`, dx, dy - 42);
+        });
+      } else if (gameId === 'gifts-train') {
+        const baseX = ((tFrame * 2.2) % (W + 500)) - 250;
+        const ty = H - 45;
+        ctx.font = '40px sans-serif'; ctx.fillText('🚂', baseX, ty);
+        entities.forEach((car, i) => {
+          const carX = baseX - (i + 1) * 72;
+          ctx.fillStyle = 'rgba(232,62,150,0.85)';
+          ctx.beginPath(); ctx.roundRect(carX - 28, ty - 34, 58, 34, 8); ctx.fill();
+          drawCircleImg(car.img, carX, ty - 44, 15, '🎁');
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 10px Kanit'; ctx.textAlign = 'center';
+          ctx.fillText(car.nick.slice(0, 8), carX, ty - 12);
+        });
+      } else if (gameId === 'pixel-screen') {
+        const cell = Math.min(W, H) * 0.72 / 16;
+        const ox = cx - (cell * 16) / 2, oy = cy - (cell * 16) / 2;
+        ctx.fillStyle = 'rgba(15,8,16,0.9)';
+        ctx.beginPath(); ctx.roundRect(ox - 10, oy - 10, cell * 16 + 20, cell * 16 + 20, 14); ctx.fill();
+        for (let r = 0; r < 16; r++) {
+          for (let c = 0; c < 16; c++) {
+            ctx.fillStyle = pixelGrid[r * 16 + c] || 'rgba(255,255,255,0.07)';
+            ctx.fillRect(ox + c * cell + 1, oy + r * cell + 1, cell - 2, cell - 2);
+          }
+        }
+      } else if (gameId === 'throw-gift') {
+        for (let i = entities.length - 1; i >= 0; i--) {
+          const e = entities[i];
+          if (e.p < 1) {
+            e.p += 0.055;
+            const curX = e.x + (e.tx - e.x) * e.p;
+            const curY = e.y + (e.ty - e.y) * e.p - Math.sin(e.p * Math.PI) * 90;
+            drawCircleImg(e.img, curX, curY, 24, '🎯');
+            if (e.p >= 1) sfx('splat');
+          } else {
+            if (e.mode === 'splat') e.slideY += 1.1;
+            e.alpha -= 0.012;
+            ctx.save(); ctx.globalAlpha = Math.max(0, e.alpha);
+            if (e.mode === 'crack') {
+              ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+              for (let k = 0; k < 6; k++) {
+                ctx.beginPath(); ctx.moveTo(e.tx, e.ty);
+                ctx.lineTo(e.tx + Math.cos(k) * 48, e.ty + Math.sin(k) * 48); ctx.stroke();
+              }
+            } else if (e.mode === 'pow') {
+              ctx.font = 'bold 28px Kanit'; ctx.fillStyle = '#fde68a'; ctx.textAlign = 'center';
+              ctx.fillText('💥 POW!!', e.tx, e.ty - 32);
+            }
+            drawCircleImg(e.img, e.tx, e.ty + e.slideY, 28, '💥');
+            ctx.restore();
+            if (e.alpha <= 0) entities.splice(i, 1);
+          }
+        }
+      } else if (gameId === 'kaiten-sushi') {
+        // Chef & Sushi Conveyor Counter
+        ctx.fillStyle = 'rgba(21,8,16,0.88)';
+        ctx.beginPath(); ctx.roundRect(20, H - 150, W - 40, 120, 18); ctx.fill();
+        ctx.font = '46px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('👨‍🍳🔪', cx, H - 160);
+        ctx.fillStyle = '#9d2060'; ctx.fillRect(30, H - 95, W - 60, 16);
+
+        for (let i = entities.length - 1; i >= 0; i--) {
+          const p = entities[i];
+          p.x += 2.2; p.life -= 1;
+          ctx.fillStyle = p.plateColor;
+          ctx.beginPath(); ctx.ellipse(p.x, H - 92, 26, 9, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.font = '24px sans-serif'; ctx.fillText('🍣', p.x, H - 102);
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 11px Kanit';
+          ctx.fillText(`@${p.nick}`, p.x, H - 62);
+          if (p.omakase && p.life > 120) {
+            ctx.fillStyle = 'rgba(21,8,16,0.92)';
+            ctx.beginPath(); ctx.roundRect(cx - 160, cy - 80, 320, 95, 18); ctx.fill();
+            ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 20px Kanit';
+            ctx.fillText('✨ OMAKASE VIP SPECIAL ✨', cx, cy - 42);
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 15px Kanit';
+            ctx.fillText(`เสิร์ฟให้ @${p.nick}`, cx, cy - 12);
+          }
+          if (p.x > W + 50 || p.life <= 0) entities.splice(i, 1);
+        }
+      } else if (gameId === 'hand-tracker') {
+        for (let i = entities.length - 1; i >= 0; i--) {
+          const e = entities[i];
+          e.y -= 2; e.alpha -= 0.015;
+          ctx.save(); ctx.globalAlpha = Math.max(0, e.alpha);
+          ctx.font = 'bold 28px Kanit'; ctx.fillStyle = '#f472b6'; ctx.textAlign = 'center';
+          ctx.fillText(e.label, e.x, e.y);
+          ctx.restore();
+          if (e.alpha <= 0) entities.splice(i, 1);
+        }
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    // Demo auto-spawner so FivePoint9 Preview Pane looks vibrant immediately!
+    if (isDemo) {
+      const demoNames = ['mint_th', 'boss_live', 'nong_fern', 'ploy_99'];
+      setTimeout(() => onGiftEvent({ uniqueId: 'mint_th', nickname: 'mint_th', giftName: 'Rose', diamondCount: 10, repeatCount: 2, totalCoins: 20 }), 500);
+      setInterval(() => {
+        const u = demoNames[Math.floor(Math.random() * demoNames.length)];
+        airEnergy = Math.min(100, airEnergy + 30);
+        onGiftEvent({ uniqueId: u, nickname: u, giftName: 'Doughnut', diamondCount: 30, repeatCount: 1, totalCoins: 30 });
+      }, 3600);
+    }
+
+    // Socket Bindings
+    socket.on('tik59:state', (st) => {
+      tik59State = st;
+      if (gameId === 'ranking') renderRankingDom();
+      if (gameId === 'challenge') renderChallengeDom();
+    });
+
+    socket.on('overlays:state', (st) => {
+      overlayStats = st;
+      if (gameId === 'ranking') renderRankingDom();
+    });
+
+    socket.on('tik59:subtitle', (sub) => {
+      if (gameId === 'translator') renderTranslatorDom(sub);
+    });
+
+    socket.on('tik59:event', (evt) => {
+      if (!evt) return;
+      if (evt.type === 'gift') onGiftEvent(evt.data);
+      else if (evt.type === 'like') {
+        airEnergy = Math.min(100, airEnergy + (evt.data?.likeCount || 5) * 1.8);
+        if (gameId === 'jar-v1' && entities[0]) entities[0].power += 10;
+      } else if (evt.type === 'challenge_completed' && gameId === 'challenge') {
+        sfx('win');
+        renderChallengeDom(evt.data?.by || 'Viewer');
+      } else if (evt.type === 'admin_action' && evt.gameId === gameId) {
+        if (evt.action === 'shake') shakePower = 24;
+        if (evt.action === 'spin') { wheelVel = 0.42; wheelLabel = 'กำลังหมุนวงล้อ...'; }
+        if (evt.action === 'clear') { entities.length = 0; subEntities.length = 0; shelfCounts.clear(); if (gameId === 'gifts-show') renderGiftsShow(); }
+        if (evt.action === 'gesture') {
+          entities.push({ x: W / 2 + (Math.random() - 0.5) * 160, y: H * 0.65, label: evt.payload?.label || '✨ Gesture!', alpha: 1 });
+        }
+      }
+    });
+  </script>
+</body>
+</html>

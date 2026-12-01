@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Overlay Master — FivePoint9</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { background: transparent; overflow: hidden; width: 100vw; height: 100vh; }
+    #stage { position: fixed; inset: 0; overflow: hidden; }
+    .om-layer {
+      position: absolute;
+      left: 0;
+      top: 0;
+      border: 0;
+      background: transparent;
+      transform-origin: 0 0;
+      pointer-events: none;
+    }
+    #lockIcon {
+      display: none;
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      font-size: 26px;
+      z-index: 99999;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="lockIcon">🔒</div>
+  <div id="stage"></div>
+
+  <script>
+    const socket = io();
+    const stage = document.getElementById('stage');
+    const lockIcon = document.getElementById('lockIcon');
+    const params = new URLSearchParams(window.location.search);
+    const isDemo = params.get('demo') === '1';
+    const layerDomMap = new Map();
+
+    socket.on('tik59:state', (state) => {
+      if (!state) return;
+      lockIcon.style.display = state.masterLocked && isDemo ? 'block' : 'none';
+      const layers = (state.masterLayers || []).filter((l) => l.enabled);
+      const activeIds = new Set(layers.map((l) => l.id));
+
+      for (const [id, iframe] of layerDomMap.entries()) {
+        if (!activeIds.has(id)) {
+          iframe.remove();
+          layerDomMap.delete(id);
+        }
+      }
+
+      layers.forEach((l) => {
+        let iframe = layerDomMap.get(l.id);
+        const targetSrc = `/tik59-game/${encodeURIComponent(l.gameId)}${isDemo ? '?demo=1' : ''}`;
+        if (!iframe) {
+          iframe = document.createElement('iframe');
+          iframe.className = 'om-layer';
+          iframe.allow = 'autoplay';
+          iframe.dataset.gameId = l.gameId;
+          iframe.src = targetSrc;
+          stage.appendChild(iframe);
+          layerDomMap.set(l.id, iframe);
+        } else if (iframe.dataset.gameId !== l.gameId) {
+          iframe.dataset.gameId = l.gameId;
+          iframe.src = targetSrc;
+        }
+        iframe.style.width = `${l.width || 600}px`;
+        iframe.style.height = `${l.height || 600}px`;
+        iframe.style.transform = `translate(${l.x || 0}px, ${l.y || 0}px) scale(${l.scale || 1})`;
+        iframe.style.opacity = String(l.opacity ?? 1);
+        iframe.style.zIndex = String(l.zIndex || 10);
+      });
+    });
+  </script>
+</body>
+</html>

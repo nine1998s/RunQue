@@ -6,6 +6,7 @@ const { Server } = require('socket.io');
 const QueueManager = require('./src/queueManager');
 const TikTokService = require('./src/tiktokService');
 const OverlayHub = require('./src/overlayHub');
+const Tik59Hub = require('./src/tik59Hub');
 const { generatePromptPayQR, verifySlip } = require('./src/paymentService');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -32,11 +33,18 @@ const overlayHub = new OverlayHub({
   },
 });
 
+const tik59Hub = new Tik59Hub({
+  onBroadcast: (event, payload) => {
+    io.emit(event, payload);
+  },
+});
+
 const tiktokService = new TikTokService({
   onGift: (gift) => {
     const result = queueManager.enqueueGift(gift);
     queueManager.recordJarGift(gift);
     overlayHub.handleGift(gift);
+    tik59Hub.handleGift(gift);
     io.emit('gift:received', {
       gift,
       added: result.added,
@@ -51,6 +59,7 @@ const tiktokService = new TikTokService({
   onChat: (chat) => {
     queueManager.attachChatQuestion(chat);
     overlayHub.handleChat(chat);
+    tik59Hub.handleChat(chat);
     const freeRes = queueManager.handleFreeQueueChat(chat);
     if (freeRes.matched) {
       io.emit('free:joined', {
@@ -63,15 +72,19 @@ const tiktokService = new TikTokService({
   },
   onLike: (like) => {
     overlayHub.handleLike(like);
+    tik59Hub.handleLike(like);
   },
   onFollow: (follow) => {
     overlayHub.handleFollow(follow);
+    tik59Hub.handleFollow(follow);
   },
   onShare: (share) => {
     overlayHub.handleShare(share);
+    tik59Hub.handleShare(share);
   },
   onMember: (member) => {
     overlayHub.handleMember(member);
+    tik59Hub.handleMember(member);
   },
   onSubscribe: (sub) => {
     overlayHub.handleSubscribe(sub);
@@ -99,6 +112,18 @@ app.get(['/overlays', '/tiktok/obsoverlays'], (_req, res) => {
 
 app.get('/widget/:widgetId', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'widget.html'));
+});
+
+app.get(['/tik59', '/tik59/:subpage'], (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'tik59.html'));
+});
+
+app.get('/tik59-master', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'tik59-master.html'));
+});
+
+app.get('/tik59-game/:gameId', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'tik59-game.html'));
 });
 
 app.get('/pay', (_req, res) => {
@@ -339,6 +364,7 @@ app.post('/api/queue/simulate', async (req, res) => {
   const result = queueManager.enqueueGift(gift);
   queueManager.recordJarGift(gift);
   overlayHub.handleGift(gift);
+  tik59Hub.handleGift(gift);
   io.emit('gift:received', {
     gift,
     added: result.added,
@@ -546,10 +572,100 @@ app.put('/api/overlays/actions', (req, res) => {
   res.json({ ok: true, actionRules: rules });
 });
 
+// ==========================================
+// FivePoint9 (tik59) Studio APIs
+// ==========================================
+app.get('/api/tik59/state', (_req, res) => {
+  res.json({
+    ok: true,
+    tik59: tik59Hub.getState(),
+    overlays: overlayHub.getPublicState(),
+    tiktok: tiktokService.getStatus(),
+  });
+});
+
+app.put('/api/tik59/master', (req, res) => {
+  const state = tik59Hub.updateMaster(req.body || {});
+  res.json({ ok: true, tik59: state });
+});
+
+app.put('/api/tik59/settings/:gameId', (req, res) => {
+  const settings = tik59Hub.updateGameSettings(req.params.gameId, req.body || {});
+  res.json({ ok: true, settings });
+});
+
+app.post('/api/tik59/action/:gameId', (req, res) => {
+  tik59Hub.triggerAction(req.params.gameId, req.body?.action || 'ping', req.body?.payload || {});
+  res.json({ ok: true });
+});
+
+app.post('/api/tik59/simulate', async (req, res) => {
+  const { eventType = 'gift', uniqueId = 'vj_fan_99', nickname, giftName = 'Rose', diamondCount = 1, repeatCount = 1, comment = 'สวัสดีค่าา วีเจคนสวย 💖✨', likeCount = 30 } = req.body || {};
+  const cleanId = String(uniqueId).trim().replace(/^@+/, '') || 'vj_fan_99';
+  const cleanNick = String(nickname || cleanId).trim();
+  const avatar = `https://api.dicebear.com/9.x/adventurer/svg?seed=${encodeURIComponent(cleanId)}`;
+
+  if (eventType === 'chat') {
+    const c = { userId: cleanId, uniqueId: cleanId, nickname: cleanNick, profilePictureUrl: avatar, comment, emoteUrls: [] };
+    overlayHub.handleChat(c);
+    tik59Hub.handleChat(c);
+  } else if (eventType === 'like') {
+    const l = { userId: cleanId, uniqueId: cleanId, nickname: cleanNick, profilePictureUrl: avatar, likeCount: Number(likeCount) || 25 };
+    overlayHub.handleLike(l);
+    tik59Hub.handleLike(l);
+  } else if (eventType === 'follow') {
+    const f = { userId: cleanId, uniqueId: cleanId, nickname: cleanNick, profilePictureUrl: avatar };
+    overlayHub.handleFollow(f);
+    tik59Hub.handleFollow(f);
+  } else if (eventType === 'share') {
+    const s = { userId: cleanId, uniqueId: cleanId, nickname: cleanNick, profilePictureUrl: avatar };
+    overlayHub.handleShare(s);
+    tik59Hub.handleShare(s);
+  } else if (eventType === 'member') {
+    const m = { userId: cleanId, uniqueId: cleanId, nickname: cleanNick, profilePictureUrl: avatar };
+    overlayHub.handleMember(m);
+    tik59Hub.handleMember(m);
+  } else {
+    await tiktokService.loadGiftCatalog().catch(() => {});
+    const cat = tiktokService.findGiftCatalogEntry(giftName);
+    const g = {
+      userId: cleanId,
+      uniqueId: cleanId,
+      nickname: cleanNick,
+      profilePictureUrl: avatar,
+      giftId: cat?.id || 0,
+      giftName,
+      giftPictureUrl: cat?.imageUrl || '',
+      diamondCount: Number(diamondCount ?? cat?.diamondCount ?? 1),
+      repeatCount: Number(repeatCount ?? 1),
+      isManual: true,
+    };
+    overlayHub.handleGift(g);
+    tik59Hub.handleGift(g);
+  }
+  res.json({ ok: true });
+});
+
+app.post('/api/tik59/subtitle', (req, res) => {
+  const sub = tik59Hub.publishSubtitle(req.body || {});
+  res.json({ ok: true, subtitle: sub });
+});
+
+app.post('/api/tik59/sound-queue/:action', (req, res) => {
+  const state = tik59Hub.controlSoundQueue(req.params.action, req.body?.id);
+  res.json({ ok: true, tik59: state });
+});
+
+app.post('/api/tik59/import-tfc', (req, res) => {
+  const count = tik59Hub.importTikFinityConfig(req.body || {});
+  res.json({ ok: true, count });
+});
+
 io.on('connection', (socket) => {
   socket.emit('state:update', queueManager.getState());
   socket.emit('tiktok:status', tiktokService.getStatus());
   socket.emit('overlays:state', overlayHub.getPublicState());
+  socket.emit('tik59:state', tik59Hub.getState());
 });
 
 server.listen(PORT, '0.0.0.0', () => {

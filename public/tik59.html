@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="th" translate="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="google" content="notranslate" />
+  <title>FivePoint9 — TT Live Admin | โอเวอร์เลย์ของขวัญ, เกม, TTS สำหรับสาย VJ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chonburi&family=Kanit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    :root {
+      --ink: #150810;
+      --panel: #2d0a1e;
+      --accent: #e83e96;
+      --accent-deep: #c62a78;
+      --accent-2: #f472b6;
+      --cream: #fce7f3;
+      --muted: #c084a8;
+      --sub: #9d6080;
+      --sec: #6b3a58;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #150810; }
+    ::-webkit-scrollbar-thumb { background: #9d2060; border-radius: 3px; }
+    input[type=range] { accent-color: #e83e96; cursor: pointer; }
+    input[type=checkbox] { accent-color: #e83e96; cursor: pointer; width: 15px; height: 15px; }
+
+    body {
+      min-height: 100vh;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: linear-gradient(135deg, #150810 0%, #2d0a1e 50%, #150810 100%);
+      color: #fce7f3;
+      font-family: 'Kanit', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Top Header matching FivePoint9 I1 */
+    header.fp9-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 20px;
+      flex-shrink: 0;
+      background: rgba(0, 0, 0, 0.38);
+      border-bottom: 1px solid rgba(232, 62, 150, 0.18);
+      flex-wrap: wrap;
+    }
+
+    .fp9-logo-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.94);
+      color: #2d0a1e;
+      border-radius: 8px;
+      padding: 4px 12px;
+      font-family: 'Chonburi', serif;
+      font-size: 17px;
+      letter-spacing: 0.3px;
+      box-shadow: 0 2px 10px rgba(232, 62, 150, 0.25);
+    }
+    .fp9-logo-pill span.num { color: #e83e96; }
+
+    .header-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .ws-pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(232, 62, 150, 0.14);
+      border: 1px solid rgba(232, 62, 150, 0.3);
+      color: #f472b6;
+      font-weight: 600;
+    }
+
+    .tt-input {
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(232, 62, 150, 0.35);
+      color: #fce7f3;
+      font-family: ui-monospace, monospace;
+      font-size: 13px;
+      border-radius: 12px;
+      padding: 7px 12px;
+      outline: none;
+      width: 175px;
+    }
+    .tt-input:focus { border-color: #f472b6; }
+
+    .btn-pink {
+      background: linear-gradient(135deg, #c62a78, #e83e96);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 7px 15px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 12px rgba(232, 62, 150, 0.35);
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn-pink:hover { opacity: 0.92; }
+    .btn-pink:active { transform: scale(0.97); }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.07);
+      color: #fce7f3;
+      border: 1px solid rgba(232, 62, 150, 0.25);
+      border-radius: 11px;
+      padding: 7px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-ghost:hover { background: rgba(232, 62, 150, 0.18); }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      padding: 4px 9px;
+      border-radius: 6px;
+    }
+    .live-badge.on { background: rgba(74, 222, 128, 0.15); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.3); }
+    .live-badge.off { background: rgba(248, 113, 113, 0.13); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.25); }
+
+    /* Shell Body */
+    .shell-body {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Exact Sidebar matching #sidebar */
+    nav#sidebar {
+      width: 228px;
+      min-width: 228px;
+      background: rgba(0, 0, 0, 0.35);
+      border-right: 1px solid rgba(232, 62, 150, 0.15);
+      padding: 14px 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .sec-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      color: #6b3a58;
+      margin: 14px 8px 6px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      color: #c084a8;
+      font-size: 13px;
+      text-decoration: none;
+    }
+    .nav-item:hover { background: rgba(232, 62, 150, 0.1); color: #f472b6; }
+    .nav-item.active { background: rgba(232, 62, 150, 0.18); color: #fce7f3; font-weight: 600; }
+    .nav-sub { font-size: 11px; color: #9d6080; font-weight: 400; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+
+    .badge-tag {
+      display: inline-block;
+      color: #fff;
+      border-radius: 10px;
+      font-size: 9.5px;
+      font-weight: 600;
+      padding: 1px 6px;
+      line-height: 14px;
+      white-space: nowrap;
+    }
+    .badge-new { background: #e83e96; }
+    .badge-update { background: #0891b2; }
+    .badge-skin { background: #7c3aed; }
+
+    /* Main Workspace */
+    main#workspace {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px 40px;
+      padding-right: 400px; /* space for floating preview pane on desktop */
+    }
+    body.preview-closed main#workspace { padding-right: 24px; }
+    @media (max-width: 1100px) {
+      main#workspace { padding-right: 20px; }
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(232, 62, 150, 0.2);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .card:hover { border-color: rgba(232, 62, 150, 0.35); }
+    .card-glow { box-shadow: 0 0 0 1px rgba(232, 62, 150, 0.12), 0 4px 20px rgba(232, 62, 150, 0.08); }
+
+    .url-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(232, 62, 150, 0.3);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .url-code {
+      flex: 1;
+      font-family: ui-monospace, monospace;
+      font-size: 13px;
+      color: #f472b6;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    label.fp-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12.5px;
+      color: #c084a8;
+    }
+    label.fp-field input, label.fp-field select, label.fp-field textarea {
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(232, 62, 150, 0.28);
+      color: #fce7f3;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 13.5px;
+      font-family: inherit;
+      outline: none;
+    }
+    label.fp-field input:focus, label.fp-field select:focus, label.fp-field textarea:focus {
+      border-color: #f472b6;
+    }
+
+    /* Home Marketing Bulbs & Feature Grid */
+    .mkt-bulbs { display: flex; gap: 10px; margin-bottom: 12px; }
+    .mkt-bulbs span {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: #f472b6;
+      box-shadow: 0 0 10px #e83e96;
+      animation: bulbBlink 1.6s infinite alternate;
+    }
+    .mkt-bulbs span:nth-child(even) { animation-delay: 0.8s; background: #fde68a; box-shadow: 0 0 10px #fbbf24; }
+    @keyframes bulbBlink { from { opacity: 0.35; } to { opacity: 1; } }
+
+    .home-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 12px;
+    }
+    .home-tile {
+      background: linear-gradient(160deg, rgba(45,10,30,0.65), rgba(21,8,16,0.85));
+      border: 1px solid rgba(232, 62, 150, 0.22);
+      border-radius: 16px;
+      padding: 14px;
+      cursor: pointer;
+      transition: transform 0.18s, border-color 0.18s;
+    }
+    .home-tile:hover { transform: translateY(-3px); border-color: #e83e96; }
+
+    /* Floating Preview Pane matching Z1 */
+    #previewPane {
+      position: fixed;
+      right: 16px;
+      top: 68px;
+      bottom: 44px;
+      width: 365px;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    body.preview-closed #previewPane { display: none; }
+    @media (max-width: 1100px) {
+      #previewPane { display: none; }
+    }
+    .preview-stage {
+      flex: 1;
+      border-radius: 18px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid rgba(232, 62, 150, 0.28);
+      background: linear-gradient(145deg, #a0b0b4 0%, #bebcc4 55%, #c7afed 100%);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+    }
+    .preview-stage::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 40%, rgb(127, 217, 231) 0%, transparent 65%);
+      pointer-events: none;
+    }
+    .preview-stage iframe {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: transparent;
+    }
+
+    /* Soundpad Grid */
+    .pad-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 10px;
+    }
+    .sound-pad {
+      background: linear-gradient(145deg, rgba(232,62,150,0.18), rgba(168,85,247,0.14));
+      border: 1.5px solid rgba(232, 62, 150, 0.38);
+      border-radius: 14px;
+      padding: 14px 10px;
+      text-align: center;
+      cursor: pointer;
+      color: #fce7f3;
+      font-weight: 700;
+      transition: transform 0.1s, background 0.15s;
+    }
+    .sound-pad:hover { background: rgba(232, 62, 150, 0.32); }
+    .sound-pad:active { transform: scale(0.95); }
+
+    footer.fp9-footer {
+      flex-shrink: 0;
+      padding: 8px 20px;
+      text-align: center;
+      font-size: 11.5px;
+      border-top: 1px solid rgba(232, 62, 150, 0.12);
+      background: rgba(0, 0, 0, 0.28);
+      color: #6b3a58;
+    }
+
+    .toast {
+      position: fixed; bottom: 48px; left: 50%; transform: translateX(-50%);
+      background: #2d0a1e; border: 1px solid #e83e96; color: #fce7f3;
+      padding: 9px 18px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      display: none; z-index: 999; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+  </style>
+</head>
+<body>
+  <!-- Header matching FivePoint9 I1 -->
+  <header class="fp9-header">
+    <div class="fp9-logo-pill">
+      <span>FivePoint<span class="num">9</span></span>
+    </div>
+    <a href="/" style="text-decoration:none;"><button class="btn-ghost" type="button">← หน้าจัดคิวดูดวง</button></a>
+    <a href="/overlays" style="text-decoration:none;"><button class="btn-ghost" type="button">✨ TikFinity Overlays</button></a>
+
+    <div class="header-right">
+      <button class="btn-ghost" id="reopenPreviewBtn" style="display:none;" onclick="togglePreview(true)">🖥️ เปิด Preview</button>
+      <span class="ws-pill" id="wsPill">● เชื่อมต่อระบบแล้ว</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <input id="ttUserInp" class="tt-input" type="text" placeholder="@tiktok_username" />
+        <button class="btn-pink" id="ttConnectBtn">Connect</button>
+      </div>
+      <span id="ttViewerTxt" style="font-size:12px;color:#9d6080;">คนดู 0</span>
+      <span class="live-badge off" id="liveBadge">OFFLINE</span>
+    </div>
+  </header>
+
+  <div class="shell-body">
+    <!-- Sidebar matching FivePoint9 O1 -->
+    <nav id="sidebar"></nav>
+
+    <!-- Main Content Area -->
+    <main id="workspace"></main>
+
+    <!-- Floating Preview Pane matching Z1 -->
+    <div id="previewPane">
+      <div class="card card-glow" style="margin:0;padding:10px 14px;display:flex;align-items:center;gap:8px;backdrop-filter:blur(12px);">
+        <span>🖥️</span>
+        <span style="font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#f472b6;">Preview</span>
+        <span id="previewGameTag" style="font-size:11px;color:#9d6080;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+        <div style="flex:1;"></div>
+        <button class="btn-pink" style="padding:4px 10px;font-size:11.5px;" onclick="reloadPreview()">Reload</button>
+        <button class="btn-ghost" style="padding:4px 8px;font-size:11.5px;color:#9d6080;" onclick="togglePreview(false)">✕</button>
+      </div>
+      <div class="preview-stage">
+        <iframe id="overlayPreviewFrame" src="/tik59-game/jar-gift-v1?demo=1" allow="autoplay"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <footer class="fp9-footer">
+    FivePoint9 Studio Integrated Module · Powered by <span style="color:#f472b6;font-weight:600;">TikTok-Live-Connector</span> · ปลดล็อกครบทุกฟีเจอร์ 100%
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const socket = io();
+
+    // Exact Catalog matching FivePoint9 Th, jh, Ch, Utilities
+    const OVERLAY_ITEMS = [
+      { id: 'overlay-master', icon: '🗂️', label: 'รวม Overlay', sub: 'Overlay Master', desc: 'รวมหลายโอเวอร์เลย์ไว้ในลิงก์เดียว จัดตำแหน่งและสลับเกมสดได้ทันทีโดยไม่ต้องแก้ลิงก์ใน OBS / Live Studio' },
+      { id: 'jar-v1', icon: '⚙️', label: 'โหลกงจักร', sub: 'Jar Fighting v1', desc: 'ศึกของยูสเซอร์ การเข้าห้อง กดไลค์ คอมเม้น หรือส่งของขวัญ จะเติมค่าพลังให้กงจักรสู้กับคนอื่น ยิ่งของขวัญใหญ่ยิ่งไร้เทียมทาน' },
+      { id: 'jar-gift-v1', icon: '🎁', label: 'โหลของขวัญ', sub: 'Gift Jar v1', badge: 'update', desc: 'หุ่นก้างปลาปีนบันไดเอาของขวัญที่คนดูส่งมาโยนใส่โหล แล้วกระโดดออกไป บางทีก็กระโดดลงโหลด้วย!' },
+      { id: 'jar-gift-v2', icon: '🚀', label: 'โหลจรวด', sub: 'Gift Jar v2', badge: 'update', desc: 'จรวด เรือใบ หรือ UFO ของคนดูพุ่งมาโยนของขวัญลงในโหลอย่างแม่นยำ' },
+      { id: 'jar-gift-v0', icon: '🎁', label: 'โหลออริจินัล', sub: 'Gift Jar v0', badge: 'update', desc: 'ของขวัญตกลงโหลโดยตรงพร้อมฟิสิกส์เด้งดึ๋งตามแบบฉบับออริจินัล' },
+      { id: 'jar-gift-v3', icon: '🧑‍🤝‍🧑', label: 'โหลสามัคคี', sub: 'Gift Jar v3', badge: 'update', desc: 'ทีมหุ่นก้างปลาหัวรูปโปรไฟล์คนดูเข้าแถวส่งของขวัญต่อกันทีละคนขึ้นไปโยนลงโหล' },
+      { id: 'crane-game', icon: '🏗️', label: 'ตู้จับตุ๊กตา', sub: 'Crane Game', badge: 'update', desc: 'ตู้คีบของขวัญที่คีบได้จริง ส่งของขวัญเพื่อบังคับขาคีบ วีเจปรับเปอร์เซ็นต์การคีบติดได้เอง!' },
+      { id: 'hit-the-box', icon: '📦', label: 'ทุบกล่อง', sub: 'Hit the Box', desc: 'ตัวการ์ตูนกระโดดทุบกล่องปริศนา [?] เมื่อมีคนส่งของขวัญ แล้วของขวัญจะเด้งออกมา!' },
+      { id: 'gifts-show', icon: '🎪', label: 'ชั้นวางของขวัญ', sub: 'Gifts Show', badge: 'update', desc: 'โชว์ของขวัญที่ได้รับวางเรียงบนชั้นวาง ของขวัญซ้ำกันจะขยายใหญ่ขึ้นเรื่อยๆ!' },
+      { id: 'gift-tree', icon: '🌳', label: 'ต้นไม้ของขวัญ', sub: 'Gift Tree', badge: 'update', desc: 'ต้นไม้เติบโตและผลิดอกออกผลเป็นของขวัญที่คนดูส่งมาให้ในไลฟ์' },
+      { id: 'snow-globe', icon: '❄️', label: 'ลูกโลกหิมะ', sub: 'Snow Globe', badge: 'update', desc: 'ลูกโลกหิมะคริสตัลเก็บสะสมของขวัญข้างใน กดสั่งเขย่าเล่นหรือเขย่าอัตโนมัติเมื่อได้ของขวัญใหญ่' },
+      { id: 'space', icon: '🌌', label: 'อวกาศ', sub: 'Space Orbit', desc: 'ของขวัญล่องลอยในอวกาศ ส่งของขวัญที่ตั้งค่าไว้เพื่อเป็นดวงดาวศูนย์กลางดูดของขวัญอื่นมาโคจรรอบตัว!' },
+      { id: 'gift-parachute', icon: '🪂', label: 'ร่มชูชีพ/ลูกโป่งสวรรค์', sub: 'Parachute', badge: 'update', desc: 'ของขวัญร่อนลงมาด้วยร่มชูชีพและลูกโป่งสวรรค์ สะสมเรียงด้านล่างจอไม่บังหน้าวีเจ' },
+      { id: 'gift-machine', icon: '🏭', label: 'เครื่องเปลี่ยนของขวัญ', sub: 'Gift Machine', desc: 'โรงงานสายพานแปลงโฉมของขวัญเป็นสไตล์ไหมพรม สีไม้ นีออน พิกเซล หรือทองคำ' },
+      { id: 'ranking', icon: '🏆', label: 'จัดอันดับผู้ชม', sub: 'Ranking', desc: 'จัดอันดับผู้ชมตามยอดเหรียญหรือยอดไลก์แบบเรียลไทม์ กระตุ้นการแข่งขันขึ้นอันดับ 1' },
+      { id: 'drone-gift', icon: '🚁', label: 'โดรนแปรอักษร', sub: 'Drone Gift Show', desc: 'ของขวัญกลายเป็นฝูงโดรนไฟ LED บินขึ้นฟ้าแปรอักษรเป็นข้อความสุดอลังการ' },
+      { id: 'gift-firework', icon: '🎆', label: 'พลุของขวัญ', sub: 'Gift Firework', desc: 'ของขวัญพุ่งขึ้นฟ้าระเบิดเป็นพลุรูปหัวใจ ดาว และวงแหวน ยิ่งเหรียญเยอะพลุยิ่งลูกใหญ่' },
+      { id: 'air-dance', icon: '💨', label: 'ตุ๊กตาโบกรถ', sub: 'Air Dance', badge: 'update', desc: 'ตุ๊กตาลมเต้นบนพัดลม คนดูกดหัวใจทีไรลมเข้าตัวลุกขึ้นส่ายแขนเต้น หยุดกดก็ค่อยๆ ยุบลงกองกับพื้น!' },
+      { id: 'loy-krathong', icon: '🏮', label: 'ลอยกระทงออนไลน์', sub: 'Loy Krathong', desc: 'ส่งของขวัญลอยกระทงบนแม่น้ำ ของขวัญ 1 เหรียญปาหินใส่กระทงจมได้ แถมมีเด็กงมเหรียญโผล่มาขโมย!' },
+      { id: 'spin', icon: '🎡', label: 'วงล้อสุ่ม', sub: 'Spin', badge: 'update', desc: 'วงล้อสุ่มภารกิจตั้งน้ำหนักโอกาสแต่ละช่องได้ เข็มกระดกตามหมุดพร้อมเสียงติ๊กๆ' },
+      { id: 'rot-hae', icon: '🚚', label: 'รถแห่', sub: 'Rot Hae', desc: 'ส่งของขวัญแล้วได้ตัวการ์ตูนรูปโปรไฟล์ขึ้นไปเต้นท่ากวนๆ บนรถแห่ ยิ่งเปย์เยอะยิ่งได้ขึ้นเวที VIP บนหลังคา!' },
+      { id: 'img-widgets', icon: '🖼️', label: 'แสดงรูป/วิดีโอ', sub: 'Image Widget', desc: 'แสดงป๊อปอัปเมื่อมีคนกดติดตามหรือส่งของขวัญ พร้อมข้อความและเสียงเอฟเฟกต์' },
+      { id: 'gifts-train', icon: '🚂', label: 'รถไฟของขวัญ', sub: 'Gifts Train', badge: 'new', desc: 'ขบวนรถไฟวิ่งพ่วงตู้โบกี้บรรทุกของขวัญและชื่อผู้ส่งวิ่งโชว์ด้านล่างหน้าจอ' },
+      { id: 'pixel-screen', icon: '🖥️', label: 'จอ Pixel', sub: 'Pixel Screen', badge: 'update', desc: 'จอพิกเซลไฟ LED ที่ทุกของขวัญจะจุดเม็ดสีสว่างขึ้นมาเป็นลวดลายบนหน้าจอ' },
+      { id: 'throw-gift', icon: '🎯', label: 'ขว้างของขวัญใส่วีเจ', sub: 'Throw Gift', desc: 'ปาของขวัญพุ่งเข้ากลางจอ! สุ่มเอฟเฟกต์ทั้งเด้ง กระจกแตก แฟลชการ์ตูน POW! หรือแปะแล้วไหลเยิ้มลงมา' },
+      { id: 'challenge', icon: '🏁', label: 'ภารกิจ/ชาเลนจ์', sub: 'Challenge', desc: 'ตั้งภารกิจให้คนดูช่วยกันส่งของขวัญให้ครบเป้า ทำสำเร็จมีเสียงฉลองและรีเซ็ตรอบถัดไป' },
+    ];
+
+    const GAME_ITEMS = [
+      { id: 'kaiten-sushi', icon: '🍣', label: 'ซูชิสายพาน', sub: 'Kaiten Sushi', desc: 'เชฟปั้นซูชิเสิร์ฟบนสายพานให้คนส่งของขวัญ ยิ่งเปย์เยอะจานยิ่งหรู ของขวัญใหญ่เปิดโชว์ Omakase VIP เต็มจอ!' },
+      { id: 'gift-swap', icon: '🍬', label: 'สลับของขวัญ', sub: 'Gift Swap', badge: 'new', desc: 'เกมเรียงเพชรของขวัญ 3 ชิ้นที่วีเจคลิกเล่นสดได้จริง คนดูส่งของขวัญเพื่อดรอปสายฟ้าล้างแถวช่วยวีเจ!' },
+    ];
+
+    const TOOL_ITEMS = [
+      { id: 'siri', icon: '🔊', label: 'Siri', sub: 'อ่านข้อความออกเสียง', desc: 'อ่านเม้น ขานชื่อคนส่งของขวัญและคนกดติดตาม ดัดโทนเสียงคาแรกเตอร์ได้กว่า 30 สไตล์ พร้อมตั้งเสียงประจำให้ VIP!' },
+      { id: 'translator', icon: '🌐', label: 'แปลภาษาสด', sub: 'Translator', desc: 'พูดใส่ไมค์แล้วขึ้นซับไตเติลแปลภาษาสดบนหน้าจอไลฟ์ทันที (ไทย ↔ อังกฤษ / จีน / ญี่ปุ่น) พร้อมกรองคำหยาบ' },
+      { id: 'sound', icon: '🎛️', label: 'เสียง effect', sub: 'กระดานเสียง', desc: 'กระดานเสียงเอฟเฟกต์สำหรับสาย VJ กดเล่นเสียงตบมุก แตรสามช่า เสียงหัวเราะ ได้ทันทีหรือเพิ่มไฟล์เสียงเอง' },
+      { id: 'gift-sound', icon: '🔔', label: 'เสียงตาม Gift/Event', sub: 'Gift Sound', desc: 'ผูกเสียงเอฟเฟกต์เข้ากับของขวัญแต่ละชนิด พร้อมระบบคิวเสียงให้ดูสดๆ กดข้ามหรือพักคิวเสียงได้' },
+      { id: 'hand-tracker', icon: '✋', label: 'สัญญาณมือ', sub: 'Gesture Control', desc: 'เปิดกล้องตรวจจับการเคลื่อนไหวหรือกดส่งสัญญาณมือ (👍 ✌️ 🖐️ 🫶) เพื่อยิงเอฟเฟกต์ขึ้นหน้าจอ' },
+      { id: 'simulate-gift', icon: '🧪', label: 'ทดสอบ Gift', sub: 'Simulate Gift', desc: 'จำลองการส่งของขวัญ รัวคอมโบ กดหัวใจ พิมพ์แชท และกดติดตาม เพื่อทดสอบทุกโอเวอร์เลย์ได้ทันทีแม้ยังไม่ขึ้นไลฟ์' },
+    ];
+
+    // Character Voice Presets from FivePoint9 Siri TTS
+    const SIRI_VOICES = [
+      { id: 'siri_standard', name: 'สิริแบบมาตรฐาน', pitch: 1.0, rate: 1.05 },
+      { id: 'pretty_mc', name: 'พริตตี้ มอเตอร์โชว์', pitch: 1.35, rate: 1.15 },
+      { id: 'korean_oppa', name: 'พระเอกเกาหลี', pitch: 0.78, rate: 0.95 },
+      { id: 'vj_top1', name: 'วีเจ top 1 (หญิง)', pitch: 1.28, rate: 1.1 },
+      { id: 'jae_fierce', name: 'เจ๊ขาเม้าท์', pitch: 1.42, rate: 1.25 },
+      { id: 'drama_villain', name: 'นางร้ายในละครคุณธรรม', pitch: 1.48, rate: 1.2 },
+      { id: 'anya_cute', name: 'อาเนีย (เสียงเด็กน่ารัก)', pitch: 1.65, rate: 1.12 },
+      { id: 'uncle_guard', name: 'ลุงยาม', pitch: 0.65, rate: 0.88 },
+      { id: 'minion_th', name: 'มินเนี่ยนสัญชาติไทย', pitch: 1.85, rate: 1.35 },
+      { id: 'shin_chan', name: 'ชินจุง', pitch: 0.82, rate: 1.18 },
+      { id: 'grim_reaper', name: 'ยมทูตลุค (เสียงทุ้มลึก)', pitch: 0.45, rate: 0.82 },
+      { id: 'kind_bro', name: 'พี่ชายที่แสนดี', pitch: 0.88, rate: 0.98 },
+    ];
+
+    const SOUND_PADS = [
+      { id: 'airhorn', icon: '📢', name: 'แตรสามช่า!' },
+      { id: 'wow', icon: '🤩', name: 'ว้าววว! (Anime Wow)' },
+      { id: 'laugh', icon: '😂', name: 'ตบมุกตึ่งโป๊ะ!' },
+      { id: 'applause', icon: '👏', name: 'ปรบมือรัวๆ' },
+      { id: 'fanfare', icon: '🎺', name: 'แต๊นแตนแต๊น (ชนะ)' },
+      { id: 'fail', icon: '📉', name: 'แป่ววว... (Fail)' },
+      { id: 'chime', icon: '🔔', name: 'กริ่งต้อนรับใสๆ' },
+      { id: 'boing', icon: '弹簧', name: 'เด้งดึ๋ง! (Boing)' },
+      { id: 'laser', icon: '🔫', name: 'เลเซอร์ปิ้วๆ' },
+      { id: 'drumroll', icon: '🥁', name: 'รัวกลองลุ้นรางวัล' },
+    ];
+
+    let activePage = 'home';
+    let appState = { masterLocked: false, masterLayers: [], gameSettings: {}, soundQueue: [] };
+    let customAudioMap = new Map();
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._fpToast);
+      window._fpToast = setTimeout(() => { el.style.display = 'none'; }, 2600);
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    async function api(url, method = 'POST', body = null) {
+      const res = await fetch(url, {
+        method,
+        headers: body ? { 'Content-Type': 'application/json' } : {},
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      return res.json();
+    }
+
+    // Synthesized VJ Soundboard Audio Engine
+    let audioCtx = null;
+    function playSoundEffect(id, volPct = 85) {
+      if (customAudioMap.has(id)) {
+        const a = new Audio(customAudioMap.get(id));
+        a.volume = Math.min(1, Math.max(0, volPct / 100));
+        a.play().catch(() => {});
+        return;
+      }
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const t = audioCtx.currentTime;
+        const v = (volPct / 100) * 0.28;
+        const notes = {
+          airhorn: [[466, 0, 0.14, 'sawtooth'], [466, 0.16, 0.14, 'sawtooth'], [622, 0.32, 0.42, 'sawtooth']],
+          wow: [[320, 0, 0.15, 'sine'], [640, 0.15, 0.35, 'sine']],
+          laugh: [[587, 0, 0.09, 'triangle'], [784, 0.1, 0.18, 'triangle']],
+          applause: [[440, 0, 0.08, 'sine'], [554, 0.09, 0.08, 'sine'], [659, 0.18, 0.2, 'sine']],
+          fanfare: [[523, 0, 0.1, 'triangle'], [659, 0.1, 0.1, 'triangle'], [784, 0.2, 0.12, 'triangle'], [1046, 0.33, 0.35, 'triangle']],
+          fail: [[392, 0, 0.18, 'sawtooth'], [370, 0.2, 0.18, 'sawtooth'], [349, 0.4, 0.35, 'sawtooth']],
+          chime: [[880, 0, 0.15, 'sine'], [1318, 0.12, 0.3, 'sine']],
+          boing: [[220, 0, 0.28, 'sine']],
+          laser: [[1100, 0, 0.22, 'sawtooth']],
+          drumroll: [[180, 0, 0.07, 'triangle'], [190, 0.08, 0.07, 'triangle'], [200, 0.16, 0.07, 'triangle'], [260, 0.25, 0.25, 'triangle']],
+        }[id] || [[660, 0, 0.2, 'triangle']];
+
+        notes.forEach(([freq, delay, dur, type]) => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t + delay);
+          if (id === 'boing') osc.frequency.exponentialRampToValueAtTime(620, t + delay + dur);
+          if (id === 'laser') osc.frequency.exponentialRampToValueAtTime(180, t + delay + dur);
+          g.gain.setValueAtTime(v, t + delay);
+          g.gain.exponentialRampToValueAtTime(0.001, t + delay + dur);
+          osc.connect(g).connect(audioCtx.destination);
+          osc.start(t + delay);
+          osc.stop(t + delay + dur + 0.02);
+        });
+      } catch (_) {}
+    }
+
+    // Siri TTS Speech Helper
+    function speakSiri(text, forcePreset = null, uniqueId = '') {
+      if (!('speechSynthesis' in window)) return;
+      const s = appState.gameSettings?.siri || {};
+      const vipPreset = uniqueId && s.vipVoices?.[uniqueId.toLowerCase()];
+      const presetId = forcePreset || vipPreset || s.voicePreset || 'siri_standard';
+      const voiceDef = SIRI_VOICES.find((v) => v.id === presetId) || SIRI_VOICES[0];
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'th-TH';
+      u.pitch = voiceDef.pitch ?? s.pitch ?? 1;
+      u.rate = voiceDef.rate ?? s.rate ?? 1.05;
+      u.volume = Math.min(1, Math.max(0, (s.volume ?? 90) / 100));
+      window.speechSynthesis.speak(u);
+    }
+
+    function badgeHtml(kind) {
+      if (!kind) return '';
+      if (kind === 'new') return `<span class="badge-tag badge-new">🎁 ใหม่</span>`;
+      if (kind === 'update') return `<span class="badge-tag badge-update">🔄 อัพเดท</span>`;
+      return `<span class="badge-tag badge-skin">🎨 สกินใหม่</span>`;
+    }
+
+    function renderSidebar() {
+      const sb = document.getElementById('sidebar');
+      const navRow = (it) => `
+        <div class="nav-item ${activePage === it.id ? 'active' : ''}" onclick="selectPage('${it.id}')">
+          <span style="font-size:17px;">${it.icon}</span>
+          <div style="min-width:0;">
+            <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(it.label)}</div>
+            ${it.sub ? `<div class="nav-sub"><span>${esc(it.sub)}</span>${badgeHtml(it.badge)}</div>` : ''}
+          </div>
+        </div>
+      `;
+
+      sb.innerHTML = `
+        ${navRow({ id: 'home', icon: '🏠', label: 'หน้าหลัก', sub: 'FivePoint9 Studio' })}
+        <div class="sec-label">โอเวอร์เลย์</div>
+        ${OVERLAY_ITEMS.map(navRow).join('')}
+        <div class="sec-label">เกมส์</div>
+        ${GAME_ITEMS.map(navRow).join('')}
+        <div class="sec-label">เครื่องมือ</div>
+        ${TOOL_ITEMS.map(navRow).join('')}
+        <div class="sec-label">ยูทิลิตี้</div>
+        ${navRow({ id: 'utilities', icon: '🔧', label: 'เครื่องมือต่างๆ', sub: 'Import / Audio / AI BG' })}
+      `;
+    }
+
+    function selectPage(id) {
+      activePage = id;
+      renderSidebar();
+      renderWorkspace();
+      updatePreviewTarget();
+    }
+
+    function togglePreview(open) {
+      document.body.classList.toggle('preview-closed', !open);
+      document.getElementById('reopenPreviewBtn').style.display = open ? 'none' : 'inline-flex';
+    }
+
+    function reloadPreview() {
+      const frame = document.getElementById('overlayPreviewFrame');
+      if (frame) frame.src = frame.src;
+    }
+
+    function updatePreviewTarget() {
+      const frame = document.getElementById('overlayPreviewFrame');
+      const tag = document.getElementById('previewGameTag');
+      if (!frame) return;
+      const nonVisual = ['home', 'siri', 'sound', 'gift-sound', 'simulate-gift', 'utilities'];
+      if (activePage === 'overlay-master') {
+        frame.src = '/tik59-master?demo=1';
+        tag.textContent = '• Overlay Master';
+      } else if (!nonVisual.includes(activePage)) {
+        frame.src = `/tik59-game/${encodeURIComponent(activePage)}?demo=1`;
+        tag.textContent = `• ${activePage}`;
+      }
+    }
+
+    async function copyLink(pathStr) {
+      const full = `${window.location.origin}${pathStr}`;
+      await navigator.clipboard.writeText(full);
+      showToast('คัดลอกลิงก์แล้ว! วางใน OBS (Browser Source) หรือ TikTok Live Studio (Link) ได้เลย');
+    }
+
+    async function quickSimGift(giftName = 'Rose', diamondCount = 10, repeatCount = 1) {
+      await api('/api/tik59/simulate', 'POST', { eventType: 'gift', uniqueId: 'vj_supporter', giftName, diamondCount, repeatCount });
+      showToast(`🧪 จำลองส่ง ${giftName} x${repeatCount} แล้ว!`);
+    }
+
+    function renderWorkspace() {
+      const ws = document.getElementById('workspace');
+      const allItems = [...OVERLAY_ITEMS, ...GAME_ITEMS, ...TOOL_ITEMS];
+      const meta = allItems.find((x) => x.id === activePage);
+
+      if (activePage === 'home') {
+        ws.innerHTML = `
+          <div class="card card-glow" style="text-align:center;padding:28px 20px;">
+            <div class="mkt-bulbs" style="justify-content:center;">${'<span></span>'.repeat(9)}</div>
+            <h1 style="font-family:'Chonburi',serif;font-weight:400;font-size:clamp(24px,3.5vw,36px);margin-bottom:8px;">
+              FivePoint<span style="color:#f472b6;">9</span> — โปรแกรมไลฟ์สด TikTok ครบวงจรสำหรับสาย VJ
+            </h1>
+            <p style="color:#c084a8;max-width:640px;margin:0 auto 18px;font-size:14.5px;">
+              โหลของขวัญ 5 สไตล์ · ตู้จับตุ๊กตา · รถแห่ · ลอยกระทง · ซูชิสายพาน · สลับของขวัญ · Siri TTS ดัดเสียง · กระดานเสียงเอฟเฟกต์ · Overlay Master รวมทุกอย่างในลิงก์เดียว!
+            </p>
+            <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+              <button class="btn-pink" onclick="selectPage('overlay-master')">🗂️ เปิด Overlay Master</button>
+              <button class="btn-ghost" onclick="selectPage('simulate-gift')">🧪 ทดสอบส่งของขวัญ</button>
+            </div>
+          </div>
+          <h3 style="margin:16px 0 10px;color:#f472b6;">✨ โอเวอร์เลย์และเกมยอดฮิตทั้งหมด (${allItems.length} รายการ)</h3>
+          <div class="home-grid">
+            ${allItems.map((it) => `
+              <div class="home-tile" onclick="selectPage('${it.id}')">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                  <span style="font-size:26px;">${it.icon}</span>
+                  ${badgeHtml(it.badge)}
+                </div>
+                <div style="font-weight:700;font-size:15px;">${esc(it.label)}</div>
+                <div style="font-size:11.5px;color:#9d6080;margin-bottom:6px;">${esc(it.sub)}</div>
+                <div style="font-size:12px;color:#c084a8;line-height:1.45;">${esc(it.desc)}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      if (activePage === 'overlay-master') {
+        const layers = appState.masterLayers || [];
+        const selectableGames = [...OVERLAY_ITEMS.filter((x) => x.id !== 'overlay-master'), ...GAME_ITEMS];
+        ws.innerHTML = `
+          <div class="card card-glow">
+            <h2 style="font-size:20px;margin-bottom:4px;">🗂️ รวม Overlay (Overlay Master)</h2>
+            <p style="font-size:13px;color:#c084a8;margin-bottom:12px;">วางลิงก์เดียวใน OBS หรือ TikTok Live Studio แล้วเปิด/ปิด หรือสลับเลเยอร์เกมจากหน้านี้ได้ทันที!</p>
+            <div class="url-bar">
+              <span class="url-code">${window.location.origin}/tik59-master</span>
+              <button class="btn-pink" onclick="copyLink('/tik59-master')">คัดลอกลิงก์ Master</button>
+              <a href="/tik59-master" target="_blank"><button class="btn-ghost" type="button">เปิดแท็บใหม่ ↗</button></a>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+                <input type="checkbox" id="omLockChk" ${appState.masterLocked ? 'checked' : ''} onchange="saveMasterLayers()" />
+                🔒 ล็อกตำแหน่งเลเยอร์
+              </label>
+              <button class="btn-pink" onclick="addMasterLayer()">+ เพิ่มเลเยอร์ Overlay</button>
+            </div>
+            <div id="omLayersWrap">
+              ${layers.map((l, idx) => `
+                <div class="card om-row" style="padding:12px;margin-bottom:10px;background:rgba(0,0,0,0.3);">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+                    <label style="display:flex;align-items:center;gap:8px;font-weight:700;">
+                      <input type="checkbox" class="om-en" ${l.enabled ? 'checked' : ''} onchange="saveMasterLayers()" />
+                      เลเยอร์ #${idx + 1}
+                    </label>
+                    <select class="om-game" onchange="saveMasterLayers()" style="background:#150810;color:#fce7f3;border:1px solid #9d2060;padding:5px 10px;border-radius:8px;">
+                      ${selectableGames.map((g) => `<option value="${g.id}" ${l.gameId === g.id ? 'selected' : ''}>${g.icon} ${esc(g.label)} (${g.sub})</option>`).join('')}
+                    </select>
+                    <button class="btn-ghost" style="color:#f87171;" onclick="removeMasterLayer(${idx})">ลบ</button>
+                  </div>
+                  <div class="field-grid" style="margin-bottom:0;">
+                    <label class="fp-field">แนวนอน X (px) <input type="number" class="om-x" value="${l.x || 0}" onchange="saveMasterLayers()" /></label>
+                    <label class="fp-field">แนวตั้ง Y (px) <input type="number" class="om-y" value="${l.y || 0}" onchange="saveMasterLayers()" /></label>
+                    <label class="fp-field">ย่อ/ขยาย Scale <input type="number" step="0.05" class="om-scale" value="${l.scale ?? 1}" onchange="saveMasterLayers()" /></label>
+                    <label class="fp-field">ความโปร่งใส (0-1) <input type="number" step="0.1" min="0.1" max="1" class="om-op" value="${l.opacity ?? 1}" onchange="saveMasterLayers()" /></label>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (activePage === 'siri') {
+        const s = appState.gameSettings?.siri || {};
+        ws.innerHTML = `
+          <div class="card card-glow">
+            <h2 style="font-size:20px;margin-bottom:4px;">🔊 Siri TTS — อ่านเม้น ขานชื่อ ดัดเสียงคาแรกเตอร์</h2>
+            <p style="font-size:13px;color:#c084a8;margin-bottom:14px;">ทำงานบนเบราว์เซอร์หน้านี้ทันทีเมื่อเปิดใช้งาน เลือกโทนเสียงคาแรกเตอร์และตั้งเสียงประจำให้ยูส VIP ได้</p>
+            <div style="display:flex;flex-wrap:wrap;gap:14px;margin-bottom:14px;">
+              <label style="display:flex;align-items:center;gap:7px;"><input type="checkbox" id="siriEn" ${s.enabled ? 'checked' : ''} /> <b>เปิดใช้งานเสียงพากย์ Siri สด</b></label>
+              <label style="display:flex;align-items:center;gap:7px;"><input type="checkbox" id="siriChat" ${s.readChat !== false ? 'checked' : ''} /> อ่านคอมเมนต์แชท</label>
+              <label style="display:flex;align-items:center;gap:7px;"><input type="checkbox" id="siriGift" ${s.readGift !== false ? 'checked' : ''} /> ขานชื่อขอบคุณของขวัญ</label>
+              <label style="display:flex;align-items:center;gap:7px;"><input type="checkbox" id="siriFollow" ${s.readFollow !== false ? 'checked' : ''} /> ต้อนรับผู้ติดตามใหม่</label>
+            </div>
+            <div class="field-grid">
+              <label class="fp-field">เลือกโทนเสียงคาแรกเตอร์ (${SIRI_VOICES.length} สไตล์)
+                <select id="siriVoice">${SIRI_VOICES.map((v) => `<option value="${v.id}" ${s.voicePreset === v.id ? 'selected' : ''}>🎤 ${esc(v.name)}</option>`).join('')}</select>
+              </label>
+              <label class="fp-field">ความดังเสียง (${s.volume ?? 90}%)
+                <input type="range" id="siriVol" min="0" max="100" value="${s.volume ?? 90}" />
+              </label>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn-pink" onclick="saveSiriSettings()">💾 บันทึกการตั้งค่า Siri</button>
+              <button class="btn-ghost" onclick="speakSiri('สวัสดีค่ะ ขอบคุณสำหรับดอกกุหลาบนะคะ ขอให้รวยๆ ปังๆ เพี้ยง!', document.getElementById('siriVoice').value)">▶️ ฟังตัวอย่างเสียง</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (activePage === 'translator') {
+        const tr = appState.gameSettings?.translator || {};
+        ws.innerHTML = `
+          <div class="card card-glow">
+            <h2 style="font-size:20px;margin-bottom:4px;">🌐 แปลภาษาสด (Live Subtitle Translator)</h2>
+            <p style="font-size:13px;color:#c084a8;margin-bottom:12px;">พูดใส่ไมค์หรือพิมพ์ข้อความ เพื่อให้ซับไตเติลหลายภาษาขึ้นบนจอไลฟ์แบบเรียลไทม์</p>
+            <div class="url-bar">
+              <span class="url-code">${window.location.origin}/tik59-game/translator</span>
+              <button class="btn-pink" onclick="copyLink('/tik59-game/translator')">คัดลอกลิงก์ซับไตเติล</button>
+            </div>
+            <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+              <input id="transManualInp" class="tt-input" style="flex:1;min-width:220px;" placeholder="พิมพ์ประโยคภาษาไทย หรือกดเปิดไมค์พูดสด..." />
+              <button class="btn-pink" onclick="sendTranslatedSub()">ส่งขึ้นจอซับไตเติล</button>
+              <button class="btn-ghost" id="micTransBtn" onclick="toggleMicTranslator()">🎤 เริ่มพูดใส่ไมค์</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (activePage === 'sound') {
+        ws.innerHTML = `
+          <div class="card card-glow">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+              <div>
+                <h2 style="font-size:20px;">🎛️ กระดานเสียงเอฟเฟกต์ (VJ Sound Board)</h2>
+                <p style="font-size:12.5px;color:#c084a8;">กดปุ่มเพื่อเล่นเสียงตบมุกสดๆ ระหว่างไลฟ์ หรืออัปโหลดไฟล์ .mp3/.wav เพิ่มเข้ากระดานเสียงของคุณ</p>
+              </div>
+              <label class="btn-ghost" style="cursor:pointer;">
+                + เพิ่มไฟล์เสียงของฉัน (.mp3/.wav)
+                <input type="file" accept="audio/*" style="display:none;" onchange="addCustomAudioFile(event)" />
+              </label>
+            </div>
+            <div class="pad-grid" id="soundPadGrid">
+              ${SOUND_PADS.map((p) => `
+                <button class="sound-pad" onclick="playSoundEffect('${p.id}')">
+                  <div style="font-size:28px;margin-bottom:4px;">${p.icon}</div>
+                  <div style="font-size:13px;">${esc(p.name)}</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (activePage === 'gift-sound') {
+        const gs = appState.gameSettings?.['gift-sound'] || { mappings: [] };
+        const q = appState.soundQueue || [];
+        ws.innerHTML = `
+          <div class="card card-glow">
+            <h2 style="font-size:20px;margin-bottom:4px;">🔔 เสียงตามของขวัญ (Gift Sound + คิวเสียง)</h2>
+            <p style="font-size:13px;color:#c084a8;margin-bottom:14px;">ผูกเสียงเอฟเฟกต์กับของขวัญ เมื่อมีคนส่งจะเข้าคิวเล่นเสียงอัตโนมัติพร้อมแสดงคิวกันวีเจพลาด!</p>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <b>คิวเสียงที่รอเล่น (${q.length})</b>
+              <div style="display:flex;gap:6px;">
+                <button class="btn-ghost" onclick="api('/api/tik59/sound-queue/clear','POST')">ล้างคิวเสียง</button>
+              </div>
+            </div>
+            <div style="margin-bottom:16px;">
+              ${q.length === 0 ? `<div style="color:#9d6080;font-size:12.5px;">ยังไม่มีคิวเสียงค้างอยู่</div>` : q.slice(0, 8).map((it) => `
+                <div style="display:flex;justify-content:space-between;padding:6px 10px;background:rgba(0,0,0,0.3);border-radius:8px;margin-bottom:5px;font-size:13px;">
+                  <span>🔊 <b>@${esc(it.user)}</b> (${esc(it.giftName)}) → ${esc(it.label)}</span>
+                  <button class="btn-ghost" style="padding:2px 8px;font-size:11px;" onclick="playSoundEffect('${it.soundId}')">เล่นซ้ำ</button>
+                </div>
+              `).join('')}
+            </div>
+            <h4 style="color:#f472b6;margin-bottom:8px;">รายการผูกของขวัญกับเสียง</h4>
+            <div id="gsMapWrap">
+              ${(gs.mappings || []).map((m, i) => `
+                <div class="field-grid gs-row" style="background:rgba(0,0,0,0.28);padding:10px;border-radius:10px;">
+                  <label class="fp-field">ชื่อของขวัญ (ว่าง=ทุกชิ้น) <input class="gs-gift" value="${esc(m.giftName || '')}" /></label>
+                  <label class="fp-field">เหรียญขั้นต่ำ <input type="number" class="gs-coins" value="${m.minCoins || 0}" /></label>
+                  <label class="fp-field">เสียงที่เล่น
+                    <select class="gs-snd">${SOUND_PADS.map((p) => `<option value="${p.id}" ${m.soundId === p.id ? 'selected' : ''}>${p.icon} ${esc(p.name)}</option>`).join('')}</select>
+                  </label>
+                </div>
+              `).join('')}
+            </div>
+            <div style="display:flex;gap:8px;margin-top:10px;">
+              <button class="btn-ghost" onclick="addGiftSoundRow()">+ เพิ่มคู่เสียงของขวัญ</button>
+              <button class="btn-pink" onclick="saveGiftSoundRows()">💾 บันทึกตั้งค่าเสียงของขวัญ</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (activePage === 'hand-tracker') {
+        const ht = appState.gameSettings?.['hand-tracker'] || { gestures: {} };
+        ws.innerHTML = `
+          <div class="card card-glow">
+            <h2 style="font-size:20px;margin-bottom:4px;">✋ สัญญาณมือ (Hand Gesture Control)</h2>
+            <p style="font-size:13px;color:#c084a8;margin-bottom:12px;">ยิงเอฟเฟกต์ขึ้นจอและเล่นเสียงด้วยท่าทางมือ</p>
+            <div class="url-bar">
+              <span class="url-code">${window.location.origin}/tik59-game/hand-tracker</span>
+              <button class="btn-pink" onclick="copyLink('/tik59-game/hand-tracker')">คัดลอกลิงก์</button>
+            </div>
+            <div class="pad-grid">
+              <button class="sound-pad" onclick="fireGesture('👍 เยี่ยมมาก! 🎆', 'fanfare')"><div style="font-size:32px;">👍</div>Thumb Up</button>
+              <button class="sound-pad" onclick="fireGesture('✌️ สู้ๆ นะคะ 💖', 'wow')"><div style="font-size:32px;">✌️</div>Victory</button>
+              <button class="sound-pad" onclick="fireGesture('🖐️ แตรรถแห่! 📢', 'airhorn')"><div style="font-size:32px;">🖐️</div>Open Palm</button>
+              <button class="sound-pad" onclick="fireGesture('🫶 มินิฮาร์ทล้านดวง ✨', 'chime')"><div style="font-size:32px;">🫶</div>Mini Heart</button>
+              <button class="sound-pad" onclick="fireGesture('👌 โอเคจัดไป! 🔥', 'applause')"><div style="font-size:32px;">👌</div>OK Sign</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (activePage === 'simulate-gift') {
+        ws.innerHTML = `
+          <div class="card card-glow">
+            <h2 style="font-size:20px;margin-bottom:4px;">🧪 ทดสอบ Gift &amp; Events (Simulate Gift)</h2>
+            <p style="font-size:13px;color:#c084a8;margin-bottom:14px;">กดปุ่มจำลองเหตุการณ์เพื่อทดสอบเอฟเฟกต์ของทุกเกมทั้งในช่อง Preview ขวามือและใน OBS / Live Studio</p>
+            <div class="field-grid">
+              <label class="fp-field">ชื่อผู้ส่งจำลอง <input id="simUid" value="nong_fern_99" /></label>
+              <label class="fp-field">ของขวัญ
+                <select id="simGiftSel">
+                  <option value="Rose|1">🌹 Rose (1 เหรียญ)</option>
+                  <option value="Finger Heart|5">🫰 Finger Heart (5 เหรียญ)</option>
+                  <option value="Doughnut|30" selected>🍩 Doughnut (30 เหรียญ)</option>
+                  <option value="Hand Hearts|100">🫶 Hand Hearts (100 เหรียญ)</option>
+                  <option value="Galaxy|1000">🌌 Galaxy (1,000 เหรียญ)</option>
+                </select>
+              </label>
+              <label class="fp-field">จำนวนคอมโบ (ชิ้น) <input id="simRep" type="number" min="1" max="99" value="3" /></label>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button class="btn-pink" onclick="runSimForm('gift')">🎁 ส่งของขวัญจำลอง</button>
+              <button class="btn-ghost" onclick="runSimForm('like')">❤️ รัวกดหัวใจ (+50 Likes)</button>
+              <button class="btn-ghost" onclick="runSimForm('chat')">💬 ส่งข้อความแชท</button>
+              <button class="btn-ghost" onclick="runSimForm('follow')">➕ จำลองคนกดติดตาม</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (activePage === 'utilities') {
+        ws.innerHTML = `
+          <div class="card card-glow">
+            <h2 style="font-size:19px;margin-bottom:6px;">📥 นำเข้าตั้งค่าจาก TikFinity (.json / .tfc)</h2>
+            <p style="font-size:12.5px;color:#c084a8;margin-bottom:10px;">อัปโหลดไฟล์ตั้งค่าเสียงของขวัญเพื่อนำเข้าสู่เมนู เสียงตาม Gift/Event อัตโนมัติ</p>
+            <input type="file" accept=".json,.tfc" onchange="importTfcFile(event)" />
+          </div>
+          <div class="card card-glow">
+            <h2 style="font-size:19px;margin-bottom:6px;">✨ ลบพื้นหลังรูปภาพสีพื้นอัตโนมัติ (Transparent PNG)</h2>
+            <p style="font-size:12.5px;color:#c084a8;margin-bottom:10px;">เลือกรูปภาพเพื่อตัดพื้นหลังสีขาว/สีพื้นมุมภาพออกเป็น PNG โปร่งใสสำหรับใช้ตกแต่งห้องไลฟ์</p>
+            <input type="file" accept="image/*" onchange="removeBgLocal(event)" />
+            <div id="rmBgResult" style="margin-top:12px;"></div>
+          </div>
+        `;
+        return;
+      }
+
+      // Standard Visual Overlay / Game Configuration Workspace
+      const gCfg = appState.gameSettings?.[activePage] || {};
+      const gameUrl = `/tik59-game/${activePage}`;
+      let customControls = '';
+
+      if (activePage === 'crane-game') {
+        customControls = `
+          <div class="field-grid">
+            <label class="fp-field">เปอร์เซ็นต์การคีบติด (%) <input id="cgWin" type="number" min="0" max="100" value="${gCfg.winRate ?? 40}" /></label>
+            <label class="fp-field">เหรียญขั้นต่ำต่อการคีบ 1 ครั้ง <input id="cgCoins" type="number" min="1" value="${gCfg.minCoins ?? 1}" /></label>
+          </div>
+          <button class="btn-pink" onclick="saveSimpleCfg('crane-game', { winRate: Number(document.getElementById('cgWin').value), minCoins: Number(document.getElementById('cgCoins').value) })">💾 บันทึกตู้คีบ</button>
+        `;
+      } else if (activePage === 'snow-globe') {
+        customControls = `
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-pink" onclick="api('/api/tik59/action/snow-globe','POST',{action:'shake'})">❄️ เขย่าลูกโลกหิมะตอนนี้!</button>
+            <button class="btn-ghost" onclick="api('/api/tik59/action/snow-globe','POST',{action:'clear'})">ล้างของขวัญในลูกโลก</button>
+          </div>
+        `;
+      } else if (activePage === 'drone-gift') {
+        customControls = `
+          <div class="field-grid">
+            <label class="fp-field">ข้อความแปรอักษรโดรนบนท้องฟ้า <input id="drWord" value="${esc(gCfg.formationText || 'LOVE VJ 💖')}" /></label>
+          </div>
+          <button class="btn-pink" onclick="saveSimpleCfg('drone-gift', { formationText: document.getElementById('drWord').value })">💾 บันทึกข้อความโดรน</button>
+        `;
+      } else if (activePage === 'gift-machine') {
+        customControls = `
+          <div class="field-grid">
+            <label class="fp-field">สไตล์การแปลงโฉมของขวัญ
+              <select id="gmStyle">
+                ${['yarn','pencil','neon','pixel','gold'].map((m) => `<option value="${m}" ${gCfg.styleMode === m ? 'selected' : ''}>${m.toUpperCase()}</option>`).join('')}
+              </select>
+            </label>
+          </div>
+          <button class="btn-pink" onclick="saveSimpleCfg('gift-machine', { styleMode: document.getElementById('gmStyle').value })">💾 บันทึกสไตล์โรงงาน</button>
+        `;
+      } else if (activePage === 'challenge') {
+        customControls = `
+          <div class="field-grid">
+            <label class="fp-field">ชื่อภารกิจโชว์มุมจอ <input id="chTitle" value="${esc(gCfg.title || 'ลุกนั่ง 10 ครั้ง 💪')}" /></label>
+            <label class="fp-field">ชื่อของขวัญ (ว่าง=นับทุกชิ้น) <input id="chGift" value="${esc(gCfg.giftName || '')}" /></label>
+            <label class="fp-field">จำนวนเป้าหมาย <input id="chTarget" type="number" min="1" value="${gCfg.target || 10}" /></label>
+            <label class="fp-field">ยอดสะสมปัจจุบัน <input id="chCur" type="number" min="0" value="${gCfg.current || 0}" /></label>
+          </div>
+          <button class="btn-pink" onclick="saveSimpleCfg('challenge', { title: document.getElementById('chTitle').value, giftName: document.getElementById('chGift').value, target: Number(document.getElementById('chTarget').value), current: Number(document.getElementById('chCur').value) })">💾 บันทึกภารกิจ</button>
+        `;
+      } else if (activePage === 'spin') {
+        const lines = (gCfg.slices || []).map((s) => `${s.label} | ${s.weight} | ${s.color}`).join('\n');
+        customControls = `
+          <label class="fp-field" style="margin-bottom:10px;">ช่องวงล้อ (ข้อความ | น้ำหนักโอกาส | สี)
+            <textarea id="spSlices" rows="6">${esc(lines)}</textarea>
+          </label>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-pink" onclick="saveSpinCfg()">💾 บันทึกช่องวงล้อ</button>
+            <button class="btn-ghost" onclick="api('/api/tik59/action/spin','POST',{action:'spin'})">🎡 ทดสอบหมุนทันที!</button>
+          </div>
+        `;
+      } else if (activePage === 'rot-hae') {
+        customControls = `
+          <div class="field-grid">
+            <label class="fp-field">เหรียญขั้นต่ำสำหรับขึ้นเวทีหลังคา VIP <input id="rhVip" type="number" value="${gCfg.vipMinCoins || 99}" /></label>
+            <label class="fp-field">เวลาเต้นพื้นฐาน (วินาที) <input id="rhSec" type="number" value="${gCfg.baseDanceSec || 8}" /></label>
+          </div>
+          <button class="btn-pink" onclick="saveSimpleCfg('rot-hae', { vipMinCoins: Number(document.getElementById('rhVip').value), baseDanceSec: Number(document.getElementById('rhSec').value) })">💾 บันทึกรถแห่</button>
+        `;
+      }
+
+      ws.innerHTML = `
+        <div class="card card-glow">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+            <span style="font-size:28px;">${meta?.icon || '🎮'}</span>
+            <div>
+              <h2 style="font-size:20px;">${esc(meta?.label || activePage)} <span style="font-size:13px;color:#9d6080;font-weight:400;">(${esc(meta?.sub || '')})</span></h2>
+            </div>
+          </div>
+          <p style="font-size:13.5px;color:#c084a8;margin-bottom:14px;">${esc(meta?.desc || '')}</p>
+
+          <div class="url-bar">
+            <span class="url-code">${window.location.origin}${gameUrl}</span>
+            <button class="btn-pink" onclick="copyLink('${gameUrl}')">📋 คัดลอกลิงก์ OBS / Live Studio</button>
+            <button class="btn-ghost" onclick="quickSimGift('Doughnut', 30, 2)">🧪 ยิงของขวัญทดสอบ</button>
+            <a href="${gameUrl}" target="_blank"><button class="btn-ghost" type="button">เปิดเต็มจอ ↗</button></a>
+          </div>
+
+          ${customControls}
+        </div>
+      `;
+    }
+
+    // Savers & Helpers
+    async function saveSimpleCfg(gameId, obj) {
+      await api(`/api/tik59/settings/${gameId}`, 'PUT', obj);
+      showToast('บันทึกการตั้งค่าเรียบร้อย!');
+    }
+
+    async function saveSpinCfg() {
+      const palette = ['#e83e96', '#a855f7', '#06b6d4', '#f59e0b', '#10b981', '#ef4444'];
+      const slices = document.getElementById('spSlices').value.split('\n').map((l, i) => {
+        const [label, w, color] = l.split('|').map((s) => s.trim());
+        return label ? { id: `s-${i}`, label, weight: Number(w) || 20, color: color || palette[i % palette.length] } : null;
+      }).filter(Boolean);
+      await saveSimpleCfg('spin', { slices });
+    }
+
+    async function saveMasterLayers() {
+      const rows = [...document.querySelectorAll('.om-row')];
+      const masterLayers = rows.map((r, i) => ({
+        id: `layer-${i + 1}`,
+        enabled: r.querySelector('.om-en').checked,
+        gameId: r.querySelector('.om-game').value,
+        x: Number(r.querySelector('.om-x').value) || 0,
+        y: Number(r.querySelector('.om-y').value) || 0,
+        width: 600,
+        height: 600,
+        scale: Number(r.querySelector('.om-scale').value) || 1,
+        opacity: Number(r.querySelector('.om-op').value) || 1,
+        zIndex: (i + 1) * 10,
+      }));
+      const masterLocked = Boolean(document.getElementById('omLockChk')?.checked);
+      await api('/api/tik59/master', 'PUT', { masterLocked, masterLayers });
+      showToast('อัปเดต Overlay Master เรียบร้อย!');
+    }
+
+    async function addMasterLayer() {
+      const next = [...(appState.masterLayers || []), { id: `layer-${Date.now()}`, gameId: 'loy-krathong', enabled: true, x: 40, y: 40, width: 600, height: 600, scale: 0.9, opacity: 1, zIndex: 30 }];
+      await api('/api/tik59/master', 'PUT', { masterLayers: next });
+    }
+
+    async function removeMasterLayer(idx) {
+      const next = (appState.masterLayers || []).filter((_, i) => i !== idx);
+      await api('/api/tik59/master', 'PUT', { masterLayers: next });
+    }
+
+    async function saveSiriSettings() {
+      await saveSimpleCfg('siri', {
+        enabled: document.getElementById('siriEn').checked,
+        readChat: document.getElementById('siriChat').checked,
+        readGift: document.getElementById('siriGift').checked,
+        readFollow: document.getElementById('siriFollow').checked,
+        voicePreset: document.getElementById('siriVoice').value,
+        volume: Number(document.getElementById('siriVol').value),
+      });
+    }
+
+    async function sendTranslatedSub(rawText) {
+      const text = (rawText || document.getElementById('transManualInp')?.value || '').trim();
+      if (!text) return;
+      // Clean lightweight bilingual/trilingual subtitle helper via MyMemory public translation or instant fallback
+      let en = text;
+      try {
+        const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=th|en`);
+        const j = await r.json();
+        if (j?.responseData?.translatedText) en = j.responseData.translatedText;
+      } catch (_) {}
+      await api('/api/tik59/subtitle', 'POST', { sourceText: text, translations: { en } });
+      showToast('ส่งซับไตเติลขึ้นจอแล้ว!');
+    }
+
+    let speechRec = null;
+    function toggleMicTranslator() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return showToast('เบราว์เซอร์นี้ไม่รองรับ Web Speech Mic (แนะนำ Chrome / Edge)');
+      const btn = document.getElementById('micTransBtn');
+      if (speechRec) {
+        speechRec.stop();
+        speechRec = null;
+        if (btn) btn.textContent = '🎤 เริ่มพูดใส่ไมค์';
+        return;
+      }
+      speechRec = new SR();
+      speechRec.lang = 'th-TH';
+      speechRec.continuous = true;
+      speechRec.onresult = (e) => {
+        const last = e.results[e.results.length - 1];
+        if (last?.isFinal) sendTranslatedSub(last[0].transcript);
+      };
+      speechRec.start();
+      if (btn) btn.textContent = '⏹ หยุดฟังไมค์';
+      showToast('เริ่มฟังเสียงไมค์แปลซับไตเติลสดแล้ว!');
+    }
+
+    function addCustomAudioFile(e) {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const id = `custom_${Date.now()}`;
+      customAudioMap.set(id, URL.createObjectURL(f));
+      SOUND_PADS.push({ id, icon: '🎵', name: f.name.replace(/\.[^.]+$/, '').slice(0, 18) });
+      renderWorkspace();
+      showToast('เพิ่มเสียงเข้ากระดานแล้ว!');
+    }
+
+    function addGiftSoundRow() {
+      const cur = appState.gameSettings?.['gift-sound']?.mappings || [];
+      cur.push({ id: `gs-${Date.now()}`, enabled: true, event: 'gift', giftName: '', minCoins: 1, soundId: 'wow', label: 'เสียงว้าว' });
+      renderWorkspace();
+    }
+
+    async function saveGiftSoundRows() {
+      const rows = [...document.querySelectorAll('.gs-row')];
+      const mappings = rows.map((r, i) => {
+        const sid = r.querySelector('.gs-snd').value;
+        const pad = SOUND_PADS.find((p) => p.id === sid);
+        return {
+          id: `gs-${i + 1}`,
+          enabled: true,
+          event: 'gift',
+          giftName: r.querySelector('.gs-gift').value.trim(),
+          minCoins: Number(r.querySelector('.gs-coins').value) || 0,
+          soundId: sid,
+          label: pad?.name || sid,
+        };
+      });
+      await saveSimpleCfg('gift-sound', { mappings });
+    }
+
+    async function fireGesture(label, snd) {
+      playSoundEffect(snd);
+      await api('/api/tik59/action/hand-tracker', 'POST', { action: 'gesture', payload: { label } });
+      showToast(`ส่งสัญญาณมือ: ${label}`);
+    }
+
+    async function runSimForm(eventType) {
+      const uid = document.getElementById('simUid')?.value || 'nong_fern_99';
+      const [giftName, coins] = (document.getElementById('simGiftSel')?.value || 'Rose|1').split('|');
+      const repeatCount = Number(document.getElementById('simRep')?.value) || 1;
+      await api('/api/tik59/simulate', 'POST', {
+        eventType,
+        uniqueId: uid,
+        giftName,
+        diamondCount: Number(coins),
+        repeatCount,
+      });
+      showToast(`จำลอง ${eventType.toUpperCase()} สำเร็จ!`);
+    }
+
+    async function importTfcFile(e) {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      try {
+        const txt = await f.text();
+        const json = JSON.parse(txt);
+        const r = await api('/api/tik59/import-tfc', 'POST', json);
+        showToast(`นำเข้าสำเร็จ ${r.count || 0} รายการ!`);
+      } catch (_) {
+        showToast('รูปแบบไฟล์ไม่ถูกต้อง (รองรับ JSON / TFC)');
+      }
+    }
+
+    function removeBgLocal(e) {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = img.width; c.height = img.height;
+        const cx = c.getContext('2d');
+        cx.drawImage(img, 0, 0);
+        const imData = cx.getImageData(0, 0, c.width, c.height);
+        const d = imData.data;
+        const r0 = d[0], g0 = d[1], b0 = d[2];
+        for (let i = 0; i < d.length; i += 4) {
+          const dist = Math.abs(d[i] - r0) + Math.abs(d[i + 1] - g0) + Math.abs(d[i + 2] - b0);
+          if (dist < 65) d[i + 3] = 0;
+        }
+        cx.putImageData(imData, 0, 0);
+        const outUrl = c.toDataURL('image/png');
+        document.getElementById('rmBgResult').innerHTML = `
+          <img src="${outUrl}" style="max-height:180px;border:1px dashed #e83e96;border-radius:12px;display:block;margin-bottom:8px;" />
+          <a href="${outUrl}" download="no-bg.png"><button class="btn-pink" type="button">⬇ ดาวน์โหลด PNG พื้นหลังโปร่งใส</button></a>
+        `;
+      };
+      img.src = URL.createObjectURL(f);
+    }
+
+    // Header TikTok Connect
+    document.getElementById('ttConnectBtn').onclick = async () => {
+      const username = document.getElementById('ttUserInp').value.trim();
+      if (!username) return showToast('กรุณากรอก @tiktok_username');
+      const r = await api('/api/tiktok/connect', 'POST', { username });
+      if (!r.ok) showToast(r.error || 'เชื่อมต่อไม่สำเร็จ');
+      else showToast(`เชื่อมต่อ @${username.replace(/^@+/, '')} สำเร็จ!`);
+    };
+
+    // Socket Events
+    socket.on('tik59:state', (st) => {
+      appState = st;
+      if (['overlay-master', 'gift-sound'].includes(activePage)) renderWorkspace();
+    });
+
+    socket.on('tik59:sound', (qItem) => {
+      playSoundEffect(qItem.soundId, appState.gameSettings?.sound?.volume ?? 85);
+    });
+
+    socket.on('tik59:event', (evt) => {
+      const s = appState.gameSettings?.siri;
+      if (!s?.enabled) return;
+      if (evt.type === 'chat' && s.readChat !== false) {
+        speakSiri(`${evt.data.nickname} บอกว่า ${evt.data.comment}`, null, evt.data.uniqueId);
+      } else if (evt.type === 'gift' && s.readGift !== false) {
+        speakSiri(`ขอบคุณคุณ ${evt.data.nickname} สำหรับ ${evt.data.giftName} จำนวน ${evt.data.repeatCount} ชิ้นค่ะ`, null, evt.data.uniqueId);
+      } else if (evt.type === 'follow' && s.readFollow !== false) {
+        speakSiri(`ขอบคุณคุณ ${evt.data.nickname} ที่กดติดตามนะคะ`, null, evt.data.uniqueId);
+      }
+    });
+
+    socket.on('tiktok:status', (st) => {
+      const badge = document.getElementById('liveBadge');
+      const vTxt = document.getElementById('ttViewerTxt');
+      if (st.state === 'connected') {
+        badge.className = 'live-badge on';
+        badge.textContent = `● LIVE @${st.username}`;
+        vTxt.textContent = `คนดู ${st.viewerCount || 0}`;
+      } else {
+        badge.className = 'live-badge off';
+        badge.textContent = 'OFFLINE';
+        vTxt.textContent = st.error ? 'เชื่อมต่อไม่สำเร็จ' : 'ยังไม่เชื่อมต่อ';
+      }
+    });
+
+    renderSidebar();
+    renderWorkspace();
+  </script>
+</body>
+</html>
