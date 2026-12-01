@@ -419,6 +419,375 @@
       elf:          { emoji: '🧝', p0: [-0.12, 0.24], p1: [0.50, 0.10], p2: [1.14, 0.24], dropT: 0.50, baseSpd: 0.0056 },
     };
 
+    // =======================================================
+    // Jar-Gift-v2 Vehicle Engine (1600x800 world, quadratic-bezier paths,
+    // FLYING -> DROPPING -> CHEERING -> EXITING state machine). All vehicles are
+    // drawn as original vector art (no third-party sprites).
+    // =======================================================
+    const V2_DEFS = {
+      plane:        { h: 130, arc: 120, gift: [-113, -24], spd: 0.0032, dropT: 0.63, p: [[-100, 200], [480, 100], [1800, 200]], rider: [30, -34], rot: 0.5 },
+      rocket:       { h: 140, arc: 120, gift: [-8, -80],   spd: 0.0040, dropT: 0.44, p: [[300, 950], [1200, 350], [1900, -300]], rider: [18, 0], rr: 0.62, rot: 1 },
+      ship:         { h: 150, arc: 300, gift: [-80, 18],   spd: 0.0030, dropT: 0.60, p: [[-200, 730], [800, 730], [1800, 730]], rider: [-46, -22], rr: 0.8, bob: 3 },
+      motorcycle:   { h: 200, arc: 300, gift: [-94, 48],   spd: 0.0032, dropT: 0.60, p: [[-200, 730], [800, 730], [1800, 730]], rider: [4, -44], rr: 0.8, hop: 4 },
+      paramotor:    { h: 250, arc: 120, gift: [-96, 78],   spd: 0.0032, dropT: 0.63, p: [[-100, 720], [500, 300], [1800, 213]], rider: [0, 22], rr: 0.8, rot: 0.3, bob: 5 },
+      superman:     { h: 200, arc: 120, gift: [-147, 47],  spd: 0.0032, dropT: 0.63, p: [[-100, 424], [980, 424], [1800, 0]], rider: [52, 0], rr: 0.7, rot: 0.8 },
+      tuktuk:       { h: 200, arc: 300, gift: [-66, -22],  spd: 0.0050, dropT: 0.60, p: [[-200, 680], [800, 680], [1800, 680]], rider: [8, -12], rr: 0.7, hop: 3 },
+      aladin:       { h: 200, arc: 300, gift: [-66, -22],  spd: 0.0050, dropT: 0.60, p: [[-200, 680], [800, 680], [1800, 680]], rider: [0, -24], rr: 0.7, bob: 8 },
+      ufo:          { h: 180, arc: 120, gift: [-4, 88],    spd: 0.0032, dropT: 0.63, p: [[-200, 112], [820, 200], [1400, 112]], rider: [0, -14], rr: 0.7, bob: 6 },
+      tesla:        { h: 200, arc: 120, gift: [-125, -54], spd: 0.0032, dropT: 0.63, p: [[-200, 112], [820, 200], [1400, 112]], rider: [10, -22], rr: 0.7, hop: 2 },
+      frankenstein: { h: 180, arc: 120, gift: [-66, 27],   spd: 0.0030, dropT: 0.63, p: [[-200, 700], [820, 700], [1400, 700]], rider: [0, -32], rr: 0.7 },
+      witch:        { h: 180, arc: 90,  gift: [-97, 63],   spd: 0.0032, dropT: 0.63, p: [[-200, 526], [820, 170], [1400, 300]], rider: [0, -46], rr: 0.7, rot: 0.5, bob: 5 },
+      bat:          { h: 180, arc: 120, gift: [12, 86],    spd: 0.0040, dropT: 0.63, p: [[-200, 52], [820, 452], [1400, 30]], rider: [0, 0], rr: 0.62, rot: 0.3, bob: 8 },
+      santa:        { h: 150, arc: 140, gift: [-70, 20],   spd: 0.0034, dropT: 0.62, p: [[-200, 160], [800, 60], [1800, 180]], rider: [-24, -14], rr: 0.7, bob: 6 },
+      gingerbread:  { h: 200, arc: 300, gift: [-60, 30],   spd: 0.0034, dropT: 0.60, p: [[-200, 700], [800, 700], [1800, 700]], rider: [0, -30], rr: 0.7 },
+      snowman:      { h: 200, arc: 300, gift: [-70, 28],   spd: 0.0034, dropT: 0.60, p: [[1800, 700], [800, 700], [-200, 700]], rider: [0, -50], rr: 0.6, hop: 2, flip: true },
+      elf:          { h: 200, arc: 140, gift: [-80, 24],   spd: 0.0036, dropT: 0.62, p: [[-200, 520], [800, 200], [1800, 480]], rider: [-14, -12], rr: 0.7, rot: 0.5, bob: 5 },
+    };
+
+    function v2Circle(x, y, r, fill, stroke) {
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
+    }
+    function v2Rect(x, y, w, h, fill, rad = 4) {
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, rad); ctx.fillStyle = fill; ctx.fill();
+    }
+    function v2Poly(pts, fill) {
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+    }
+    function v2Wheel(x, y, r, f) {
+      v2Circle(x, y, r, '#1e293b');
+      v2Circle(x, y, r * 0.58, '#cbd5e1');
+      ctx.save(); ctx.translate(x, y); ctx.rotate(f * 0.32); ctx.strokeStyle = '#475569'; ctx.lineWidth = 2;
+      for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 4); ctx.beginPath(); ctx.moveTo(-r * 0.58, 0); ctx.lineTo(r * 0.58, 0); ctx.stroke(); }
+      ctx.restore();
+    }
+
+    // Each drawer paints a vehicle facing right inside a ~200x100 box centred on (0,0).
+    const V2_DRAW = {
+      plane(f) {
+        v2Poly([[-10, 0], [-48, -50], [-26, -50], [28, 0]], '#e83e96');
+        v2Poly([[-80, -8], [-102, -42], [-78, -42], [-62, -8]], '#e83e96');
+        ctx.beginPath(); ctx.ellipse(0, 0, 96, 23, 0, 0, Math.PI * 2); ctx.fillStyle = '#f8fafc'; ctx.fill();
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2; ctx.stroke();
+        for (let i = 0; i < 4; i++) v2Circle(-34 + i * 20, -4, 5, '#7dd3fc');
+        v2Poly([[-6, 6], [-44, 48], [-22, 48], [28, 8]], '#be185d');
+        ctx.save(); ctx.translate(98, 0); ctx.scale(1, Math.max(0.12, Math.abs(Math.sin(f * 0.9)))); v2Rect(-3, -32, 6, 64, '#475569', 3); ctx.restore();
+      },
+      rocket(f) {
+        const fl = 18 + Math.sin(f * 0.8) * 9;
+        v2Poly([[-70, -14], [-70 - fl - 28, 0], [-70, 14]], '#fb923c');
+        v2Poly([[-70, -8], [-70 - fl - 6, 0], [-70, 8]], '#fde047');
+        v2Poly([[-70, -20], [-98, -44], [-50, -22]], '#e83e96');
+        v2Poly([[-70, 20], [-98, 44], [-50, 22]], '#e83e96');
+        v2Rect(-72, -23, 134, 46, '#f1f5f9', 23);
+        v2Poly([[58, -23], [104, 0], [58, 23]], '#e83e96');
+        v2Circle(20, 0, 15, '#38bdf8', '#475569');
+        v2Rect(-40, -23, 8, 46, '#e83e96', 2);
+      },
+      ship(f) {
+        ctx.rotate(Math.sin(f * 0.08) * 0.05);
+        const sw = Math.sin(f * 0.1) * 6;
+        v2Rect(-4, -62, 6, 74, '#78350f', 2);
+        v2Poly([[4, -60], [62 + sw, -6], [4, -6]], '#ffffff');
+        v2Poly([[-4, -52], [-56 - sw, -8], [-4, -8]], '#fda4af');
+        v2Poly([[-92, 10], [92, 10], [66, 46], [-66, 46]], '#b45309');
+        v2Rect(-92, 6, 184, 8, '#fde68a', 3);
+        ctx.strokeStyle = 'rgba(125,211,252,0.9)'; ctx.lineWidth = 4;
+        for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(-80 + i * 32, 48 + Math.sin(f * 0.15 + i) * 3, 14, Math.PI, 0); ctx.stroke(); }
+      },
+      motorcycle(f) {
+        v2Wheel(-56, 34, 28, f); v2Wheel(58, 34, 28, f);
+        v2Poly([[34, -6], [54, -34], [64, -30], [50, 4]], '#475569');
+        v2Rect(-44, -10, 92, 24, '#e83e96', 11);
+        v2Rect(-6, -22, 38, 16, '#be185d', 8);
+        v2Rect(-52, -16, 36, 8, '#111827', 4);
+        v2Rect(46, -40, 22, 7, '#111827', 3);
+        v2Circle(70, -8, 6, '#fef08a');
+        for (let i = 0; i < 3; i++) v2Circle(-92 - ((f * 1.6 + i * 12) % 30), 28 - i * 4, 4 + i * 2, `rgba(226,232,240,${0.5 - i * 0.14})`);
+      },
+      paramotor(f) {
+        ctx.rotate(Math.sin(f * 0.06) * 0.07);
+        ctx.beginPath(); ctx.arc(0, -16, 80, Math.PI, 0); ctx.closePath(); ctx.fillStyle = '#facc15'; ctx.fill();
+        ctx.strokeStyle = '#e83e96'; ctx.lineWidth = 7;
+        for (let i = -1; i <= 1; i += 2) { ctx.beginPath(); ctx.arc(0, -16, 80, Math.PI + (i > 0 ? 0.7 : 1.7), Math.PI + (i > 0 ? 1.45 : 2.45)); ctx.stroke(); }
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
+        [[-78, -14], [-38, -14], [38, -14], [78, -14]].forEach(([x, y]) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(0, 34); ctx.stroke(); });
+        v2Rect(-12, 30, 24, 38, '#e83e96', 8);
+        v2Rect(-8, 66, 7, 26 + Math.sin(f * 0.15) * 4, '#1e293b', 3); v2Rect(2, 66, 7, 26 - Math.sin(f * 0.15) * 4, '#1e293b', 3);
+        ctx.save(); ctx.translate(-26, 44); ctx.scale(1, Math.max(0.15, Math.abs(Math.sin(f * 0.8)))); v2Circle(0, 0, 18, 'rgba(148,163,184,0.7)'); ctx.restore();
+      },
+      superman(f) {
+        const fl = Math.sin(f * 0.35);
+        v2Poly([[-36, -12], [-104, -34 + fl * 10], [-108, 12 + fl * 8], [-36, 14]], '#dc2626');
+        v2Rect(-48, -14, 86, 28, '#2563eb', 13);
+        v2Rect(-66, -9, 22, 18, '#dc2626', 6);
+        v2Circle(0, 0, 9, '#fde047');
+        v2Rect(38, -7, 34, 12, '#2563eb', 6); v2Circle(74, -2, 7, '#fcd9b6');
+        v2Circle(52, 0, 17, '#fcd9b6'); ctx.beginPath(); ctx.arc(52, -3, 17, Math.PI, 0); ctx.fillStyle = '#111827'; ctx.fill();
+      },
+      tuktuk(f) {
+        v2Wheel(-52, 40, 20, f); v2Wheel(56, 40, 20, f);
+        v2Rect(-74, -22, 126, 54, '#16a34a', 14);
+        v2Rect(-76, -52, 132, 16, '#facc15', 8);
+        v2Rect(-60, -38, 8, 18, '#14532d', 2); v2Rect(36, -38, 8, 18, '#14532d', 2);
+        v2Poly([[44, -36], [66, -2], [44, -2]], 'rgba(186,230,253,0.8)');
+        v2Circle(66, 6, 7, '#fef08a');
+        v2Rect(-60, -2, 66, 18, '#fde68a', 5);
+      },
+      aladin(f) {
+        ctx.beginPath(); ctx.moveTo(-76, 32);
+        for (let x = -76; x <= 76; x += 8) ctx.lineTo(x, 32 + Math.sin(x * 0.09 + f * 0.2) * 7);
+        for (let x = 76; x >= -76; x -= 8) ctx.lineTo(x, 46 + Math.sin(x * 0.09 + f * 0.2) * 7);
+        ctx.closePath(); ctx.fillStyle = '#7c3aed'; ctx.fill(); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3; ctx.stroke();
+        for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(-76, 34 + i * 2.4); ctx.lineTo(-90 - Math.sin(f * 0.2 + i) * 4, 38 + i * 3); ctx.stroke(); }
+        v2Poly([[-18, -8], [18, -8], [26, 32], [-26, 32]], '#38bdf8');
+        v2Circle(0, -26, 17, '#fcd9b6');
+        v2Rect(-18, -50, 36, 18, '#f8fafc', 9); v2Circle(0, -44, 5, '#ef4444');
+      },
+      ufo(f) {
+        ctx.save(); ctx.globalAlpha = 0.18 + Math.sin(f * 0.2) * 0.06;
+        v2Poly([[-30, 30], [30, 30], [66, 140], [-66, 140]], '#bef264'); ctx.restore();
+        ctx.beginPath(); ctx.ellipse(0, 6, 54, 38, 0, Math.PI, 0); ctx.fillStyle = 'rgba(186,230,253,0.75)'; ctx.fill();
+        ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(0, 12, 94, 24, 0, 0, Math.PI * 2); ctx.fillStyle = '#94a3b8'; ctx.fill();
+        for (let i = 0; i < 6; i++) v2Circle(-62 + i * 25, 16, 5, (Math.floor(f / 8) + i) % 2 ? '#fde047' : '#f472b6');
+      },
+      tesla(f) {
+        v2Rect(-98, -4, 196, 42, '#dc2626', 18);
+        v2Poly([[-46, -4], [-26, -36], [40, -36], [64, -4]], '#dc2626');
+        v2Poly([[-36, -6], [-22, -30], [4, -30], [4, -6]], 'rgba(186,230,253,0.85)');
+        v2Poly([[10, -6], [10, -30], [36, -30], [54, -6]], 'rgba(186,230,253,0.85)');
+        v2Wheel(-58, 38, 21, f); v2Wheel(60, 38, 21, f);
+        v2Circle(94, 10, 6, '#fef08a'); v2Rect(-100, 6, 8, 10, '#fecaca', 3);
+      },
+      frankenstein(f) {
+        const s = Math.sin(f * 0.22);
+        ctx.translate(0, -Math.abs(s) * 10);
+        v2Rect(-18, 38, 15, 36 + s * 7, '#1e293b', 4); v2Rect(4, 38, 15, 36 - s * 7, '#1e293b', 4);
+        v2Rect(-28, -12, 56, 52, '#3b82f6', 8);
+        v2Rect(28, -10, 46, 13, '#86efac', 6); v2Rect(-74, -10, 46, 13, '#86efac', 6);
+        v2Rect(-24, -56, 48, 44, '#86efac', 8);
+        v2Rect(-26, -60, 52, 14, '#111827', 5);
+        v2Circle(-9, -34, 4, '#111'); v2Circle(9, -34, 4, '#111');
+        v2Rect(-10, -22, 20, 4, '#14532d', 2);
+        v2Rect(-32, -36, 8, 6, '#94a3b8', 2); v2Rect(24, -36, 8, 6, '#94a3b8', 2);
+      },
+      bat(f) {
+        const fl = Math.sin(f * 0.42);
+        [-1, 1].forEach((d) => {
+          v2Poly([[d * 10, -4], [d * 52, -42 - fl * 22], [d * 98, 4 + fl * 18], [d * 74, 16 + fl * 10], [d * 52, 6], [d * 30, 18]], '#312e81');
+        });
+        v2Circle(0, 0, 20, '#1e1b4b');
+        v2Poly([[-14, -14], [-10, -34], [-2, -16]], '#1e1b4b'); v2Poly([[14, -14], [10, -34], [2, -16]], '#1e1b4b');
+        v2Circle(-7, -3, 3.5, '#f87171'); v2Circle(7, -3, 3.5, '#f87171');
+      },
+      witch(f) {
+        ctx.rotate(Math.sin(f * 0.07) * 0.04);
+        v2Rect(-96, 24, 176, 7, '#92400e', 3);
+        for (let i = -3; i <= 3; i++) { ctx.strokeStyle = '#eab308'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-96, 27); ctx.lineTo(-122, 27 + i * 6 + Math.sin(f * 0.3 + i) * 2); ctx.stroke(); }
+        v2Poly([[-14, -34], [14, -34], [28, 24], [-28, 24]], '#4c1d95');
+        v2Circle(0, -46, 15, '#bbf7d0');
+        v2Poly([[-13, -58], [2, -98], [16, -58]], '#7c3aed'); v2Rect(-26, -62, 52, 9, '#6d28d9', 4);
+        v2Rect(14, -6, 32, 9, '#bbf7d0', 4);
+      },
+      santa(f) {
+        const s = Math.sin(f * 0.3);
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(8, -2); ctx.lineTo(60, 8); ctx.stroke();
+        v2Rect(-76, 0, 100, 34, '#dc2626', 13);
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-84, 44); ctx.lineTo(24, 44); ctx.arc(24, 36, 8, Math.PI / 2, -Math.PI / 2, true); ctx.stroke();
+        v2Rect(-34, -22, 38, 30, '#dc2626', 8); v2Circle(-14, -32, 12, '#fcd9b6');
+        v2Poly([[-26, -38], [-14, -62], [-2, -38]], '#dc2626'); v2Circle(-14, -62, 4, '#fff');
+        ctx.beginPath(); ctx.ellipse(76, 8, 28, 16, 0, 0, Math.PI * 2); ctx.fillStyle = '#92400e'; ctx.fill();
+        [-14, -4, 14, 24].forEach((o, i) => v2Rect(76 + o - 3, 16, 6, 24 + (i % 2 ? s : -s) * 5, '#78350f', 2));
+        v2Circle(104, -8, 11, '#92400e'); v2Circle(113, -6, 4, '#ef4444');
+        ctx.strokeStyle = '#78350f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(100, -18); ctx.lineTo(96, -38); ctx.moveTo(108, -18); ctx.lineTo(114, -38); ctx.stroke();
+      },
+      gingerbread(f) {
+        const s = Math.sin(f * 0.25);
+        ctx.translate(0, -Math.abs(s) * 12);
+        v2Rect(-18, 40, 14, 34 + s * 8, '#b45309', 6); v2Rect(5, 40, 14, 34 - s * 8, '#b45309', 6);
+        ctx.save(); ctx.translate(-22, 0); ctx.rotate(-0.7 + s * 0.4); v2Rect(-34, -6, 36, 13, '#b45309', 6); ctx.restore();
+        ctx.save(); ctx.translate(22, 0); ctx.rotate(0.7 - s * 0.4); v2Rect(-2, -6, 36, 13, '#b45309', 6); ctx.restore();
+        v2Rect(-24, -8, 48, 54, '#b45309', 14);
+        v2Circle(0, -34, 27, '#b45309');
+        [8, 20, 32].forEach((y) => v2Circle(0, y, 4, '#f43f5e'));
+        v2Circle(-9, -38, 3, '#fff'); v2Circle(9, -38, 3, '#fff');
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -30, 10, 0.2, Math.PI - 0.2); ctx.stroke();
+      },
+      snowman(f) {
+        ctx.rotate(Math.sin(f * 0.1) * 0.05);
+        v2Rect(-72, 44, 144, 9, '#92400e', 4);
+        ctx.strokeStyle = '#78350f'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-82, 62); ctx.lineTo(70, 62); ctx.arc(70, 56, 6, Math.PI / 2, -Math.PI / 2, true); ctx.stroke();
+        v2Circle(0, 18, 32, '#fff', '#cbd5e1'); v2Circle(0, -20, 23, '#fff', '#cbd5e1'); v2Circle(0, -52, 17, '#fff', '#cbd5e1');
+        v2Poly([[0, -52], [-28, -48], [0, -45]], '#fb923c');
+        v2Rect(-18, -38, 36, 8, '#dc2626', 3);
+        v2Rect(-15, -86, 30, 24, '#111827', 3); v2Rect(-22, -66, 44, 6, '#111827', 3);
+        [-10, 0, 10].forEach((y) => v2Circle(0, y, 3, '#111'));
+      },
+      elf(f) {
+        ctx.rotate(Math.sin(f * 0.09) * 0.05);
+        ctx.lineCap = 'round'; ctx.lineWidth = 12;
+        ctx.strokeStyle = '#ef4444'; ctx.beginPath(); ctx.moveTo(-96, 30); ctx.lineTo(60, 30); ctx.arc(60, 6, 24, Math.PI / 2, -Math.PI * 0.7, true); ctx.stroke();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 12; ctx.setLineDash([9, 18]); ctx.beginPath(); ctx.moveTo(-96, 30); ctx.lineTo(60, 30); ctx.arc(60, 6, 24, Math.PI / 2, -Math.PI * 0.7, true); ctx.stroke(); ctx.setLineDash([]);
+        v2Rect(-28, -8, 30, 38, '#16a34a', 9);
+        v2Rect(-34, 22, 22, 8, '#b91c1c', 4); v2Rect(0, 22, 26, 8, '#b91c1c', 4);
+        v2Circle(-12, -22, 14, '#fcd9b6'); v2Poly([[-26, -30], [-12, -62], [4, -30]], '#16a34a'); v2Circle(-12, -64, 4, '#fde047');
+        v2Poly([[-26, -18], [-34, -26], [-24, -26]], '#fcd9b6');
+      },
+    };
+
+    const v2Vehicles = [];
+
+    function v2Bezier(t, p0, p1, p2) {
+      const mt = 1 - t;
+      return {
+        x: mt * mt * p0[0] + 2 * mt * t * p1[0] + t * t * p2[0],
+        y: mt * mt * p0[1] + 2 * mt * t * p1[1] + t * t * p2[1],
+      };
+    }
+    function v2BezierAngle(t, p0, p1, p2) {
+      const dx = 2 * (1 - t) * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0]);
+      const dy = 2 * (1 - t) * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]);
+      return Math.atan2(dy, dx);
+    }
+
+    function V2Vehicle(vId, g, gImg, uImg, unitCoins, repeat) {
+      this.vId = vId;
+      this.def = V2_DEFS[vId] || V2_DEFS.plane;
+      this.nick = g.nickname || g.uniqueId || 'fan';
+      this.gImg = gImg; this.uImg = uImg;
+      this.unitCoins = unitCoins; this.repeat = Math.min(10, Math.max(1, repeat));
+      this.t = 0; this.frame = 0; this.state = 'FLYING';
+      this.dropProgress = 0; this.dropped = false;
+      this.dsx = 0; this.dsy = 0;
+      this.heartY = 0; this.heartAlpha = 0; this.labelAlpha = 1;
+      const spdSetting = Math.max(1, Math.min(10, Number(cfg().vehicleSpeeds?.[vId]) || 5));
+      this.spd = this.def.spd * (spdSetting / 5);
+      this.h = Math.max(20, Number(cfg().vehicleSizes?.[vId]) || this.def.h);
+    }
+    V2Vehicle.prototype.pos = function (t) { return v2Bezier(t, this.def.p[0], this.def.p[1], this.def.p[2]); };
+    V2Vehicle.prototype.waiting = function (idx) {
+      if (idx === 0) return false;
+      const prev = v2Vehicles[idx - 1];
+      return prev.state !== 'DONE' && this.t + (Number(cfg().vehicleTGap) || 1) > prev.t && this.state === 'FLYING' && this.t === 0;
+    };
+    V2Vehicle.prototype.update = function (idx) {
+      if (this.waiting(idx)) return;
+      this.frame += 1;
+      if (this.state === 'FLYING') {
+        this.t = Math.min(1, this.t + this.spd);
+        if (!this.dropped && this.t >= this.def.dropT) {
+          this.dropped = true;
+          const gp = this.giftWorldPos();
+          this.dsx = gp.x; this.dsy = gp.y; this.dropProgress = 0; this.state = 'DROPPING';
+        }
+        if (this.t >= 1) this.state = 'EXITING';
+      } else if (this.state === 'DROPPING') {
+        this.dropProgress = Math.min(1, this.dropProgress + 0.028);
+        this.t = Math.min(1, this.t + this.spd);
+        if (this.dropProgress >= 1) {
+          this.landGifts();
+          this.state = 'CHEERING';
+          this.heartY = this.pos(this.t).y - 40; this.heartAlpha = 1; this.labelAlpha = 1;
+        }
+      } else if (this.state === 'CHEERING') {
+        this.t = Math.min(1, this.t + this.spd);
+        this.heartY -= 1; this.heartAlpha -= 0.016; this.labelAlpha -= 0.012;
+        if (this.heartAlpha <= 0) this.state = 'EXITING';
+      } else if (this.state === 'EXITING') {
+        this.t = Math.min(1, this.t + this.spd);
+        if (this.t >= 1) this.state = 'DONE';
+      }
+    };
+    V2Vehicle.prototype.giftWorldPos = function () {
+      const p = this.pos(this.t);
+      const k = this.h / this.def.h;
+      return { x: p.x + this.def.gift[0] * k, y: p.y + this.def.gift[1] * k };
+    };
+    V2Vehicle.prototype.landGifts = function () {
+      const box = jarBoxNow();
+      const r = giftRadiusFor(this.unitCoins);
+      for (let i = 0; i < this.repeat; i++) {
+        entities.push({
+          img: this.gImg, coins: this.unitCoins,
+          x: box.cx + (Math.random() - 0.5) * r * 3, y: box.cy - box.jh / 2 - 18 - i * r * 0.22,
+          vx: (Math.random() - 0.5) * 2, vy: 3.2, r,
+        });
+        jarDroppedCounter += 1;
+        if (cfg().autoShakeEnabled !== false && jarDroppedCounter % 30 === 0) triggerJarShakeImpulse();
+      }
+      sfx('pop');
+    };
+    V2Vehicle.prototype.draw = function () {
+      const d = this.def;
+      const p = this.pos(this.t);
+      const ang = v2BezierAngle(this.t, d.p[0], d.p[1], d.p[2]);
+      const k = this.h / 100;
+      const f = this.frame;
+      const flip = d.flip === true;
+      ctx.save();
+      ctx.translate(p.x, p.y + (d.bob ? Math.sin(f * 0.07) * d.bob : 0) - (d.hop ? Math.abs(Math.sin(f * 0.22)) * d.hop : 0));
+      if (d.rot) ctx.rotate((flip ? ang - Math.PI : ang) * d.rot);
+      ctx.scale(flip ? -k : k, k);
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 2;
+      (V2_DRAW[this.vId] || V2_DRAW.plane)(f);
+      // Sender profile avatar riding the vehicle
+      const rr = 23 * (d.rr || 1);
+      ctx.lineWidth = 3;
+      ctx.save();
+      drawCircleImg(this.uImg, d.rider[0], d.rider[1], rr, '🙂');
+      ctx.restore();
+      v2Circle(d.rider[0], d.rider[1], rr, null, '#ffffff');
+      // Gift carried until the drop
+      if (this.state === 'FLYING') {
+        const gr = giftRadiusFor(this.unitCoins) * (100 / this.h);
+        drawCircleImg(this.gImg, d.gift[0] * (100 / d.h), d.gift[1] * (100 / d.h), Math.max(8, gr), '🎁');
+      }
+      ctx.restore();
+
+      // Gift thrown in an arc toward the jar mouth
+      if (this.state === 'DROPPING') {
+        const box = jarBoxNow();
+        const pr = this.dropProgress;
+        const ease = pr * pr * (3 - 2 * pr);
+        const tx = box.cx, ty = box.cy - box.jh / 2 - 18;
+        const gx = this.dsx + (tx - this.dsx) * ease;
+        const gy = this.dsy + (ty - this.dsy) * ease - Math.sin(pr * Math.PI) * d.arc;
+        for (let n = 0; n < Math.min(3, this.repeat); n++) {
+          drawCircleImg(this.gImg, gx + n * 6, gy - n * 4, giftRadiusFor(this.unitCoins), '🎁');
+        }
+      }
+
+      // Nickname label + cheering heart
+      if (this.labelAlpha > 0) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, this.labelAlpha));
+        ctx.font = 'bold 15px Kanit, sans-serif';
+        const txt = `@${String(this.nick).slice(0, 14)}`;
+        const tw = ctx.measureText(txt).width + 18;
+        ctx.fillStyle = 'rgba(21,8,16,0.82)';
+        ctx.beginPath(); ctx.roundRect(p.x - tw / 2, p.y + this.h * 0.62, tw, 22, 11); ctx.fill();
+        ctx.fillStyle = '#fce7f3'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(txt, p.x, p.y + this.h * 0.62 + 11);
+        ctx.restore();
+      }
+      if (this.state === 'CHEERING' && this.heartAlpha > 0) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, this.heartAlpha);
+        ctx.font = '34px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('💖', p.x + Math.sin(this.heartY * 0.08) * 8, this.heartY);
+        ctx.restore();
+      }
+    };
+
+    function jarBoxNow() {
+      return gameId === 'jar-gift-v2' ? getJarBox(800, 400, 1600, 800) : getJarBox(W / 2, H / 2);
+    }
+
     const vehicleQueue = [];
     const splashParticles = [];
     let jarDroppedCounter = 0;
@@ -430,15 +799,15 @@
       return Math.round(base + bonus);
     }
 
-    function getJarBox(cx, cy) {
+    function getJarBox(cx, cy, ww = W, wh = H) {
       const sk = JAR_SKIN_THEMES[cfg().jarSkin] || JAR_SKIN_THEMES['jar-songkran'];
-      let jw = Math.min(300, Math.max(210, W * 0.38));
-      let jh = Math.min(330, Math.max(240, H * 0.48));
+      let jw = Math.min(300, Math.max(210, ww * 0.38));
+      let jh = Math.min(330, Math.max(240, wh * 0.48));
       if (sk.shape === 'wide') { jw *= 1.18; jh *= 0.86; }
       else if (sk.shape === 'tall') { jw *= 0.86; jh *= 1.1; }
       else if (sk.shape === 'big') { jw *= 1.16; jh *= 1.08; }
       else if (sk.shape === 'phone') { jw *= 0.9; jh *= 1.08; }
-      return { cx, cy: cy + H * 0.08, jw, jh, sk };
+      return { cx, cy: cy + wh * 0.08, jw, jh, sk };
     }
 
     function drawJarStickersLayer(box, layerName) {
@@ -617,7 +986,7 @@
       const keep = entities.filter((e) => (e.coins || 1) > limit);
       entities.length = 0;
       keep.forEach((k) => entities.push(k));
-      const box = getJarBox(W / 2, H / 2);
+      const box = jarBoxNow();
       for (let k = 0; k < 16; k++) {
         const a = (k / 16) * Math.PI * 2;
         splashParticles.push({ x: box.cx, y: box.cy, vx: Math.cos(a) * 5, vy: Math.sin(a) * 5 - 2, color: '#fbbf24', life: 36 });
@@ -766,10 +1135,10 @@
               : Object.keys(V2_VEHICLE_SPECS);
             const pool = enabled.length ? enabled : ['rocket', 'plane', 'ship', 'tuktuk', 'ufo'];
             const vId = pool[Math.floor(Math.random() * pool.length)];
-            vehicleQueue.push({ vId, img: gImg, head: uImg, nick: g.nickname || g.uniqueId, coins: unitCoins });
+            if (i === 0) v2Vehicles.push(new V2Vehicle(vId, g, gImg, uImg, unitCoins, Math.max(1, g.repeatCount || 1)));
           } else {
             setTimeout(() => {
-              const box = getJarBox(W / 2, H / 2);
+              const box = jarBoxNow();
               if (gameId === 'jar-gift-v0') {
                 entities.push({ img: gImg, coins: unitCoins, x: box.cx + (Math.random() - 0.5) * (box.jw * 0.48), y: box.cy - box.jh / 2 - 40, vx: (Math.random() - 0.5) * 2.5, vy: 2.5, r: giftRadiusFor(unitCoins) });
                 jarDroppedCounter += 1;
@@ -943,34 +1312,17 @@
       } else if (['jar-gift-v0', 'jar-gift-v1', 'jar-gift-v2', 'jar-gift-v3'].includes(gameId)) {
         if (shakePower > 0.1) shakePower *= 0.91;
         else shakePower = 0;
+        const isV2 = gameId === 'jar-gift-v2';
+        const ww = isV2 ? 1600 : W, wh = isV2 ? 800 : H;
+        ctx.save();
+        if (isV2) {
+          const wsc = Math.min(W / 1600, H / 800);
+          ctx.translate((W - 1600 * wsc) / 2, (H - 800 * wsc) / 2);
+          ctx.scale(wsc, wsc);
+        }
         const jxOff = shakePower > 0 ? Math.sin(tFrame * 1.1) * shakePower * 0.7 : 0;
         const jyOff = shakePower > 0 ? Math.cos(tFrame * 1.4) * shakePower * 0.35 : 0;
-        const box = getJarBox(cx + jxOff, cy + jyOff);
-
-        // Spawn queued Jar-Gift-v2 vehicles respecting vehicleTGap!
-        if (gameId === 'jar-gift-v2' && vehicleQueue.length > 0) {
-          const tGapThreshold = Math.min(0.65, Math.max(0.05, (Number(cfg().vehicleTGap) || 1) * 0.12));
-          const youngestVehicle = subEntities.filter((s) => s.kind === 'v2_vehicle').reduce((minT, s) => Math.min(minT, s.t), 99);
-          if (youngestVehicle >= tGapThreshold) {
-            const nextV = vehicleQueue.shift();
-            const spec = V2_VEHICLE_SPECS[nextV.vId] || V2_VEHICLE_SPECS.rocket;
-            const spdSetting = Math.max(1, Math.min(10, Number(cfg().vehicleSpeeds?.[nextV.vId]) || 5));
-            const sizePx = Math.max(40, Math.min(400, Number(cfg().vehicleSizes?.[nextV.vId]) || 150));
-            subEntities.push({
-              kind: 'v2_vehicle',
-              vId: nextV.vId,
-              spec,
-              t: 0,
-              dt: spec.baseSpd * (spdSetting / 5),
-              sizePx,
-              dropped: false,
-              img: nextV.img,
-              head: nextV.head,
-              nick: nextV.nick,
-              coins: nextV.coins || 1,
-            });
-          }
-        }
+        const box = getJarBox(ww / 2 + jxOff, wh / 2 + jyOff, ww, wh);
 
         // Draw Jar Back + Water + Body Stickers first
         drawJarSceneBackAndWater(box);
@@ -1083,81 +1435,6 @@
               if (cfg().autoShakeEnabled !== false && jarDroppedCounter % 30 === 0) triggerJarShakeImpulse();
               subEntities.splice(i, 1);
             }
-          } else if (s.kind === 'v2_vehicle') {
-            s.t += s.dt;
-            const t = s.t, mt = 1 - t;
-            const [x0, y0] = [s.spec.p0[0] * W, s.spec.p0[1] * H];
-            const [x1, y1] = [s.spec.p1[0] * W, s.spec.p1[1] * H];
-            const [x2, y2] = [s.spec.p2[0] * W, s.spec.p2[1] * H];
-            const vx = mt * mt * x0 + 2 * mt * t * x1 + t * t * x2;
-            const vy = mt * mt * y0 + 2 * mt * t * y1 + t * t * y2;
-            const dx = 2 * mt * (x1 - x0) + 2 * t * (x2 - x1);
-            const dy = 2 * mt * (y1 - y0) + 2 * t * (y2 - y1);
-            const flipLeft = dx < 0;
-            const tilt = Math.max(-0.42, Math.min(0.42, Math.atan2(dy, Math.abs(dx)) * (flipLeft ? -0.55 : 0.55)));
-            const drawSz = Math.max(38, Math.min(130, s.sizePx * 0.42));
-
-            ctx.save();
-            ctx.translate(vx, vy);
-            ctx.rotate(tilt);
-            if (flipLeft) ctx.scale(-1, 1);
-            // Exhaust / Sparkle trail
-            ctx.fillStyle = 'rgba(244,114,182,0.45)';
-            ctx.beginPath();
-            ctx.arc(-drawSz * 0.55, Math.sin(tFrame * 0.5) * 4, drawSz * 0.16, 0, Math.PI * 2);
-            ctx.fill();
-            // Vehicle Body
-            ctx.font = `${Math.round(drawSz)}px sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(s.spec.emoji, 0, 0);
-            ctx.restore();
-
-            // Sender Profile Avatar Rider + Carry Gift before drop
-            drawCircleImg(s.head, vx, vy - drawSz * 0.48, Math.max(13, drawSz * 0.24), '🧑‍🚀');
-            ctx.save();
-            ctx.fillStyle = 'rgba(21,8,16,0.78)';
-            ctx.beginPath(); ctx.roundRect(vx - 46, vy - drawSz * 0.48 - 28, 92, 16, 8); ctx.fill();
-            ctx.fillStyle = '#fce7f3'; ctx.font = 'bold 10.5px Kanit, sans-serif'; ctx.textAlign = 'center';
-            ctx.fillText(`@${String(s.nick || 'fan').slice(0, 12)}`, vx, vy - drawSz * 0.48 - 16);
-            ctx.restore();
-
-            if (!s.dropped) {
-              drawCircleImg(s.img, vx, vy + drawSz * 0.36, 15, '🎁');
-              if (s.t >= s.spec.dropT) {
-                s.dropped = true;
-                subEntities.push({
-                  kind: 'v2_drop_arc',
-                  p: 0,
-                  sx: vx, sy: vy + drawSz * 0.3,
-                  tx: box.cx + (Math.random() - 0.5) * (box.jw * 0.38),
-                  ty: box.cy - box.jh / 2 - 6,
-                  img: s.img,
-                  coins: s.coins,
-                });
-              }
-            }
-            if (s.t >= 1.05) subEntities.splice(i, 1);
-          } else if (s.kind === 'v2_drop_arc') {
-            s.p += 0.042;
-            const p = Math.min(1, s.p);
-            const ax = s.sx + (s.tx - s.sx) * p;
-            const ay = s.sy + (s.ty - s.sy) * p - Math.sin(p * Math.PI) * 58;
-            drawCircleImg(s.img, ax, ay, Math.max(14, giftRadiusFor(s.coins) * 0.85), '🎁');
-            if (s.p >= 1) {
-              entities.push({
-                img: s.img,
-                coins: s.coins || 1,
-                x: s.tx,
-                y: s.ty,
-                vx: (Math.random() - 0.5) * 2.2,
-                vy: 3.4,
-                r: giftRadiusFor(s.coins || 1),
-              });
-              jarDroppedCounter += 1;
-              if (cfg().autoShakeEnabled !== false && jarDroppedCounter % 30 === 0) triggerJarShakeImpulse();
-              subEntities.splice(i, 1);
-            }
           } else if (s.kind === 'relay') {
             s.progress += 0.018;
             for (let k = 0; k < 4; k++) {
@@ -1174,6 +1451,14 @@
             }
           }
         }
+        if (isV2) {
+          for (let vi = 0; vi < v2Vehicles.length; vi++) v2Vehicles[vi].update(vi);
+          for (let vi = 0; vi < v2Vehicles.length; vi++) {
+            if (!v2Vehicles[vi].waiting(vi)) v2Vehicles[vi].draw();
+          }
+          for (let vi = v2Vehicles.length - 1; vi >= 0; vi--) if (v2Vehicles[vi].state === 'DONE') v2Vehicles.splice(vi, 1);
+        }
+        ctx.restore();
       } else if (gameId === 'crane-game') {
         // Arcade Cabinet
         ctx.strokeStyle = '#e83e96'; ctx.lineWidth = 5;
@@ -1617,7 +1902,7 @@
         const u = demoNames[Math.floor(Math.random() * demoNames.length)];
         airEnergy = Math.min(100, airEnergy + 30);
         onGiftEvent({ uniqueId: u, nickname: u, giftName: 'Doughnut', diamondCount: 30, repeatCount: 1, totalCoins: 30 });
-      }, 3600);
+      }, gameId === 'jar-gift-v2' ? 6500 : 3600);
     }
 
     // Socket Bindings
@@ -1661,7 +1946,7 @@
         if (evt.action === 'clear' || evt.action === 'reset') {
           entities.length = 0;
           subEntities.length = 0;
-          vehicleQueue.length = 0;
+          vehicleQueue.length = 0; v2Vehicles.length = 0;
           splashParticles.length = 0;
           shelfCounts.clear();
           if (gameId === 'gifts-show') renderGiftsShow();
