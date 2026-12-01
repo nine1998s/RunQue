@@ -153,21 +153,21 @@
 
     .current-note {
       font-family: 'Mitr', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: clamp(14px, 2.2vw, 17px);
-      font-weight: 600;
-      line-height: 1.35;
-      letter-spacing: 0.15px;
+      font-size: clamp(13px, 1.9vw, 15px);
+      font-weight: 500;
+      line-height: 1.3;
+      letter-spacing: 0.1px;
       color: #ffffff;
-      margin-top: 8px;
+      margin-top: 6px;
       background: rgba(15, 23, 42, 0.85);
       border: 2px solid rgba(37, 244, 238, 0.65);
-      padding: 7px 11px;
-      border-radius: 10px;
+      padding: 5px 10px;
+      border-radius: 9px;
       word-break: break-word;
       display: flex;
       flex-direction: column;
-      gap: 3px;
-      max-height: 74px;
+      gap: 2px;
+      max-height: 50px;
       overflow: hidden;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
     }
@@ -260,20 +260,22 @@
 
     .wait-note {
       font-family: 'Mitr', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: clamp(12px, 1.8vw, 14px);
+      font-size: 11.5px;
       font-weight: 500;
-      line-height: 1.3;
+      line-height: 1.25;
       color: #ffffff;
       background: rgba(15, 23, 42, 0.65);
-      padding: 4px 8px;
-      border-radius: 8px;
-      margin-top: 4px;
-      word-break: break-word;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      max-height: 44px;
+      padding: 3px 7px;
+      border-radius: 7px;
+      margin-top: 3px;
+      max-height: 24px;
       overflow: hidden;
+    }
+
+    .wait-note .note-line {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .more-text {
@@ -1907,7 +1909,9 @@
     }
 
     body[data-theme="marmot"] .jar-top-list {
-      max-height: 145px;
+      height: 114px;
+      max-height: 114px;
+      overflow: hidden;
     }
 
     body[data-theme="marmot"] .mm-jar-companion-row {
@@ -1916,8 +1920,9 @@
       justify-content: space-between;
       gap: 4px;
       margin-top: auto;
-      padding-top: 4px;
-      min-height: 112px;
+      padding-top: 2px;
+      height: 108px;
+      min-height: 108px;
       flex-shrink: 0;
       position: relative;
     }
@@ -1928,16 +1933,16 @@
       flex-direction: column;
       align-items: center;
       justify-content: flex-end;
-      width: 100px;
-      min-height: 108px;
+      width: 96px;
+      min-height: 104px;
       flex-shrink: 0;
       z-index: 7;
     }
 
     body[data-theme="marmot"] .mm-react-sprite {
       display: block;
-      max-width: 98px;
-      max-height: 108px;
+      max-width: 94px;
+      max-height: 102px;
       width: auto;
       height: auto;
       object-fit: contain;
@@ -2565,7 +2570,10 @@
         </div>
         <div class="jar-top-col">
           <div>
-            <div class="jar-top-title">🏆 Top คนให้ของขวัญ</div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:2px;">
+              <div class="jar-top-title">🏆 Top คนให้ของขวัญ</div>
+              <span id="jarPageBadge" style="display:none; font-size:11px; font-weight:800; color:#9A5B13; background:rgba(255,255,255,0.85); padding:1px 7px; border-radius:999px; border:1.5px solid rgba(154,91,19,0.35); flex-shrink:0;"></span>
+            </div>
             <div class="jar-top-list" id="jarTopList">
               <div class="jar-top-empty">ยังไม่มีผู้ส่งของขวัญ</div>
             </div>
@@ -2846,7 +2854,7 @@
       updateJarCounters(jarTotalGifts);
     }
 
-    const JAR_TOP_PAGE_SIZE = 5;
+    const JAR_TOP_PAGE_SIZE = 4;
     let jarTopAllSenders = [];
     let jarTopPageIdx = 0;
 
@@ -2859,22 +2867,25 @@
 
     function renderJarTopPage() {
       const el = document.getElementById('jarTopList');
-      const titleEl = document.querySelector('.jar-top-title');
+      const badgeEl = document.getElementById('jarPageBadge');
       if (!el) return;
 
       const list = jarTopAllSenders;
       if (list.length === 0) {
-        if (titleEl) titleEl.textContent = '🏆 Top คนให้ของขวัญ';
+        if (badgeEl) badgeEl.style.display = 'none';
         el.innerHTML = `<div class="jar-top-empty">ยังไม่มีผู้ส่งของขวัญ</div>`;
         return;
       }
 
       const totalPages = Math.max(1, Math.ceil(list.length / JAR_TOP_PAGE_SIZE));
       if (jarTopPageIdx >= totalPages) jarTopPageIdx = 0;
-      if (titleEl) {
-        titleEl.textContent = totalPages > 1
-          ? `🏆 Top คนให้ของขวัญ (${jarTopPageIdx + 1}/${totalPages})`
-          : '🏆 Top คนให้ของขวัญ';
+      if (badgeEl) {
+        if (totalPages > 1) {
+          badgeEl.style.display = 'inline-block';
+          badgeEl.textContent = `${jarTopPageIdx + 1}/${totalPages}`;
+        } else {
+          badgeEl.style.display = 'none';
+        }
       }
 
       const start = jarTopPageIdx * JAR_TOP_PAGE_SIZE;

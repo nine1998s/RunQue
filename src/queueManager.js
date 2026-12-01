@@ -191,7 +191,7 @@ class QueueManager {
       giftJar: {
         totalCount: this.state.giftJar?.totalCount || 0,
         recentGifts: this.state.giftJar?.recentGifts || [],
-        topSenders: this.getTopGiftSenders(5),
+        topSenders: this.getTopGiftSenders(50),
       },
     };
   }
