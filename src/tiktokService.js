@@ -17,9 +17,25 @@ function pickImageUrl(img) {
 }
 
 class TikTokService {
-  constructor({ onGift, onChat, onStatus }) {
+  constructor({
+    onGift,
+    onGiftStreak,
+    onChat,
+    onLike,
+    onFollow,
+    onShare,
+    onMember,
+    onSubscribe,
+    onStatus,
+  }) {
     this.onGift = typeof onGift === 'function' ? onGift : () => {};
+    this.onGiftStreak = typeof onGiftStreak === 'function' ? onGiftStreak : () => {};
     this.onChat = typeof onChat === 'function' ? onChat : () => {};
+    this.onLike = typeof onLike === 'function' ? onLike : () => {};
+    this.onFollow = typeof onFollow === 'function' ? onFollow : () => {};
+    this.onShare = typeof onShare === 'function' ? onShare : () => {};
+    this.onMember = typeof onMember === 'function' ? onMember : () => {};
+    this.onSubscribe = typeof onSubscribe === 'function' ? onSubscribe : () => {};
     this.onStatus = typeof onStatus === 'function' ? onStatus : () => {};
     this.connection = null;
     this.giftCatalogById = new Map();
@@ -31,6 +47,7 @@ class TikTokService {
       username: '',
       roomId: null,
       viewerCount: 0,
+      followerCount: null,
       error: null,
       connectedAt: null,
     };
@@ -103,6 +120,34 @@ class TikTokService {
   _updateStatus(patch) {
     this.status = { ...this.status, ...patch };
     this.onStatus(this.getStatus());
+  }
+
+  _normalizeUser(rawData) {
+    const user = rawData?.user || {};
+    const uniqueId = user.displayId || user.uniqueId || rawData?.uniqueId || 'viewer';
+    const nickname = user.nickname || rawData?.nickname || uniqueId;
+    const userId = String(user.idStr || user.id || user.userId || rawData?.userId || uniqueId);
+    const profilePictureUrl =
+      rawData?.profilePictureUrl ||
+      pickImageUrl(user.avatarLarge) ||
+      pickImageUrl(user.avatarThumb) ||
+      pickImageUrl(user.profilePicture) ||
+      '';
+    const badges = Array.isArray(user.badgeList) ? user.badgeList : [];
+    const isModerator = Boolean(
+      rawData?.isModerator || badges.some((b) => Number(b?.sceneType) === 1)
+    );
+    const isSubscriber = Boolean(
+      rawData?.isSubscriber || badges.some((b) => [4, 7].includes(Number(b?.sceneType)))
+    );
+    return {
+      userId,
+      uniqueId,
+      nickname,
+      profilePictureUrl,
+      isModerator,
+      isSubscriber,
+    };
   }
 
   _normalizeGift(data) {
@@ -267,19 +312,83 @@ class TikTokService {
 
     conn.on(WebcastEvent.CHAT, (rawData) => {
       if (this.connection !== conn) return;
-      const user = rawData?.user || {};
-      const uniqueId = user.displayId || user.uniqueId || rawData?.uniqueId || '';
-      const userId = String(user.idStr || user.id || user.userId || uniqueId || '');
-      const nickname = user.nickname || uniqueId;
+      const u = this._normalizeUser(rawData);
       const comment = String(rawData?.content || rawData?.comment || '').trim();
-      if (!comment || (!uniqueId && !userId)) return;
+      const rawEmotes = Array.isArray(rawData?.emotes) ? rawData.emotes : [];
+      const emoteUrls = rawEmotes
+        .map((e) => pickImageUrl(e?.emote?.image) || e?.emoteImageUrl || '')
+        .filter(Boolean);
+      if (!comment && emoteUrls.length === 0) return;
 
-      this.onChat({ userId, uniqueId, nickname, comment });
+      this.onChat({ ...u, comment, emoteUrls });
     });
+
+    if (WebcastEvent.EMOTE) {
+      conn.on(WebcastEvent.EMOTE, (rawData) => {
+        if (this.connection !== conn) return;
+        const u = this._normalizeUser(rawData);
+        const rawEmotes = Array.isArray(rawData?.emoteList || rawData?.emotes)
+          ? (rawData.emoteList || rawData.emotes)
+          : [];
+        const emoteUrls = rawEmotes
+          .map((e) => pickImageUrl(e?.image) || e?.emoteImageUrl || '')
+          .filter(Boolean);
+        if (emoteUrls.length === 0) return;
+        this.onChat({ ...u, comment: '', emoteUrls });
+      });
+    }
+
+    if (WebcastEvent.LIKE) {
+      conn.on(WebcastEvent.LIKE, (rawData) => {
+        if (this.connection !== conn) return;
+        const u = this._normalizeUser(rawData);
+        const likeCount = Math.max(1, Number(rawData?.likeCount ?? rawData?.count ?? 1));
+        const totalLikeCount = Number(rawData?.totalLikeCount ?? rawData?.total ?? 0);
+        this.onLike({ ...u, likeCount, totalLikeCount });
+      });
+    }
+
+    if (WebcastEvent.FOLLOW) {
+      conn.on(WebcastEvent.FOLLOW, (rawData) => {
+        if (this.connection !== conn) return;
+        const u = this._normalizeUser(rawData);
+        const followCount = Number(rawData?.followCount ?? 0);
+        if (followCount > 0) {
+          this._updateStatus({ followerCount: followCount });
+        }
+        this.onFollow({ ...u, followCount });
+      });
+    }
+
+    if (WebcastEvent.SHARE) {
+      conn.on(WebcastEvent.SHARE, (rawData) => {
+        if (this.connection !== conn) return;
+        const u = this._normalizeUser(rawData);
+        const shareCount = Number(rawData?.shareCount ?? 0);
+        this.onShare({ ...u, shareCount });
+      });
+    }
+
+    if (WebcastEvent.MEMBER) {
+      conn.on(WebcastEvent.MEMBER, (rawData) => {
+        if (this.connection !== conn) return;
+        const u = this._normalizeUser(rawData);
+        this.onMember({ ...u });
+      });
+    }
+
+    if (WebcastEvent.SUB_NOTIFY) {
+      conn.on(WebcastEvent.SUB_NOTIFY, (rawData) => {
+        if (this.connection !== conn) return;
+        const u = this._normalizeUser(rawData);
+        this.onSubscribe({ ...u });
+      });
+    }
 
     conn.on(WebcastEvent.GIFT, (rawData) => {
       if (this.connection !== conn) return;
       const gift = this._normalizeGift(rawData);
+      this.onGiftStreak(gift);
       console.log(
         `[TikTokService] Gift received: @${gift.uniqueId} -> ${gift.giftName} x${gift.repeatCount} (${gift.diamondCount} coins, type=${gift.giftType}, repeatEnd=${gift.repeatEnd})`
       );
@@ -295,9 +404,15 @@ class TikTokService {
 
     try {
       const state = await conn.connect();
+      const ownerFollowers = Number(
+        state?.roomInfo?.owner?.followInfo?.followerCount ??
+        state?.roomInfo?.data?.owner?.follow_info?.follower_count ??
+        NaN
+      );
       this._updateStatus({
         state: 'connected',
         roomId: state?.roomId || null,
+        followerCount: Number.isNaN(ownerFollowers) ? this.status.followerCount : ownerFollowers,
         error: null,
         connectedAt: new Date().toISOString(),
       });

@@ -5,6 +5,7 @@ const multer = require('multer');
 const { Server } = require('socket.io');
 const QueueManager = require('./src/queueManager');
 const TikTokService = require('./src/tiktokService');
+const OverlayHub = require('./src/overlayHub');
 const { generatePromptPayQR, verifySlip } = require('./src/paymentService');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -25,10 +26,17 @@ const queueManager = new QueueManager((queueState) => {
   io.emit('state:update', queueState);
 });
 
+const overlayHub = new OverlayHub({
+  onBroadcast: (event, payload) => {
+    io.emit(event, payload);
+  },
+});
+
 const tiktokService = new TikTokService({
   onGift: (gift) => {
     const result = queueManager.enqueueGift(gift);
     queueManager.recordJarGift(gift);
+    overlayHub.handleGift(gift);
     io.emit('gift:received', {
       gift,
       added: result.added,
@@ -37,8 +45,12 @@ const tiktokService = new TikTokService({
       timestamp: new Date().toISOString(),
     });
   },
+  onGiftStreak: (gift) => {
+    overlayHub.handleGiftStreak(gift);
+  },
   onChat: (chat) => {
     queueManager.attachChatQuestion(chat);
+    overlayHub.handleChat(chat);
     const freeRes = queueManager.handleFreeQueueChat(chat);
     if (freeRes.matched) {
       io.emit('free:joined', {
@@ -49,7 +61,23 @@ const tiktokService = new TikTokService({
       });
     }
   },
+  onLike: (like) => {
+    overlayHub.handleLike(like);
+  },
+  onFollow: (follow) => {
+    overlayHub.handleFollow(follow);
+  },
+  onShare: (share) => {
+    overlayHub.handleShare(share);
+  },
+  onMember: (member) => {
+    overlayHub.handleMember(member);
+  },
+  onSubscribe: (sub) => {
+    overlayHub.handleSubscribe(sub);
+  },
   onStatus: (status) => {
+    overlayHub.handleStatus(status);
     io.emit('tiktok:status', status);
   },
 });
@@ -63,6 +91,14 @@ app.get('/health', (_req, res) => {
 
 app.get(['/overlay', '/overlay-jar', '/overlay-queue'], (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'overlay.html'));
+});
+
+app.get(['/overlays', '/tiktok/obsoverlays'], (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'overlays.html'));
+});
+
+app.get('/widget/:widgetId', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'widget.html'));
 });
 
 app.get('/pay', (_req, res) => {
@@ -302,6 +338,7 @@ app.post('/api/queue/simulate', async (req, res) => {
 
   const result = queueManager.enqueueGift(gift);
   queueManager.recordJarGift(gift);
+  overlayHub.handleGift(gift);
   io.emit('gift:received', {
     gift,
     added: result.added,
@@ -414,9 +451,105 @@ app.put('/api/free-queue/item/:id/note', (req, res) => {
   res.json({ ok: true, item });
 });
 
+// ==========================================
+// TikFinity Overlays Module APIs
+// ==========================================
+app.get('/api/overlays/state', (_req, res) => {
+  res.json({
+    ok: true,
+    overlays: overlayHub.getPublicState(),
+    queue: queueManager.getState(),
+    tiktok: tiktokService.getStatus(),
+  });
+});
+
+app.put('/api/overlays/widget/:id', (req, res) => {
+  const cfg = overlayHub.updateWidgetConfig(req.params.id, req.body || {});
+  res.json({ ok: true, config: cfg });
+});
+
+app.post('/api/overlays/test/:id', async (req, res) => {
+  await tiktokService.loadGiftCatalog().catch(() => {});
+  overlayHub.triggerTest(req.params.id, (name) => tiktokService.findGiftCatalogEntry(name));
+  res.json({ ok: true });
+});
+
+app.post('/api/overlays/reset-stats', (_req, res) => {
+  const state = overlayHub.resetStreamStats();
+  res.json({ ok: true, overlays: state });
+});
+
+app.put('/api/overlays/followers-base', (req, res) => {
+  overlayHub.setBaseFollowers(req.body?.baseFollowers);
+  res.json({ ok: true, overlays: overlayHub.getPublicState() });
+});
+
+app.put('/api/overlays/goals/:type', (req, res) => {
+  const goal = overlayHub.updateGoal(req.params.type, req.body || {});
+  if (!goal) return res.status(404).json({ ok: false, error: 'Invalid goal type' });
+  res.json({ ok: true, goal });
+});
+
+app.post('/api/overlays/goals/:type/reset', (req, res) => {
+  const goal = overlayHub.resetGoal(req.params.type);
+  if (!goal) return res.status(404).json({ ok: false, error: 'Invalid goal type' });
+  res.json({ ok: true, goal });
+});
+
+app.put('/api/overlays/counters', (req, res) => {
+  const state = overlayHub.updateCounters(req.body || {});
+  res.json({ ok: true, overlays: state });
+});
+
+app.post('/api/overlays/counters/reset', (_req, res) => {
+  const state = overlayHub.resetCounters();
+  res.json({ ok: true, overlays: state });
+});
+
+app.post('/api/overlays/timer/action', (req, res) => {
+  const state = overlayHub.controlTimer(req.body || {});
+  res.json({ ok: true, overlays: state });
+});
+
+app.post('/api/overlays/coinmatch/action', (req, res) => {
+  const state = overlayHub.controlCoinMatch(req.body || {});
+  res.json({ ok: true, overlays: state });
+});
+
+app.put('/api/overlays/wheel', (req, res) => {
+  const wheel = overlayHub.updateWheel(req.body || {});
+  res.json({ ok: true, wheel });
+});
+
+app.post('/api/overlays/wheel/spin', (req, res) => {
+  const spin = overlayHub.spinWheel(req.body?.triggeredBy || 'Admin');
+  res.json({ ok: true, spin });
+});
+
+app.put('/api/overlays/penalty', (req, res) => {
+  const state = overlayHub.updatePenalty(req.body || {});
+  res.json({ ok: true, overlays: state });
+});
+
+app.post('/api/overlays/penalty/reset', (_req, res) => {
+  const state = overlayHub.resetPenalty();
+  res.json({ ok: true, overlays: state });
+});
+
+app.put('/api/overlays/socials', (req, res) => {
+  const socials = overlayHub.updateSocials(req.body || {});
+  res.json({ ok: true, socialRotator: socials });
+});
+
+app.put('/api/overlays/actions', (req, res) => {
+  const rules = overlayHub.updateActions(req.body?.rules || []);
+  res.json({ ok: true, actionRules: rules });
+});
+
 io.on('connection', (socket) => {
   socket.emit('state:update', queueManager.getState());
   socket.emit('tiktok:status', tiktokService.getStatus());
+  socket.emit('overlays:state', overlayHub.getPublicState());
 });
 
 server.listen(PORT, '0.0.0.0', () => {

@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Overlay Widget</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;700;800&family=Kanit:wght@400;600;700&family=Mitr:wght@400;500;600&family=Prompt:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    :root {
+      --w-bg: rgba(15, 18, 28, 0.84);
+      --w-font: #ffffff;
+      --w-accent: #25f4ee;
+      --w-pink: #fe2c55;
+      --w-gold: #fbbf24;
+      --w-green: #10b981;
+      --w-family: 'Prompt', 'Mitr', -apple-system, BlinkMacSystemFont, sans-serif;
+      --w-size: 15px;
+      --w-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: var(--w-family);
+      font-size: var(--w-size);
+      color: var(--w-font);
+    }
+
+    #stage {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-origin: top left;
+      padding: 12px;
+    }
+
+    body.fullscreen-fx #stage {
+      padding: 0;
+    }
+
+    .card {
+      background: var(--w-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 16px;
+      padding: 14px 16px;
+      box-shadow: var(--w-shadow);
+      max-width: 440px;
+    }
+
+    .no-shadow .card, .no-shadow .pill-stat, .no-shadow .goal-wrap {
+      box-shadow: none !important;
+    }
+
+    .w-title {
+      font-size: 0.85em;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--w-accent);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .list { display: flex; flex-direction: column; gap: 7px; }
+
+    .row-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 11px;
+      padding: 7px 10px;
+      animation: slideFadeIn 0.28s ease-out;
+    }
+
+    .user-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: linear-gradient(135deg, var(--w-pink), var(--w-accent));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.8em;
+      color: #0f172a;
+      flex-shrink: 0;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .uname {
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .val-badge {
+      font-weight: 800;
+      color: var(--w-gold);
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .gift-icon {
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
+    }
+
+    /* Chat Box */
+    .chat-wrap {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 7px;
+      height: calc(100vh - 24px);
+      max-width: 420px;
+      overflow: hidden;
+    }
+    .chat-msg {
+      background: var(--w-bg);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 7px 11px;
+      box-shadow: var(--w-shadow);
+      animation: slideFadeIn 0.22s ease-out;
+      word-break: break-word;
+    }
+    .chat-emote { width: 22px; height: 22px; vertical-align: middle; object-fit: contain; margin: 0 2px; }
+
+    /* Goal Bar */
+    .goal-wrap {
+      background: var(--w-bg);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 12px 16px;
+      max-width: 460px;
+      box-shadow: var(--w-shadow);
+    }
+    .goal-bar-outer {
+      height: 26px;
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .goal-bar-outer.parallelogram {
+      border-radius: 6px;
+      transform: skewX(-16deg);
+    }
+    .goal-bar-fill {
+      height: 100%;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .goal-bar-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      font-weight: 800;
+      font-size: 0.85em;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.85);
+    }
+    .goal-bar-outer.parallelogram .goal-bar-label {
+      transform: skewX(16deg);
+    }
+
+    /* Pill Counter (Viewer / Follower) */
+    .pill-stat {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--w-bg);
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      padding: 9px 18px;
+      border-radius: 999px;
+      box-shadow: var(--w-shadow);
+      font-weight: 800;
+      font-size: 1.15em;
+    }
+    .live-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--w-pink);
+      box-shadow: 0 0 10px var(--w-pink);
+      animation: pulseDot 1.4s infinite;
+    }
+
+    /* Spotlight Card (Top Gift / Top Streak) */
+    .spotlight {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: linear-gradient(135deg, rgba(254,44,85,0.22), rgba(37,244,238,0.18)), var(--w-bg);
+      border: 1.5px solid var(--w-accent);
+      border-radius: 18px;
+      padding: 14px 18px;
+      max-width: 400px;
+      box-shadow: var(--w-shadow);
+    }
+    .spotlight-icon {
+      width: 54px; height: 54px; object-fit: contain;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.4));
+    }
+
+    /* Timer */
+    .timer-digits {
+      font-family: 'Exo 2', monospace;
+      font-size: 2.6em;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-align: center;
+      color: var(--w-accent);
+      text-shadow: 0 2px 12px rgba(37, 244, 238, 0.45);
+    }
+
+    /* Social Rotator */
+    .social-pop {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--w-bg);
+      border: 1.5px solid rgba(255,255,255,0.2);
+      border-radius: 999px;
+      padding: 10px 20px 10px 12px;
+      box-shadow: var(--w-shadow);
+      transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .social-pop.hidden {
+      opacity: 0;
+      transform: translateY(18px) scale(0.94);
+    }
+    .soc-icon {
+      width: 38px; height: 38px; border-radius: 50%;
+      display: grid; place-items: center; font-size: 18px; font-weight: 800; color: #fff;
+    }
+
+    /* Coin Jar Pro */
+    .cjar-wrap {
+      display: flex; align-items: flex-start; gap: 14px;
+    }
+    .cjar-vessel {
+      width: 160px; height: 210px;
+      border: 4px solid rgba(255,255,255,0.65);
+      border-top: 8px solid rgba(251, 191, 36, 0.9);
+      border-radius: 18px 18px 36px 36px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(37,244,238,0.14));
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 0 18px rgba(255,255,255,0.2), var(--w-shadow);
+    }
+    .cjar-item {
+      position: absolute;
+      width: 28px; height: 28px;
+      transition: top 0.75s cubic-bezier(0.32, 0.94, 0.45, 1.15);
+    }
+
+    /* Stream Buddies */
+    .buddy {
+      position: absolute;
+      bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: left 3.5s linear;
+      pointer-events: none;
+    }
+    .buddy-bubble {
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 12px;
+      margin-bottom: 5px;
+      max-width: 170px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+      animation: popScale 0.25s ease-out;
+    }
+    .buddy-avatar {
+      border-radius: 50%;
+      border: 2.5px solid var(--w-accent);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+      animation: buddyWalk 0.55s ease-in-out infinite alternate;
+      object-fit: cover;
+      background: var(--w-surface, #1e293b);
+    }
+
+    /* Action Alert Screen */
+    .action-popup {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--w-bg);
+      border: 2px solid var(--w-accent);
+      border-radius: 22px;
+      padding: 20px 28px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+      animation: popCenter 0.35s cubic-bezier(0.22, 1.25, 0.36, 1);
+      min-width: 280px;
+      max-width: 90vw;
+    }
+    .action-popup img {
+      width: 84px; height: 84px; object-fit: contain;
+      margin-bottom: 10px; border-radius: 16px;
+    }
+
+    canvas.fx-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    @keyframes slideFadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.82); }
+    }
+    @keyframes popScale {
+      from { opacity: 0; transform: scale(0.6); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes popCenter {
+      from { opacity: 0; transform: translate(-50%, -42%) scale(0.7); }
+      to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+    @keyframes buddyWalk {
+      from { transform: translateY(0) rotate(-4deg); }
+      to { transform: translateY(-6px) rotate(4deg); }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <script>
+    const socket = io();
+    const pathParts = window.location.pathname.split('/').filter(Boolean);
+    const widgetId = (pathParts[1] || 'chat').toLowerCase();
+    const params = new URLSearchParams(window.location.search);
+    const isPreview = params.get('preview') === '1';
+    const screenNum = Number(params.get('screen')) || 1;
+
+    const FULLSCREEN_WIDGETS = [
+      'firework', 'cannon', 'likefountain', 'emojify', 'fallingsnow', 'streambuddies', 'myactions'
+    ];
+    if (FULLSCREEN_WIDGETS.includes(widgetId)) {
+      document.body.classList.add('fullscreen-fx');
+    }
+
+    const stage = document.getElementById('stage');
+    let overlayState = null;
+    let queueState = null;
+
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function avatarHtml(u, size = 30) {
+      if (u?.profilePictureUrl) {
+        return `<img class="avatar" style="width:${size}px;height:${size}px;" src="${esc(u.profilePictureUrl)}" alt="" onerror="this.style.display='none'" />`;
+      }
+      const ch = esc((u?.nickname || u?.uniqueId || '?')[0].toUpperCase());
+      return `<div class="avatar" style="width:${size}px;height:${size}px;">${ch}</div>`;
+    }
+
+    function getCfg() {
+      const saved = overlayState?.widgetConfigs?.[widgetId] || {};
+      return {
+        bgColor: params.get('bg') || saved.bgColor || 'rgba(15, 18, 28, 0.84)',
+        fontColor: params.get('color') || saved.fontColor || '#ffffff',
+        accentColor: params.get('accent') || saved.accentColor || '#25f4ee',
+        fontFamily: params.get('font') || saved.fontFamily || "'Prompt', sans-serif",
+        fontSize: Number(params.get('size') || saved.fontSize || 15),
+        showTitle: saved.showTitle !== false,
+        showShadow: saved.showShadow !== false,
+        showRank: saved.showRank !== false,
+        showChatMinutes: Boolean(saved.showChatMinutes),
+        rtl: params.get('rtl') === '1' || Boolean(saved.rtl),
+        scale: Number(params.get('scale') || saved.scale || 1),
+        hue: Number(saved.hue || 0),
+        saturation: Number(saved.saturation ?? 100),
+        grayscale: Number(saved.grayscale || 0),
+        maxItems: Number(saved.maxItems || 6),
+        soundEnabled: saved.soundEnabled !== false,
+        soundVolume: Number(saved.soundVolume ?? 70),
+        variation: params.get('variation') || saved.variation || 'all',
+        showLeaderboard: saved.showLeaderboard !== false,
+        showTotalCoins: saved.showTotalCoins !== false,
+      };
+    }
+
+    function applyVisualTheme() {
+      const c = getCfg();
+      const root = document.documentElement.style;
+      root.setProperty('--w-bg', c.bgColor);
+      root.setProperty('--w-font', c.fontColor);
+      root.setProperty('--w-accent', c.accentColor);
+      root.setProperty('--w-family', c.fontFamily);
+      root.setProperty('--w-size', `${c.fontSize}px`);
+      document.body.classList.toggle('no-shadow', !c.showShadow);
+      document.body.dir = c.rtl ? 'rtl' : 'ltr';
+      stage.style.transform = c.scale !== 1 ? `scale(${c.scale})` : '';
+      stage.style.filter = `hue-rotate(${c.hue}deg) saturate(${c.saturation}%) grayscale(${c.grayscale}%)`;
+    }
+
+    // WebAudio synthesizer for Firework / Cannon / Actions / Penalty SFX (zero external audio dependencies)
+    let audioCtx = null;
+    function playTone(type = 'chime', volumePct = 70) {
+      if (isPreview) return; // keep gallery previews silent
+      const cfg = getCfg();
+      if (!cfg.soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const vol = Math.max(0, Math.min(1, volumePct / 100)) * 0.25;
+        const now = audioCtx.currentTime;
+
+        if (type === 'firework') {
+          // Noise burst explosion
+          const bufSize = audioCtx.sampleRate * 0.45;
+          const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.25));
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = buf;
+          const gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          noise.connect(gain).connect(audioCtx.destination);
+          noise.start(now);
+          return;
+        }
+
+        const freqs = type === 'fanfare' ? [523, 659, 784, 1046] : type === 'laser' ? [880, 320] : [660, 880];
+        freqs.forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = type === 'laser' ? 'sawtooth' : 'triangle';
+          osc.frequency.setValueAtTime(f, now + idx * 0.08);
+          g.gain.setValueAtTime(vol, now + idx * 0.08);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.22);
+          osc.connect(g).connect(audioCtx.destination);
+          osc.start(now + idx * 0.08);
+          osc.stop(now + idx * 0.08 + 0.24);
+        });
+      } catch (_) {}
+    }
+
+    // =====================================================
+    // Stateful Canvas & Interactive Engines
+    // =====================================================
+    let fxCanvas = null;
+    let fxCtx = null;
+    let particles = [];
+    let projectiles = [];
+    let snowFlakes = [];
+    let wheelAngle = 0;
+    let wheelAnim = null;
+    let wheelWinnerBanner = null;
+    let buddiesMap = new Map();
+    let coinJarDrops = [];
+    let socialIdx = 0;
+    let socialVisible = true;
+    let penaltyScene = null;
+
+    function ensureCanvas() {
+      if (fxCanvas) return;
+      fxCanvas = document.createElement('canvas');
+      fxCanvas.className = 'fx-canvas';
+      stage.appendChild(fxCanvas);
+      fxCtx = fxCanvas.getContext('2d');
+      const resize = () => {
+        fxCanvas.width = window.innerWidth || 600;
+        fxCanvas.height = window.innerHeight || 400;
+      };
+      window.addEventListener('resize', resize);
+      resize();
+    }
+
+    // 1. Falling Snow
+    if (widgetId === 'fallingsnow') {
+      ensureCanvas();
+      for (let i = 0; i < 95; i++) {
+        snowFlakes.push({
+          x: Math.random() * (fxCanvas.width || 800),
+          y: Math.random() * (fxCanvas.height || 600),
+          r: 2 + Math.random() * 4.5,
+          spd: 0.6 + Math.random() * 1.6,
+          drift: (Math.random() - 0.5) * 0.7,
+          phase: Math.random() * Math.PI * 2,
+        });
+      }
+      const renderSnow = () => {
+        const mode = getCfg().variation || 'soft'; // 'simple' | 'flakes' | 'soft'
+        fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+        for (const f of snowFlakes) {
+          f.y += f.spd;
+          f.phase += 0.02;
+          f.x += Math.sin(f.phase) * 0.5 + f.drift;
+          if (f.y > fxCanvas.height + 10) { f.y = -10; f.x = Math.random() * fxCanvas.width; }
+          if (f.x > fxCanvas.width + 10) f.x = -10;
+          if (f.x < -10) f.x = fxCanvas.width + 10;
+
+          if (mode === 'flakes') {
+            fxCtx.font = `${Math.round(f.r * 3.8)}px sans-serif`;
+            fxCtx.fillStyle = 'rgba(255,255,255,0.88)';
+            fxCtx.fillText('❄️', f.x, f.y);
+          } else if (mode === 'soft') {
+            const grad = fxCtx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 2.2);
+            grad.addColorStop(0, 'rgba(255,255,255,0.92)');
+            grad.addColorStop(1, 'rgba(255,255,255,0)');
+            fxCtx.fillStyle = grad;
+            fxCtx.beginPath();
+            fxCtx.arc(f.x, f.y, f.r * 2.2, 0, Math.PI * 2);
+            fxCtx.fill();
+          } else {
+            fxCtx.fillStyle = 'rgba(255,255,255,0.9)';
+            fxCtx.beginPath();
+            fxCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            fxCtx.fill();
+          }
+        }
+        requestAnimationFrame(renderSnow);
+      };
+      requestAnimationFrame(renderSnow);
+    }
+
+    // 2. Particle Engine (Firework, Cannon, Like Fountain, Emojify)
+    if (['firework', 'cannon', 'likefountain', 'emojify'].includes(widgetId)) {
+      ensureCanvas();
+      const stepParticles = () => {
+        fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+
+        for (let i = projectiles.length - 1; i >= 0; i--) {
+          const p = projectiles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += p.gravity || 0;
+          p.life -= 1;
+
+          if (p.kind === 'rocket') {
+            fxCtx.fillStyle = p.color;
+            fxCtx.beginPath();
+            fxCtx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+            fxCtx.fill();
+            if (p.vy >= -1 || p.life <= 0) {
+              spawnFireworkBurst(p.x, p.y, p.color, p.label, p.img);
+              projectiles.splice(i, 1);
+            }
+          } else if (p.kind === 'cannon') {
+            fxCtx.save();
+            fxCtx.translate(p.x, p.y);
+            fxCtx.rotate(p.rot);
+            p.rot += 0.08;
+            if (p.img && p.img.complete && p.img.naturalWidth > 0) {
+              fxCtx.beginPath();
+              fxCtx.arc(0, 0, 24, 0, Math.PI * 2);
+              fxCtx.clip();
+              fxCtx.drawImage(p.img, -24, -24, 48, 48);
+            } else {
+              fxCtx.font = '32px sans-serif';
+              fxCtx.fillText('🎁', -16, 12);
+            }
+            fxCtx.restore();
+            if (p.label) {
+              fxCtx.font = 'bold 13px sans-serif';
+              fxCtx.fillStyle = '#ffffff';
+              fxCtx.fillText(p.label, p.x - 24, p.y + 38);
+            }
+            if (p.y > fxCanvas.height + 60 || p.x > fxCanvas.width + 60) projectiles.splice(i, 1);
+          }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.x += pt.vx;
+          pt.y += pt.vy;
+          pt.vy += pt.gravity ?? 0.06;
+          pt.alpha -= pt.decay || 0.015;
+          if (pt.alpha <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          fxCtx.save();
+          fxCtx.globalAlpha = Math.max(0, pt.alpha);
+          if (pt.img && pt.img.complete && pt.img.naturalWidth > 0) {
+            fxCtx.drawImage(pt.img, pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+          } else if (pt.text) {
+            fxCtx.font = `bold ${pt.size || 24}px sans-serif`;
+            fxCtx.fillStyle = pt.color || '#ffffff';
+            fxCtx.fillText(pt.text, pt.x, pt.y);
+          } else {
+            fxCtx.fillStyle = pt.color;
+            fxCtx.beginPath();
+            fxCtx.arc(pt.x, pt.y, pt.r || 3, 0, Math.PI * 2);
+            fxCtx.fill();
+          }
+          fxCtx.restore();
+        }
+        requestAnimationFrame(stepParticles);
+      };
+      requestAnimationFrame(stepParticles);
+
+      if (isPreview) {
+        setInterval(() => {
+          if (widgetId === 'firework') launchFirework({ nickname: 'mint_th', giftName: 'Galaxy' });
+          if (widgetId === 'cannon') launchCannon({ nickname: 'bank_gamer', giftName: 'Rose' });
+          if (widgetId === 'likefountain') spawnLikes(6);
+          if (widgetId === 'emojify') spawnEmojis(['🔥', '💖', '✨', '🚀'], []);
+        }, 2600);
+      }
+    }
+
+    function launchFirework(gift) {
+      ensureCanvas();
+      const colors = ['#fe2c55', '#25f4ee', '#fbbf24', '#a855f7', '#10b981'];
+      const img = new Image();
+      if (gift?.giftPictureUrl || gift?.profilePictureUrl) {
+        img.crossOrigin = 'anonymous';
+        img.src = gift.giftPictureUrl || gift.profilePictureUrl;
+      }
+      const bursts = Math.min(3, Math.max(1, gift?.repeatCount || 1));
+      for (let b = 0; b < bursts; b++) {
+        setTimeout(() => {
+          projectiles.push({
+            kind: 'rocket',
+            x: fxCanvas.width * (0.2 + Math.random() * 0.6),
+            y: fxCanvas.height,
+            vx: (Math.random() - 0.5) * 2,
+            vy: -(8 + Math.random() * 4),
+            gravity: 0.14,
+            life: 80,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            label: gift?.nickname ? `@${gift.nickname}` : '',
+            img,
+          });
+        }, b * 280);
+      }
+    }
+
+    function spawnFireworkBurst(x, y, color, label, img) {
+      playTone('firework', getCfg().soundVolume);
+      for (let i = 0; i < 46; i++) {
+        const ang = (Math.PI * 2 * i) / 46;
+        const spd = 1.5 + Math.random() * 4.8;
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          r: 2.2 + Math.random() * 2.5,
+          color,
+          alpha: 1,
+          decay: 0.016,
+          gravity: 0.05,
+        });
+      }
+      if (img && img.src) {
+        particles.push({ x, y, vx: 0, vy: -0.4, img, size: 46, alpha: 1, decay: 0.012, gravity: 0 });
+      }
+      if (label) {
+        particles.push({ x: x - 35, y: y + 36, vx: 0, vy: -0.3, text: label, size: 15, color: '#fff', alpha: 1, decay: 0.012, gravity: 0 });
+      }
+    }
+
+    function launchCannon(gift) {
+      ensureCanvas();
+      playTone('pop', getCfg().soundVolume);
+      const img = new Image();
+      if (gift?.profilePictureUrl || gift?.giftPictureUrl) {
+        img.crossOrigin = 'anonymous';
+        img.src = gift.profilePictureUrl || gift.giftPictureUrl;
+      }
+      const count = Math.min(5, Math.max(1, gift?.repeatCount || 1));
+      for (let i = 0; i < count; i++) {
+        setTimeout(() => {
+          projectiles.push({
+            kind: 'cannon',
+            x: 10,
+            y: fxCanvas.height - 30,
+            vx: 6 + Math.random() * 5,
+            vy: -(9 + Math.random() * 5),
+            gravity: 0.24,
+            rot: 0,
+            life: 200,
+            label: `@${gift?.nickname || 'viewer'}`,
+            img,
+          });
+        }, i * 180);
+      }
+    }
+
+    function spawnLikes(count = 5) {
+      ensureCanvas();
+      const hearts = ['❤️', '💖', '💗', '💓', '✨'];
+      const n = Math.min(20, Math.max(3, count));
+      for (let i = 0; i < n; i++) {
+        particles.push({
+          x: fxCanvas.width * (0.15 + Math.random() * 0.7),
+          y: fxCanvas.height - 10,
+          vx: (Math.random() - 0.5) * 1.4,
+          vy: -(2.2 + Math.random() * 2.8),
+          gravity: -0.01,
+          text: hearts[Math.floor(Math.random() * hearts.length)],
+          size: 18 + Math.random() * 16,
+          alpha: 1,
+          decay: 0.011,
+        });
+      }
+    }
+
+    function spawnEmojis(emojis = [], emoteUrls = []) {
+      ensureCanvas();
+      emojis.forEach((em) => {
+        particles.push({
+          x: fxCanvas.width + 20,
+          y: 30 + Math.random() * Math.max(80, fxCanvas.height - 80),
+          vx: -(2.8 + Math.random() * 2.5),
+          vy: (Math.random() - 0.5) * 0.8,
+          gravity: 0,
+          text: em,
+          size: 28 + Math.random() * 14,
+          alpha: 1,
+          decay: 0.004,
+        });
+      });
+      emoteUrls.forEach((url) => {
+        const img = new Image();
+        img.src = url;
+        particles.push({
+          x: fxCanvas.width + 20,
+          y: 30 + Math.random() * Math.max(80, fxCanvas.height - 80),
+          vx: -(2.8 + Math.random() * 2.5),
+          vy: 0,
+          gravity: 0,
+          img,
+          size: 38,
+          alpha: 1,
+          decay: 0.004,
+        });
+      });
+    }
+
+    // =====================================================
+    // DOM / Hybrid Widget Renderers
+    // =====================================================
+
+    function renderStaticOrStateWidget() {
+      if (!overlayState) return;
+      applyVisualTheme();
+      const cfg = getCfg();
+
+      if (FULLSCREEN_WIDGETS.includes(widgetId) && widgetId !== 'streambuddies' && widgetId !== 'myactions') {
+        return; // Handled by 60fps canvas loop
+      }
+
+      if (widgetId === 'streambuddies') {
+        renderStreamBuddies();
+        return;
+      }
+
+      if (widgetId === 'myactions') {
+        if (isPreview && stage.children.length === 0) {
+          stage.innerHTML = `<div class="action-popup"><div style="font-size:32px;">🎉</div><div style="font-weight:800;margin-top:6px;">My Actions • Screen #${screenNum}</div><div style="font-size:12px;opacity:0.75;">พร้อมแสดง Alert เมื่อเกิด Event</div></div>`;
+        }
+        return;
+      }
+
+      if (widgetId === 'wheel') {
+        renderWheelWidget();
+        return;
+      }
+
+      if (widgetId === 'socialrotator') {
+        renderSocialRotator();
+        return;
+      }
+
+      if (widgetId === 'penaltybattle') {
+        renderPenaltyWidget();
+        return;
+      }
+
+      if (widgetId === 'chat') {
+        let msgs = overlayState.chatFeed || [];
+        if (msgs.length === 0 && isPreview) {
+          msgs = [
+            { nickname: 'nong_fern', comment: 'สวัสดีค่าา แม่หมอ 🔮✨', at: new Date().toISOString() },
+            { nickname: 'bank_gamer', comment: 'ส่งดอกกุหลาบให้แล้วนะครับ 🌹', isSubscriber: true, at: new Date().toISOString() },
+          ];
+        }
+        stage.innerHTML = `<div class="chat-wrap">${msgs.slice(-cfg.maxItems - 4).map((m) => {
+          const t = cfg.showChatMinutes && m.at ? `<span style="opacity:0.55;font-size:0.78em;margin-right:5px;">${new Date(m.at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}</span>` : '';
+          const badge = m.isModerator ? '🛡️ ' : m.isSubscriber ? '⭐ ' : '';
+          const emotes = (m.emoteUrls || []).map((u) => `<img class="chat-emote" src="${esc(u)}" alt="" />`).join('');
+          return `<div class="chat-msg">
+            <span style="color:var(--w-accent);font-weight:700;">${t}${badge}${esc(m.nickname)}:</span>
+            <span> ${esc(m.comment)} ${emotes}</span>
+          </div>`;
+        }).join('')}</div>`;
+        return;
+      }
+
+      if (widgetId === 'giftfeed') {
+        let list = overlayState.giftFeed || [];
+        if (list.length === 0 && isPreview) {
+          list = [
+            { nickname: 'mint_th', giftName: 'Galaxy', repeatCount: 1, totalCoins: 1000 },
+            { nickname: 'ploy_99', giftName: 'Doughnut', repeatCount: 2, totalCoins: 60 },
+          ];
+        }
+        stage.innerHTML = `<div class="card">
+          ${cfg.showTitle ? `<div class="w-title"><span>🎁 Gift Feed</span><span>ล่าสุด</span></div>` : ''}
+          <div class="list">${list.slice(0, cfg.maxItems).map((g) => `
+            <div class="row-item">
+              <div class="user-cell">${avatarHtml(g)}<span class="uname">${esc(g.nickname)}</span></div>
+              <span class="val-badge">
+                ${g.giftPictureUrl ? `<img class="gift-icon" src="${esc(g.giftPictureUrl)}" alt="" />` : '🎁'}
+                ${esc(g.giftName)} x${g.repeatCount}
+              </span>
+            </div>`).join('') || `<div style="opacity:0.65;font-size:0.9em;">รอของขวัญชิ้นแรก...</div>`}
+          </div>
+        </div>`;
+        return;
+      }
+
+      if (widgetId === 'topgifter' || widgetId === 'topliker') {
+        const isGifter = widgetId === 'topgifter';
+        let list = isGifter ? (overlayState.topGifters || []) : (overlayState.topLikers || []);
+        if (list.length === 0 && isPreview) {
+          list = isGifter
+            ? [{ nickname: 'mint_th', coins: 1500 }, { nickname: 'boss_live', coins: 450 }, { nickname: 'nong_fern', coins: 120 }]
+            : [{ nickname: 'khao_pun', likes: 3420 }, { nickname: 'ploy_99', likes: 1890 }, { nickname: 'bank_gamer', likes: 920 }];
+        }
+        const medals = ['🥇', '🥈', '🥉'];
+        stage.innerHTML = `<div class="card">
+          ${cfg.showTitle ? `<div class="w-title"><span>${isGifter ? '🏆 Top Gifters' : '❤️ Top Likers'}</span></div>` : ''}
+          <div class="list">${list.slice(0, cfg.maxItems).map((u, i) => `
+            <div class="row-item">
+              <div class="user-cell">
+                ${cfg.showRank ? `<span style="width:24px;font-weight:800;">${medals[i] || '#' + (i + 1)}</span>` : ''}
+                ${avatarHtml(u)}
+                <span class="uname">${esc(u.nickname)}</span>
+              </div>
+              <span class="val-badge">${Number(isGifter ? u.coins : u.likes).toLocaleString()} ${isGifter ? '🪙' : '❤️'}</span>
+            </div>`).join('') || `<div style="opacity:0.65;font-size:0.9em;">ยังไม่มีข้อมูลในไลฟ์นี้</div>`}
+          </div>
+        </div>`;
+        return;
+      }
+
+      if (widgetId === 'topgift' || widgetId === 'topstreak') {
+        const isStreak = widgetId === 'topstreak';
+        let item = isStreak ? overlayState.topStreak : overlayState.topGift;
+        if (!item && isPreview) {
+          item = isStreak
+            ? { nickname: 'boss_live', giftName: 'Rose', repeatCount: 99, totalCoins: 99 }
+            : { nickname: 'mint_th', giftName: 'Galaxy', repeatCount: 1, totalCoins: 1000 };
+        }
+        stage.innerHTML = `<div class="spotlight">
+          ${item?.giftPictureUrl ? `<img class="spotlight-icon" src="${esc(item.giftPictureUrl)}" alt="" />` : `<div style="font-size:40px;">${isStreak ? '🔥' : '👑'}</div>`}
+          <div style="min-width:0;">
+            <div style="font-size:0.78em;font-weight:800;color:var(--w-accent);text-transform:uppercase;">${isStreak ? '🔥 Top Combo Streak' : '👑 Top Single Gift'}</div>
+            ${item ? `
+              <div style="font-weight:800;font-size:1.15em;" class="uname">@${esc(item.nickname)}</div>
+              <div style="color:var(--w-gold);font-weight:700;font-size:0.92em;">${esc(item.giftName)} ${isStreak ? `x${item.repeatCount} Combo!` : `(${Number(item.totalCoins).toLocaleString()} 🪙)`}</div>
+            ` : `<div style="opacity:0.7;font-size:0.9em;">รอผู้ทำสถิติคนแรก...</div>`}
+          </div>
+        </div>`;
+        return;
+      }
+
+      if (widgetId === 'giftcounter') {
+        const counters = overlayState.giftCounters || [];
+        stage.innerHTML = `<div class="card">
+          ${cfg.showTitle ? `<div class="w-title"><span>🔢 Gift Counter</span>${overlayState.counterPollReset ? '<span>Poll Mode</span>' : ''}</div>` : ''}
+          <div class="list">${counters.map((c) => {
+            const pct = c.goal > 0 ? Math.min(100, Math.round((c.count / c.goal) * 100)) : 0;
+            return `<div class="row-item" style="flex-direction:column;align-items:stretch;gap:5px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-weight:700;display:flex;align-items:center;gap:6px;">
+                  ${c.iconUrl ? `<img class="gift-icon" src="${esc(c.iconUrl)}" alt="" />` : '🎁'} ${esc(c.title)}
+                </span>
+                <span class="val-badge">${c.count}${c.goal > 0 ? ` / ${c.goal}` : ''}</span>
+              </div>
+              ${c.goal > 0 ? `<div style="height:8px;background:rgba(255,255,255,0.12);border-radius:99px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:var(--w-accent);transition:width 0.3s;"></div></div>` : ''}
+            </div>`;
+          }).join('')}</div>
+        </div>`;
+        return;
+      }
+
+      if (widgetId.startsWith('goal-')) {
+        const key = widgetId.replace('goal-', '');
+        const g = overlayState.goals?.[key] || { title: 'Goal', current: 0, target: 100, progressColor: '#fe2c55', remainingColor: '#1f2937' };
+        const curVal = isPreview && g.current === 0 ? Math.round(g.target * 0.62) : g.current;
+        const pct = Math.min(100, Math.round((curVal / Math.max(1, g.target)) * 100));
+        stage.innerHTML = `<div class="goal-wrap">
+          ${cfg.showTitle ? `<div class="w-title" style="color:${esc(g.fontColor || '#fff')};margin-bottom:7px;"><span>${esc(g.title)}</span><span>${pct}%</span></div>` : ''}
+          <div class="goal-bar-outer ${g.parallelogram ? 'parallelogram' : ''}" style="background:${esc(g.remainingColor || '#1f2937')};">
+            <div class="goal-bar-fill" style="width:${pct}%;background:${esc(g.progressColor || '#fe2c55')};"></div>
+            <div class="goal-bar-label" style="color:${esc(g.fontColor || '#fff')};">
+              <span>${Number(curVal).toLocaleString()} / ${Number(g.target).toLocaleString()}</span>
+              <span>${pct}%</span>
+            </div>
+          </div>
+        </div>`;
+        return;
+      }
+
+      if (widgetId === 'lastx') {
+        const le = overlayState.lastEvents || {};
+        const rows = [
+          { key: 'follower', icon: '➕', label: 'ผู้ติดตามล่าสุด', u: le.lastFollower || (isPreview ? { nickname: 'nong_fern' } : null) },
+          { key: 'gifter', icon: '🎁', label: 'ผู้ส่งของขวัญล่าสุด', u: le.lastGifter || (isPreview ? { nickname: 'mint_th', giftName: 'Rose' } : null) },
+          { key: 'liker', icon: '❤️', label: 'ผู้กดใจล่าสุด', u: le.lastLiker || (isPreview ? { nickname: 'khao_pun' } : null) },
+          { key: 'sharer', icon: '🔁', label: 'ผู้แชร์ไลฟ์ล่าสุด', u: le.lastSharer || (isPreview ? { nickname: 'ploy_99' } : null) },
+        ].filter((r) => cfg.variation === 'all' || cfg.variation === r.key);
+
+        stage.innerHTML = `<div class="card">
+          ${cfg.showTitle ? `<div class="w-title"><span>⚡ Last Activity</span></div>` : ''}
+          <div class="list">${rows.map((r) => `
+            <div class="row-item">
+              <span style="font-size:0.85em;opacity:0.8;">${r.icon} ${r.label}</span>
+              <span class="val-badge" style="color:var(--w-accent);">${r.u ? `@${esc(r.u.nickname)}` : '-'}</span>
+            </div>`).join('')}
+          </div>
+        </div>`;
+        return;
+      }
+
+      if (widgetId === 'viewercount' || widgetId === 'followercount') {
+        const isViewer = widgetId === 'viewercount';
+        const val = isViewer
+          ? (overlayState.viewerCount || (isPreview ? 128 : 0))
+          : (overlayState.followerCount || (isPreview ? 14520 : 0));
+        stage.innerHTML = `<div class="pill-stat">
+          <span class="live-dot" style="background:${isViewer ? 'var(--w-pink)' : 'var(--w-green)'};"></span>
+          <span>${isViewer ? '👁️ คนดู' : '👥 ผู้ติดตาม'}</span>
+          <span style="color:var(--w-accent);">${Number(val).toLocaleString()}</span>
+        </div>`;
+        return;
+      }
+
+      if (widgetId === 'timer') {
+        renderTimerDom();
+        return;
+      }
+
+      if (widgetId === 'coinmatch') {
+        renderCoinMatchDom();
+        return;
+      }
+
+      if (widgetId === 'coinjar') {
+        renderCoinJarDom();
+        return;
+      }
+
+      if (widgetId === 'interactionslider') {
+        const pkgs = (queueState?.packages || []).filter((p) => p.enabled);
+        const rules = (overlayState.actionRules || []).filter((r) => r.enabled);
+        const items = [
+          ...pkgs.map((p) => `💎 โอนจองคิว: ${p.name} (${p.price}฿)`),
+          ...rules.map((r) => `⚡ ${r.name}`),
+        ];
+        if (items.length === 0) items.push('🎁 ส่งของขวัญเพื่อร่วมสนุกบนหน้าจอไลฟ์!');
+        const idx = Math.floor(Date.now() / 4000) % items.length;
+        stage.innerHTML = `<div class="pill-stat" style="max-width:480px;">
+          <span>✨</span>
+          <span style="font-size:0.92em;">${esc(items[idx])}</span>
+        </div>`;
+        return;
+      }
+    }
+
+    // Timer 1s ticker
+    function formatHMS(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const h = String(Math.floor(s / 3600)).padStart(2, '0');
+      const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+      const r = String(s % 60).padStart(2, '0');
+      return `${h}:${m}:${r}`;
+    }
+
+    function renderTimerDom() {
+      const t = overlayState?.timer || { title: 'Stream Timer', remainingSec: 3600, running: false, endAt: null };
+      const rem = t.running && t.endAt ? Math.max(0, Math.ceil((t.endAt - Date.now()) / 1000)) : t.remainingSec;
+      stage.innerHTML = `<div class="card" style="text-align:center;min-width:250px;">
+        ${getCfg().showTitle ? `<div class="w-title" style="justify-content:center;"><span>⏱️ ${esc(t.title)}</span></div>` : ''}
+        <div class="timer-digits" id="timerDigits">${formatHMS(rem)}</div>
+        ${t.addSecondsPerCoin > 0 ? `<div style="font-size:0.76em;opacity:0.75;margin-top:4px;">+${t.addSecondsPerCoin} วินาที / 1 เหรียญของขวัญ</div>` : ''}
+      </div>`;
+    }
+
+    // Coin Match Live Auction
+    function renderCoinMatchDom() {
+      const cm = overlayState?.coinMatch || {};
+      const rem = cm.active && cm.endAt ? Math.max(0, Math.ceil((cm.endAt - Date.now()) / 1000)) : cm.countdownSec || 120;
+      let parts = cm.participants || [];
+      if (parts.length === 0 && isPreview) {
+        parts = [{ nickname: 'mint_th', coins: 500 }, { nickname: 'boss_live', coins: 320 }];
+      }
+      const snipeWarn = cm.active && rem <= 10;
+      stage.innerHTML = `<div class="card" style="min-width:300px;border-color:${snipeWarn ? '#ef4444' : 'rgba(255,255,255,0.16)'};">
+        ${cm.showTitle !== false ? `<div class="w-title"><span>🔨 ${esc(cm.title || 'Coin Match')}</span><span style="color:${snipeWarn ? '#ef4444' : 'var(--w-gold)'};">${cm.active ? formatHMS(rem) : 'พักรอบ'}</span></div>` : ''}
+        ${cm.lastWinner && !cm.active && cm.showWinners !== false ? `<div style="background:rgba(16,185,129,0.2);border:1px solid var(--w-green);border-radius:10px;padding:8px;text-align:center;margin-bottom:8px;font-weight:800;">🏆 ผู้ชนะล่าสุด: @${esc(cm.lastWinner.nickname)} (${cm.lastWinner.coins} 🪙)</div>` : ''}
+        <div class="list">${parts.map((p, i) => `
+          <div class="row-item">
+            <div class="user-cell"><span style="font-weight:800;width:22px;">#${i + 1}</span>${avatarHtml(p, 26)}<span class="uname">${esc(p.nickname)}</span></div>
+            <span class="val-badge">${Number(p.coins).toLocaleString()} 🪙</span>
+          </div>`).join('') || `<div style="opacity:0.7;font-size:0.88em;text-align:center;padding:8px;">ส่งของขวัญขั้นต่ำ ${cm.minimumBid || 1} 🪙 เพื่อประมูล!</div>`}
+        </div>
+      </div>`;
+    }
+
+    // Coin Jar Pro
+    function renderCoinJarDom(newGift = null) {
+      const cfg = getCfg();
+      if (!document.getElementById('cjarVessel')) {
+        stage.innerHTML = `<div class="cjar-wrap">
+          <div style="text-align:center;">
+            <div class="cjar-vessel" id="cjarVessel"></div>
+            ${cfg.showTotalCoins ? `<div style="margin-top:6px;font-weight:800;font-size:0.9em;background:var(--w-bg);padding:4px 10px;border-radius:99px;" id="cjarTotal">0 🪙</div>` : ''}
+          </div>
+          <div class="card" id="cjarBoard" style="min-width:210px;display:${cfg.showLeaderboard ? 'block' : 'none'};"></div>
+        </div>`;
+      }
+      const totalEl = document.getElementById('cjarTotal');
+      if (totalEl) totalEl.textContent = `${Number(overlayState?.stats?.totalCoins || (isPreview ? 1250 : 0)).toLocaleString()} 🪙`;
+      const board = document.getElementById('cjarBoard');
+      if (board && cfg.showLeaderboard) {
+        const list = (overlayState?.topGifters || []).slice(0, 4);
+        board.innerHTML = `<div class="w-title"><span>🏆 Jar Leaders</span></div>
+          <div class="list">${list.map((u, i) => `<div class="row-item" style="padding:5px 8px;font-size:0.86em;"><span class="uname">#${i + 1} ${esc(u.nickname)}</span><span class="val-badge">${u.coins}🪙</span></div>`).join('') || `<div style="opacity:0.65;font-size:0.85em;">รอสะสมของขวัญ...</div>`}</div>`;
+      }
+      if (newGift) {
+        const vessel = document.getElementById('cjarVessel');
+        if (!vessel) return;
+        const count = Math.min(5, Math.max(1, newGift.repeatCount || 1));
+        for (let i = 0; i < count; i++) {
+          const el = document.createElement('div');
+          el.className = 'cjar-item';
+          const left = 14 + Math.random() * 112;
+          const row = Math.floor(coinJarDrops.length / 5);
+          const targetTop = Math.max(24, 168 - Math.min(5, row) * 24 - Math.random() * 10);
+          el.style.left = `${left}px`;
+          el.style.top = '-32px';
+          el.innerHTML = newGift.giftPictureUrl
+            ? `<img src="${esc(newGift.giftPictureUrl)}" style="width:28px;height:28px;object-fit:contain;" />`
+            : `<span style="font-size:22px;">🎁</span>`;
+          vessel.appendChild(el);
+          coinJarDrops.push(el);
+          if (coinJarDrops.length > 35) {
+            const old = coinJarDrops.shift();
+            old.remove();
+          }
+          requestAnimationFrame(() => { el.style.top = `${targetTop}px`; });
+        }
+      }
+    }
+
+    // Stream Buddies
+    function renderStreamBuddies(chatBubble = null) {
+      let gifters = (overlayState?.topGifters || []).slice(0, 6);
+      if (gifters.length === 0 && isPreview) {
+        gifters = [{ uniqueId: 'mint_th', nickname: 'mint_th', coins: 1000 }, { uniqueId: 'nong_fern', nickname: 'nong_fern', coins: 120 }];
+      }
+      const maxCoins = Math.max(100, ...gifters.map((g) => g.coins || 1));
+      gifters.forEach((g) => {
+        const key = g.uniqueId.toLowerCase();
+        let b = buddiesMap.get(key);
+        const size = Math.round(36 + ((g.coins || 1) / maxCoins) * 28);
+        if (!b) {
+          const el = document.createElement('div');
+          el.className = 'buddy';
+          el.style.left = `${Math.random() * 75}%`;
+          stage.appendChild(el);
+          b = { el, timer: setInterval(() => { el.style.left = `${5 + Math.random() * 80}%`; }, 3600), bubbleText: '' };
+          buddiesMap.set(key, b);
+        }
+        if (chatBubble && chatBubble.uniqueId.toLowerCase() === key) {
+          b.bubbleText = chatBubble.comment;
+          clearTimeout(b.bubbleTimeout);
+          b.bubbleTimeout = setTimeout(() => { b.bubbleText = ''; renderStreamBuddies(); }, 5000);
+        }
+        b.el.innerHTML = `
+          ${b.bubbleText ? `<div class="buddy-bubble">${esc(b.bubbleText)}</div>` : ''}
+          ${g.profilePictureUrl ? `<img class="buddy-avatar" style="width:${size}px;height:${size}px;" src="${esc(g.profilePictureUrl)}" alt="" />` : `<div class="buddy-avatar" style="width:${size}px;height:${size}px;display:grid;place-items:center;font-weight:800;">${esc(g.nickname[0].toUpperCase())}</div>`}
+          <div style="font-size:11px;font-weight:700;background:rgba(0,0,0,0.65);padding:1px 6px;border-radius:99px;margin-top:3px;">${esc(g.nickname)}</div>
+        `;
+      });
+    }
+
+    // Wheel of Fortune / Actions
+    function renderWheelWidget() {
+      if (!document.getElementById('wheelCanvas')) {
+        stage.innerHTML = `<div class="card" style="text-align:center;max-width:340px;">
+          ${getCfg().showTitle ? `<div class="w-title" style="justify-content:center;"><span id="wheelTitle">🎡 Wheel of Fortune</span></div>` : ''}
+          <div style="position:relative;width:260px;height:260px;margin:0 auto;">
+            <div style="position:absolute;top:-8px;left:50%;transform:translateX(-50%);z-index:5;font-size:24px;filter:drop-shadow(0 2px 4px #000);">🔻</div>
+            <canvas id="wheelCanvas" width="260" height="260"></canvas>
+          </div>
+          <div id="wheelBanner" style="margin-top:8px;font-weight:800;min-height:24px;color:var(--w-gold);"></div>
+        </div>`;
+      }
+      const titleEl = document.getElementById('wheelTitle');
+      if (titleEl && overlayState?.wheel?.title) titleEl.textContent = `🎡 ${overlayState.wheel.title}`;
+      drawWheel();
+    }
+
+    function drawWheel() {
+      const cvs = document.getElementById('wheelCanvas');
+      if (!cvs) return;
+      const ctx = cvs.getContext('2d');
+      const segs = overlayState?.wheel?.segments || [{ text: 'Prize 1', color: '#fe2c55' }, { text: 'Prize 2', color: '#25f4ee' }];
+      const cx = 130, cy = 130, r = 120;
+      ctx.clearRect(0, 0, 260, 260);
+      const arc = (Math.PI * 2) / segs.length;
+
+      segs.forEach((s, i) => {
+        const start = wheelAngle + i * arc;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, start, start + arc);
+        ctx.closePath();
+        ctx.fillStyle = s.color || '#fe2c55';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + arc / 2);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px Prompt, sans-serif';
+        ctx.shadowColor = 'rgba(0,0,0,0.7)';
+        ctx.shadowBlur = 3;
+        ctx.fillText(String(s.text || '').slice(0, 16), r - 12, 4);
+        ctx.restore();
+      });
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 20, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+    }
+
+    function triggerWheelSpin(spinData) {
+      renderWheelWidget();
+      const segs = overlayState?.wheel?.segments || [];
+      if (segs.length === 0) return;
+      playTone('fanfare', getCfg().soundVolume);
+      const arc = (Math.PI * 2) / segs.length;
+      // Pointer is at -Math.PI/2 (top)
+      const targetCenter = -Math.PI / 2 - (spinData.winnerIndex + 0.5) * arc;
+      const startAngle = wheelAngle % (Math.PI * 2);
+      const endAngle = targetCenter + (spinData.extraRotations || 5) * Math.PI * 2;
+      const dur = (spinData.spinDurationSec || 5) * 1000;
+      const t0 = performance.now();
+      const banner = document.getElementById('wheelBanner');
+      if (banner) banner.textContent = `กำลังหมุนให้ @${spinData.triggeredBy}...`;
+
+      cancelAnimationFrame(wheelAnim);
+      const step = (now) => {
+        const p = Math.min(1, (now - t0) / dur);
+        const ease = 1 - Math.pow(1 - p, 4);
+        wheelAngle = startAngle + (endAngle - startAngle) * ease;
+        drawWheel();
+        if (p < 1) {
+          wheelAnim = requestAnimationFrame(step);
+        } else if (banner) {
+          banner.textContent = `🎉 @${spinData.triggeredBy} ได้: ${spinData.winner?.text || ''}!`;
+        }
+      };
+      wheelAnim = requestAnimationFrame(step);
+    }
+
+    // Penalty Battle
+    function renderPenaltyWidget(shotEvent = null) {
+      const pb = overlayState?.penaltyBattle || {};
+      const board = (pb.leaderboard || []).slice(0, 4);
+      const last = shotEvent || penaltyScene;
+      stage.innerHTML = `<div class="card" style="max-width:380px;">
+        <div class="w-title"><span>⚽ Penalty Battle</span><span>Save ${pb.saveChance || 35}%</span></div>
+        <div style="position:relative;height:125px;background:linear-gradient(180deg,#064e3b,#065f46);border:2px solid rgba(255,255,255,0.75);border-radius:12px;overflow:hidden;margin-bottom:10px;display:flex;flex-direction:column;justify-content:space-between;padding:8px;">
+          <div style="border:2px solid #fff;border-bottom:none;height:58px;width:72%;margin:0 auto;position:relative;display:flex;align-items:flex-end;justify-content:center;">
+            <div id="pkKeeper" style="font-size:28px;transition:transform 0.35s ease;">🧤</div>
+          </div>
+          <div style="text-align:center;font-weight:800;font-size:0.9em;" id="pkStatus">
+            ${last ? `${last.results[last.results.length - 1]?.isGoal ? '🥅 GOAL!!' : '🧤 SAVED!'} @${esc(last.shooter.nickname)} vs ${esc(last.keeper.nickname)}` : 'ส่งของขวัญเพื่อยิงจุดโทษ! ⚽'}
+          </div>
+        </div>
+        <div class="list">${board.map((u, i) => `<div class="row-item" style="padding:5px 9px;font-size:0.86em;"><span class="uname">#${i + 1} ${esc(u.nickname)}</span><span class="val-badge">${u.goals} ⚽</span></div>`).join('') || `<div style="opacity:0.65;font-size:0.85em;">ยังไม่มีผู้ทำประตู</div>`}</div>
+      </div>`;
+
+      if (shotEvent) {
+        penaltyScene = shotEvent;
+        const res = shotEvent.results[shotEvent.results.length - 1];
+        playTone(res?.isGoal ? 'fanfare' : 'laser', getCfg().soundVolume);
+        const gk = document.getElementById('pkKeeper');
+        if (gk && res) {
+          const offset = res.keeperDir === 'left' ? -55 : res.keeperDir === 'right' ? 55 : 0;
+          requestAnimationFrame(() => { gk.style.transform = `translateX(${offset}px)`; });
+        }
+      }
+    }
+
+    // Social Media Rotator
+    const SOC_COLORS = {
+      tiktok: '#fe2c55', instagram: '#e1306c', youtube: '#ff0000',
+      facebook: '#1877f2', line: '#06c755', discord: '#5865f2', x: '#111827', twitch: '#9146ff',
+    };
+    const SOC_ICONS = {
+      tiktok: '🎵', instagram: '📸', youtube: '▶️', facebook: '📘', line: '💬', discord: '🎮', x: '𝕏', twitch: '🟣',
+    };
+
+    function renderSocialRotator() {
+      const sr = overlayState?.socialRotator || { items: [] };
+      const items = sr.items || [];
+      if (items.length === 0) {
+        stage.innerHTML = '';
+        return;
+      }
+      const cur = items[socialIdx % items.length];
+      const bg = SOC_COLORS[cur.platform] || '#25f4ee';
+      const ic = SOC_ICONS[cur.platform] || '🌐';
+      stage.innerHTML = `<div class="social-pop ${socialVisible ? '' : 'hidden'}">
+        <div class="soc-icon" style="background:${bg};">${ic}</div>
+        <div>
+          <div style="font-size:0.75em;opacity:0.75;text-transform:uppercase;font-weight:700;">${esc(cur.label || cur.platform)}</div>
+          <div style="font-weight:800;font-size:1.08em;">${esc(cur.username)}</div>
+        </div>
+      </div>`;
+    }
+
+    if (widgetId === 'socialrotator') {
+      const cycle = () => {
+        const sr = overlayState?.socialRotator || { displaySec: 6, pauseSec: 3, items: [] };
+        socialVisible = true;
+        renderSocialRotator();
+        setTimeout(() => {
+          if (!isPreview) {
+            socialVisible = false;
+            renderSocialRotator();
+          }
+          setTimeout(() => {
+            socialIdx += 1;
+            cycle();
+          }, (isPreview ? 0.5 : (sr.pauseSec || 2)) * 1000);
+        }, (sr.displaySec || 5) * 1000);
+      };
+      setTimeout(cycle, 400);
+    }
+
+    // Interval updater for live countdowns & interaction slider
+    setInterval(() => {
+      if (widgetId === 'timer' && overlayState) renderTimerDom();
+      if (widgetId === 'coinmatch' && overlayState?.coinMatch?.active) renderCoinMatchDom();
+      if (widgetId === 'interactionslider' && overlayState) renderStaticOrStateWidget();
+    }, 1000);
+
+    // =====================================================
+    // Socket.IO Bindings
+    // =====================================================
+    socket.on('state:update', (qs) => {
+      queueState = qs;
+      if (widgetId === 'interactionslider') renderStaticOrStateWidget();
+    });
+
+    socket.on('overlays:state', (st) => {
+      overlayState = st;
+      renderStaticOrStateWidget();
+    });
+
+    socket.on('overlays:event', (evt) => {
+      if (!evt) return;
+      if (evt.type === 'gift') {
+        if (widgetId === 'firework') launchFirework(evt.data);
+        if (widgetId === 'cannon') launchCannon(evt.data);
+        if (widgetId === 'coinjar') renderCoinJarDom(evt.data);
+      } else if (evt.type === 'like' && widgetId === 'likefountain') {
+        spawnLikes(evt.data?.likeCount || 5);
+      } else if (evt.type === 'emojify' && widgetId === 'emojify') {
+        spawnEmojis(evt.data?.emojis || [], evt.data?.emoteUrls || []);
+      } else if (evt.type === 'chat' && widgetId === 'streambuddies') {
+        renderStreamBuddies(evt.data);
+      } else if (evt.type === 'wheel_spin' && widgetId === 'wheel') {
+        triggerWheelSpin(evt.data);
+      } else if (evt.type === 'penalty_shot' && widgetId === 'penaltybattle') {
+        renderPenaltyWidget(evt.data);
+      }
+    });
+
+    socket.on('overlays:action', (act) => {
+      if (widgetId !== 'myactions') return;
+      if (Number(act.screen || 1) !== screenNum) return;
+      playTone(act.soundType || 'chime', getCfg().soundVolume);
+      if (act.ttsEnabled && !isPreview && 'speechSynthesis' in window) {
+        const u = new SpeechSynthesisUtterance(act.text);
+        u.lang = 'th-TH';
+        window.speechSynthesis.speak(u);
+      }
+      stage.innerHTML = `<div class="action-popup">
+        ${act.imageUrl ? `<img src="${esc(act.imageUrl)}" alt="" />` : `<div style="font-size:44px;">🎉</div>`}
+        <div style="font-weight:800;font-size:1.2em;">${esc(act.text)}</div>
+      </div>`;
+      clearTimeout(window._actClear);
+      window._actClear = setTimeout(() => { stage.innerHTML = ''; }, (act.durationSec || 4) * 1000);
+    });
+  </script>
+</body>
+</html>

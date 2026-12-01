@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Overlay Gallery — TikTok LIVE Studio &amp; OBS Widgets</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    :root {
+      --bg: #0c0e14;
+      --surface: #151923;
+      --surface-2: #1e2433;
+      --border: #2b3348;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --pink: #fe2c55;
+      --cyan: #25f4ee;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-bottom: 18px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 42px; height: 42px; border-radius: 11px;
+      background: linear-gradient(135deg, var(--pink), var(--cyan));
+      display: grid; place-items: center; font-weight: 900; color: #000; font-size: 17px;
+    }
+    .brand h1 { font-size: 19px; font-weight: 800; }
+    .brand p { font-size: 12px; color: var(--muted); }
+
+    input, select, textarea {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--cyan); }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 0.15s, transform 0.08s;
+    }
+    button:active { transform: scale(0.97); }
+    .btn-pink { background: var(--pink); color: #fff; }
+    .btn-cyan { background: var(--cyan); color: #090d16; }
+    .btn-green { background: var(--green); color: #041e16; }
+    .btn-amber { background: var(--amber); color: #1f1300; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+    .dot.connected { background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+    /* Toolbar: Categories + Search */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .cat-tabs { display: flex; flex-wrap: wrap; gap: 7px; }
+    .cat-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 13px;
+    }
+    .cat-btn.active {
+      background: rgba(37, 244, 238, 0.14);
+      color: var(--cyan);
+      border-color: var(--cyan);
+    }
+
+    /* Quick Live Controllers Strip */
+    .controllers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .ctrl-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .ctrl-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 14px; font-weight: 800; margin-bottom: 10px; color: var(--cyan);
+    }
+
+    /* Widget Gallery Grid */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 440px) {
+      .gallery-grid { grid-template-columns: 1fr; }
+    }
+
+    .w-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .w-card:hover { border-color: rgba(37, 244, 238, 0.5); }
+
+    .w-preview {
+      height: 195px;
+      background:
+        linear-gradient(45deg, #121622 25%, transparent 25%),
+        linear-gradient(-45deg, #121622 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #121622 75%),
+        linear-gradient(-45deg, transparent 75%, #121622 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      background-color: #0b0e16;
+      position: relative;
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .w-preview iframe {
+      width: 125%;
+      height: 125%;
+      border: none;
+      transform: scale(0.8);
+      transform-origin: top left;
+      pointer-events: none;
+    }
+
+    .w-body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+    .w-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .w-name { font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 7px; }
+    .pro-tag {
+      font-size: 10px; font-weight: 900; padding: 2px 6px; border-radius: 5px;
+      background: rgba(254, 44, 85, 0.2); color: var(--pink); border: 1px solid rgba(254, 44, 85, 0.45);
+    }
+    .res-tag { font-size: 11px; color: var(--muted); font-family: monospace; }
+    .w-desc { font-size: 12.5px; color: var(--muted); flex: 1; }
+    .w-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 4px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      place-items: center;
+      z-index: 900;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .form-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;
+    }
+    @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
+    .form-full { grid-column: 1 / -1; }
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    .check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px;
+      background: var(--surface-2); border: 1px solid var(--cyan);
+      color: var(--text); padding: 10px 16px; border-radius: 10px;
+      font-size: 13px; display: none; z-index: 1000;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-logo">OV</div>
+        <div>
+          <h1>Overlay Gallery • TikTok LIVE Studio &amp; OBS</h1>
+          <p>รวมทุก Interactive Widgets, Goals, Alerts &amp; Mini-Games (ปลดล็อก PRO ครบ 100%)</p>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <div class="status-pill">
+          <span class="dot" id="ttDot"></span>
+          <span id="ttText">ยังไม่เชื่อมต่อไลฟ์</span>
+        </div>
+        <button class="btn-amber" id="resetStatsBtn">↺ รีเซ็ตสถิติไลฟ์</button>
+        <a href="/" style="text-decoration:none;"><button class="btn-ghost" type="button">← กลับหน้าจัดการคิว (Admin)</button></a>
+      </div>
+    </header>
+
+    <!-- Live Interactive Control Strip (Timer, Coin Match Auction, Wheel, Actions) -->
+    <div class="controllers-grid">
+      <div class="ctrl-card">
+        <div class="ctrl-head">
+          <span>⏱️ Stream Timer Control</span>
+          <span id="ctrlTimerReadout" style="color:var(--amber);font-family:monospace;">01:00:00</span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button class="btn-green" onclick="timerAct('start')">▶ เริ่ม</button>
+          <button class="btn-amber" onclick="timerAct('pause')">⏸ พัก</button>
+          <button class="btn-ghost" onclick="timerAct('add', 60)">+1 นาที</button>
+          <button class="btn-ghost" onclick="timerAct('add', 300)">+5 นาที</button>
+          <button class="btn-ghost" onclick="timerAct('reset')">↺ รีเซ็ต</button>
+        </div>
+      </div>
+
+      <div class="ctrl-card">
+        <div class="ctrl-head">
+          <span>🔨 Coin Match (ประมูลของขวัญ)</span>
+          <span id="ctrlAuctionStatus" style="color:var(--muted);">ปิดรอบ</span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button class="btn-green" onclick="auctionAct('start')">▶ เริ่มประมูล</button>
+          <button class="btn-pink" onclick="auctionAct('end')">⏹ จบและประกาศผล</button>
+          <button class="btn-ghost" onclick="auctionAct('reset')">↺ ล้างกระดาน</button>
+        </div>
+      </div>
+
+      <div class="ctrl-card">
+        <div class="ctrl-head">
+          <span>🎡 วงล้อ &amp; มินิเกม</span>
+          <span style="font-size:12px;color:var(--muted);">กดสั่งรันสดบนจอ</span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button class="btn-cyan" onclick="spinWheelNow()">🎡 หมุนวงล้อทันที!</button>
+          <button class="btn-ghost" onclick="openGameManager('wheel')">ตั้งค่าวงล้อ</button>
+          <button class="btn-ghost" onclick="openGameManager('socials')">ตั้งค่าโซเชียล</button>
+          <button class="btn-ghost" onclick="openGameManager('actions')">ตั้งค่า Actions (1-8)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="cat-tabs" id="catTabs">
+        <button class="cat-btn active" data-cat="all">ทั้งหมด (27)</button>
+        <button class="cat-btn" data-cat="gifts">คิว &amp; ของขวัญ</button>
+        <button class="cat-btn" data-cat="goals">เป้าหมาย &amp; ตัวนับ</button>
+        <button class="cat-btn" data-cat="fx">เอฟเฟกต์หน้าจอ (FX)</button>
+        <button class="cat-btn" data-cat="chat">แชท &amp; โซเชียล &amp; Alerts</button>
+        <button class="cat-btn" data-cat="games">มินิเกม &amp; ประมูล</button>
+      </div>
+      <input id="searchInput" type="text" placeholder="🔍 ค้นหา Overlay / Widget..." style="min-width:250px;" />
+    </div>
+
+    <div class="gallery-grid" id="galleryGrid"></div>
+  </div>
+
+  <!-- Customize Modal -->
+  <div class="modal-backdrop" id="customizeModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">Customize Overlay</h3>
+        <button class="btn-ghost" onclick="closeModal()">✕ ปิด</button>
+      </div>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const socket = io();
+    let appOverlays = null;
+    let activeCat = 'all';
+    let searchTerm = '';
+
+    const WIDGET_CATALOG = [
+      // Queue & Marmot Native Overlays
+      {
+        id: 'main-queue', cat: 'gifts', title: 'Queue Overlay (ตารางคิวดูดวง)',
+        pro: false, res: '760x420', url: '/overlay-queue', previewUrl: '/overlay-queue',
+        desc: 'แสดงคิวปัจจุบัน คิวถัดไป รูปของขวัญจริง ยอดโอน QR และคำถามจากแชท (ล็อกขนาดไม่กระโดด)',
+        nativeQueue: true,
+      },
+      {
+        id: 'main-jar', cat: 'gifts', title: 'Marmot Treasure Jar (โหลของขวัญ)',
+        pro: true, res: '500x360', url: '/overlay-jar', previewUrl: '/overlay-jar',
+        desc: 'โหลแก้วสะสมของขวัญพร้อมมาร์มอตรีแอคชัน 5 ระดับ และอันดับ Top คนให้ของขวัญสลับหน้าอัตโนมัติ',
+        nativeQueue: true,
+      },
+      // Gift Overlays
+      {
+        id: 'giftfeed', cat: 'gifts', title: 'Gift Feed',
+        pro: false, res: '420x360', url: '/widget/giftfeed',
+        desc: 'แสดงรายการของขวัญล่าสุดแบบเรียลไทม์ พร้อมรูปโปรไฟล์ รูปของขวัญ และจำนวนคอมโบ',
+      },
+      {
+        id: 'topgifter', cat: 'gifts', title: 'Top Gifters',
+        pro: false, res: '420x380', url: '/widget/topgifter',
+        desc: 'จัดอันดับผู้ชมที่เปย์เหรียญของขวัญสูงสุดในไลฟ์ปัจจุบัน พร้อมเหรียญรางวัล 🥇🥈🥉',
+      },
+      {
+        id: 'topgift', cat: 'gifts', title: 'Top Gift Spotlight',
+        pro: true, res: '420x150', url: '/widget/topgift',
+        desc: 'ไฮไลต์ผู้ชมที่ส่งของขวัญชิ้นเดียวที่มีมูลค่าสูงที่สุดในไลฟ์',
+      },
+      {
+        id: 'topstreak', cat: 'gifts', title: 'Top Streak Spotlight',
+        pro: true, res: '420x150', url: '/widget/topstreak',
+        desc: 'ไฮไลต์ผู้ชมที่รัวส่งคอมโบของขวัญต่อเนื่อง (Streak) ยาวที่สุดในไลฟ์',
+      },
+      {
+        id: 'giftcounter', cat: 'gifts', title: 'Gift Counter (สูงสุด 3 ตัวนับ)',
+        pro: true, res: '420x280', url: '/widget/giftcounter',
+        desc: 'ตัวนับจำนวนของขวัญแยกตามชนิด หรือนับรวม พร้อมตั้งเป้าหมายและโหมด Poll Reset',
+        extraConfig: 'counters',
+      },
+      {
+        id: 'coinjar', cat: 'gifts', title: 'Coin Jar PRO',
+        pro: true, res: '440x280', url: '/widget/coinjar',
+        desc: 'โหลสะสมของขวัญสไตล์ TikFinity ของขวัญตกลงในโหลพร้อมตัวนับเหรียญรวมและ Leaderboard',
+      },
+      // Goals & Counters
+      {
+        id: 'goal-likes', cat: 'goals', title: 'Like Goal (หลอดเป้าหมายหัวใจ)',
+        pro: false, res: '460x130', url: '/widget/goal-likes',
+        desc: 'หลอดเป้าหมายยอดกดหัวใจ ปรับสี ทรงสี่เหลี่ยมด้านขนาน (Parallelogram) และบวกเป้าเพิ่มอัตโนมัติ',
+        goalType: 'likes',
+      },
+      {
+        id: 'goal-shares', cat: 'goals', title: 'Share Goal (หลอดเป้าหมายแชร์)',
+        pro: false, res: '460x130', url: '/widget/goal-shares',
+        desc: 'หลอดเป้าหมายจำนวนการแชร์ไลฟ์สด กระตุ้นให้คนดูช่วยแชร์เปิดการมองเห็น',
+        goalType: 'shares',
+      },
+      {
+        id: 'goal-follows', cat: 'goals', title: 'Follow Goal (หลอดผู้ติดตามใหม่)',
+        pro: false, res: '460x130', url: '/widget/goal-follows',
+        desc: 'หลอดเป้าหมายผู้ติดตามใหม่ระหว่างไลฟ์ ขยับขึ้นทันทีเมื่อมีคนกดติดตาม',
+        goalType: 'follows',
+      },
+      {
+        id: 'goal-coins', cat: 'goals', title: 'Coin Goal (หลอดเป้าหมายเหรียญ)',
+        pro: false, res: '460x130', url: '/widget/goal-coins',
+        desc: 'หลอดเป้าหมายยอดเหรียญของขวัญรวมในไลฟ์สด',
+        goalType: 'coins',
+      },
+      {
+        id: 'topliker', cat: 'goals', title: 'Top Liker (อันดับคนกดใจ)',
+        pro: false, res: '420x380', url: '/widget/topliker',
+        desc: 'จัดอันดับสายเคาะจอที่ส่งหัวใจ (Likes) ให้มากที่สุดในไลฟ์นี้',
+      },
+      {
+        id: 'lastx', cat: 'goals', title: 'Last X Activity (ผู้ซัพพอร์ตล่าสุด)',
+        pro: false, res: '420x280', url: '/widget/lastx',
+        desc: 'แสดงผู้ติดตามล่าสุด ผู้ส่งของขวัญล่าสุด ผู้กดใจล่าสุด และผู้แชร์ล่าสุด (เลือกแสดงเฉพาะหมวดได้)',
+        variations: [
+          { value: 'all', label: 'แสดงครบทุกหมวด (All)' },
+          { value: 'follower', label: 'เฉพาะผู้ติดตามล่าสุด' },
+          { value: 'gifter', label: 'เฉพาะผู้ส่งของขวัญล่าสุด' },
+          { value: 'liker', label: 'เฉพาะผู้กดใจล่าสุด' },
+          { value: 'sharer', label: 'เฉพาะผู้แชร์ล่าสุด' },
+        ],
+      },
+      {
+        id: 'viewercount', cat: 'goals', title: 'Viewer Count (จำนวนคนดูสด)',
+        pro: false, res: '260x80', url: '/widget/viewercount',
+        desc: 'ป้ายแสดงจำนวนคนดู TikTok LIVE แบบเรียลไทม์',
+      },
+      {
+        id: 'followercount', cat: 'goals', title: 'Follower Count (ยอดผู้ติดตาม)',
+        pro: false, res: '280x80', url: '/widget/followercount',
+        desc: 'ป้ายแสดงยอดผู้ติดตามช่อง TikTok ปัจจุบัน (บวกเพิ่มสดเมื่อมีคนกด Follow)',
+        extraConfig: 'followers',
+      },
+      {
+        id: 'timer', cat: 'goals', title: 'Stream Timer / Subathon',
+        pro: false, res: '320x150', url: '/widget/timer',
+        desc: 'นาฬิกานับถอยหลังไลฟ์สด รองรับโหมด Subathon บวกเวลาเพิ่มอัตโนมัติเมื่อคนส่งของขวัญ!',
+        extraConfig: 'timer',
+      },
+      // Fullscreen Visual FX
+      {
+        id: 'firework', cat: 'fx', title: 'Gift Firework (พลุของขวัญ)',
+        pro: true, res: '1920x1080', url: '/widget/firework',
+        desc: 'จุดพลุดอกไม้ไฟสุดอลังการพร้อมรูปของขวัญ ชื่อผู้ส่ง และเสียงพลุเมื่อมีคนส่งของขวัญ!',
+      },
+      {
+        id: 'cannon', cat: 'fx', title: 'Gift Cannon (ปืนใหญ่ยิงโปรไฟล์)',
+        pro: true, res: '1920x1080', url: '/widget/cannon',
+        desc: 'ยิงรูปโปรไฟล์ของผู้ส่งของขวัญลอยพุ่งข้ามหน้าจอแบบฟิสิกส์เมื่อส่งของขวัญ!',
+      },
+      {
+        id: 'likefountain', cat: 'fx', title: 'Like Fountain (น้ำพุหัวใจ)',
+        pro: true, res: '1920x1080', url: '/widget/likefountain',
+        desc: 'ปล่อยหัวใจลอยฟุ้งขึ้นจากด้านล่างหน้าจอทุกครั้งที่คนดูเคาะจอกดไลก์!',
+      },
+      {
+        id: 'emojify', cat: 'fx', title: 'Emojify (อิโมจิลอยข้ามจอ)',
+        pro: false, res: '1920x1080', url: '/widget/emojify',
+        desc: 'เมื่อคนดูพิมพ์อิโมจิหรือสติกเกอร์สมาชิกในแชท อิโมจิจะลอยวิ่งข้ามหน้าจอไลฟ์สด!',
+      },
+      {
+        id: 'fallingsnow', cat: 'fx', title: 'Falling Snow (หิมะตก 1920x1080)',
+        pro: false, res: '1920x1080', url: '/widget/fallingsnow',
+        desc: 'เอฟเฟกต์หิมะตกเต็มจอ เลือกได้ 3 โหมด: Soft Snow, Simple Snow และเกล็ดหิมะ Snow Flakes',
+        variations: [
+          { value: 'soft', label: 'Soft Snow (ละมุน)' },
+          { value: 'simple', label: 'Simple Snow (เม็ดกลมคมชัด)' },
+          { value: 'flakes', label: 'Snow Flakes (เกล็ดหิมะ ❄️)' },
+        ],
+      },
+      {
+        id: 'streambuddies', cat: 'fx', title: 'Stream Buddies (อวตารเดินเล่น)',
+        pro: true, res: '1920x300', url: '/widget/streambuddies',
+        desc: 'อวตารของสายเปย์เดินดุ๊กดิ๊กด้านล่างจอ (ยิ่งเปย์เยอะตัวใหญ่ขึ้น) พอพิมพ์แชทจะมีบอลลูนคำพูดเด้งขึ้นหัว!',
+      },
+      // Chat, Social & Custom Actions
+      {
+        id: 'chat', cat: 'chat', title: 'Live Chat Box (กล่องแชทสด)',
+        pro: false, res: '400x600', url: '/widget/chat',
+        desc: 'แสดงข้อความแชทสดจาก TikTok LIVE พร้อมป้ายผู้ดูแล/สมาชิก สติกเกอร์ และเวลาแชท',
+      },
+      {
+        id: 'socialrotator', cat: 'chat', title: 'Social Media Rotator',
+        pro: false, res: '380x110', url: '/widget/socialrotator',
+        desc: 'ป้ายสลับแสดงช่องทางโซเชียลมีเดียอัตโนมัติ (TikTok, IG, LINE, YouTube, FB, Discord, X) ไม่จำกัดจำนวน!',
+        extraConfig: 'socials',
+      },
+      {
+        id: 'interactionslider', cat: 'chat', title: 'Interaction Slider',
+        pro: false, res: '480x90', url: '/widget/interactionslider',
+        desc: 'แถบสไลด์หมุนเวียนแสดงแพคเกจดูดวงและกิจกรรม Actions ที่เปิดอยู่ในไลฟ์อัตโนมัติ',
+      },
+      {
+        id: 'myactions', cat: 'chat', title: 'My Actions Alert (Screens 1–8)',
+        pro: true, res: '800x600', url: '/widget/myactions?screen=1',
+        desc: 'หน้าจอแสดงป๊อปอัปแจ้งเตือน รูปภาพ เสียงเอฟเฟกต์ และอ่านออกเสียง TTS แยกได้ถึง 8 หน้าจอ (Screen 1-8)!',
+        extraConfig: 'actions',
+      },
+      // Mini-Games & Auctions
+      {
+        id: 'wheel', cat: 'games', title: 'Wheel of Fortune / Actions',
+        pro: true, res: '360x400', url: '/widget/wheel',
+        desc: 'วงล้อเสี่ยงโชค ปรับแต่งช่องรางวัลและสีได้อิสระ สั่งหมุนเอง พิมพ์คำสั่ง หรือผูกกับการส่งของขวัญ!',
+        extraConfig: 'wheel',
+      },
+      {
+        id: 'coinmatch', cat: 'games', title: 'Coin Match (ประมูลของขวัญสด)',
+        pro: true, res: '360x400', url: '/widget/coinmatch',
+        desc: 'เปิดศึกประมูลด้วยของขวัญแข่งกันขึ้นอันดับ 1 พร้อมโหมด Snipe ต่อเวลาอัตโนมัติเมื่อมีคนปาดท้ายเกม!',
+        extraConfig: 'coinmatch',
+      },
+      {
+        id: 'penaltybattle', cat: 'games', title: 'World Cup Penalty Battle',
+        pro: true, res: '400x360', url: '/widget/penaltybattle',
+        desc: 'มินิเกมดวลจุดโทษ! คนส่งของขวัญรับบทคนยิง ดวลกับผู้รักษาประตูที่สุ่มจากคนพิมพ์แชท พร้อมตารางดาวซัลโว!',
+        extraConfig: 'penalty',
+      },
+    ];
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._tTimer);
+      window._tTimer = setTimeout(() => { el.style.display = 'none'; }, 2800);
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    async function api(url, method = 'POST', body = null) {
+      const res = await fetch(url, {
+        method,
+        headers: body ? { 'Content-Type': 'application/json' } : {},
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      return res.json();
+    }
+
+    function renderGallery() {
+      const grid = document.getElementById('galleryGrid');
+      const filtered = WIDGET_CATALOG.filter((w) => {
+        if (activeCat !== 'all' && w.cat !== activeCat) return false;
+        if (searchTerm) {
+          const q = searchTerm.toLowerCase();
+          return w.title.toLowerCase().includes(q) || w.desc.toLowerCase().includes(q) || w.id.includes(q);
+        }
+        return true;
+      });
+
+      grid.innerHTML = filtered.map((w) => {
+        const fullUrl = `${window.location.origin}${w.url}`;
+        const prevSrc = w.previewUrl || `${w.url}${w.url.includes('?') ? '&' : '?'}preview=1`;
+        return `
+          <div class="w-card">
+            <div class="w-preview">
+              <iframe src="${prevSrc}" loading="lazy"></iframe>
+            </div>
+            <div class="w-body">
+              <div class="w-head">
+                <div class="w-name">
+                  <span>${esc(w.title)}</span>
+                  ${w.pro ? '<span class="pro-tag">PRO</span>' : ''}
+                </div>
+                <span class="res-tag">${w.res}</span>
+              </div>
+              <div class="w-desc">${esc(w.desc)}</div>
+              <div class="w-actions">
+                <button class="btn-cyan" onclick="copyUrl('${fullUrl}')">📋 Copy URL</button>
+                ${w.nativeQueue
+                  ? `<a href="/" style="text-decoration:none;"><button class="btn-ghost" type="button">⚙️ ตั้งค่าในหน้า Admin</button></a>`
+                  : `<button class="btn-ghost" onclick="openCustomize('${w.id}')">🎨 Customize</button>
+                     <button class="btn-pink" onclick="testWidget('${w.id}')">⚡ Test</button>`
+                }
+                <a href="${w.url}" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button">↗</button></a>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function copyUrl(url) {
+      await navigator.clipboard.writeText(url);
+      showToast('คัดลอกลิงก์แล้ว! นำไปวางใน OBS (Browser Source) หรือ Live Studio (Link) ได้เลย');
+    }
+
+    async function testWidget(id) {
+      await api(`/api/overlays/test/${id}`, 'POST');
+      showToast(`ส่ง Event ทดสอบไปยัง "${id}" แล้ว!`);
+    }
+
+    async function timerAct(action, seconds = 0) {
+      await api('/api/overlays/timer/action', 'POST', { action, seconds });
+      showToast(`อัปเดต Timer (${action}) แล้ว`);
+    }
+
+    async function auctionAct(action) {
+      await api('/api/overlays/coinmatch/action', 'POST', { action });
+      showToast(`อัปเดตประมูล Coin Match (${action}) แล้ว`);
+    }
+
+    async function spinWheelNow() {
+      const r = await api('/api/overlays/wheel/spin', 'POST', { triggeredBy: 'Admin' });
+      if (r.spin) showToast(`🎡 กำลังหมุนวงล้อ... รางวัลที่ออก: ${r.spin.winner?.text}`);
+    }
+
+    function closeModal() {
+      document.getElementById('customizeModal').classList.remove('open');
+    }
+
+    function openCustomize(widgetId) {
+      const w = WIDGET_CATALOG.find((x) => x.id === widgetId);
+      if (!w || !appOverlays) return;
+      const cfg = appOverlays.widgetConfigs?.[widgetId] || {};
+      document.getElementById('modalTitle').textContent = `🎨 ตั้งค่า: ${w.title}`;
+
+      let extraHtml = '';
+      if (w.goalType) {
+        const g = appOverlays.goals?.[w.goalType] || {};
+        extraHtml = `
+          <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:6px;">
+            <h4 style="margin-bottom:10px;color:var(--cyan);">ตั้งค่าหลอดเป้าหมาย (${w.goalType.toUpperCase()})</h4>
+            <div class="form-grid">
+              <label class="field form-full">ข้อความหัวข้อเป้าหมาย <input id="gTitle" type="text" value="${esc(g.title)}" /></label>
+              <label class="field">ยอดปัจจุบัน <input id="gCurrent" type="number" value="${g.current || 0}" /></label>
+              <label class="field">เป้าหมาย (Target) <input id="gTarget" type="number" value="${g.target || 100}" /></label>
+              <label class="field">บวกเป้าเพิ่มอัตโนมัติเมื่อครบ <input id="gStep" type="number" value="${g.autoStep || 0}" /></label>
+              <label class="field">สีหลอดความคืบหน้า <input id="gProgColor" type="color" value="${g.progressColor || '#fe2c55'}" style="height:38px;padding:2px;" /></label>
+              <label class="check-row form-full"><input id="gPara" type="checkbox" ${g.parallelogram ? 'checked' : ''} /> ทรงสี่เหลี่ยมด้านขนาน (Parallelogram Shape)</label>
+            </div>
+            <button type="button" class="btn-amber" onclick="resetGoal('${w.goalType}')">↺ รีเซ็ตยอดเป้าหมายนี้เป็น 0</button>
+          </div>
+        `;
+      } else if (w.extraConfig === 'counters') {
+        const list = appOverlays.giftCounters || [];
+        extraHtml = `
+          <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:6px;">
+            <h4 style="margin-bottom:10px;color:var(--cyan);">ตั้งค่าตัวนับของขวัญ (สูงสุด 3 ตัวนับ)</h4>
+            ${[0, 1, 2].map((i) => {
+              const c = list[i] || { title: '', giftName: '', goal: 0, count: 0 };
+              return `<div class="form-grid" style="background:var(--bg);padding:10px;border-radius:10px;margin-bottom:8px;">
+                <label class="field">หัวข้อ #${i + 1} <input class="cnt-title" value="${esc(c.title)}" placeholder="เว้นว่างหากไม่ใช้" /></label>
+                <label class="field">ชื่อของขวัญ (เว้นว่าง=นับทุกชิ้น) <input class="cnt-gift" value="${esc(c.giftName)}" placeholder="เช่น Rose" /></label>
+                <label class="field">เป้าหมาย (0=ไม่จำกัด) <input class="cnt-goal" type="number" value="${c.goal || 0}" /></label>
+                <label class="field">จำนวนปัจจุบัน <input class="cnt-val" type="number" value="${c.count || 0}" /></label>
+              </div>`;
+            }).join('')}
+            <label class="check-row" style="margin-bottom:10px;"><input id="cntPoll" type="checkbox" ${appOverlays.counterPollReset ? 'checked' : ''} /> รีเซ็ตทุกตัวนับเมื่อถึงเป้า (Poll Mode)</label>
+          </div>
+        `;
+      } else if (w.extraConfig === 'followers') {
+        extraHtml = `
+          <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:6px;">
+            <label class="field">ตั้งยอดผู้ติดตามเริ่มต้นของช่อง (กรณี TikTok ไม่ส่งยอดรวมมาให้)
+              <input id="baseFollowersInput" type="number" value="${appOverlays.baseFollowers || 0}" />
+            </label>
+          </div>
+        `;
+      } else if (w.extraConfig === 'timer') {
+        const t = appOverlays.timer || {};
+        extraHtml = `
+          <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:6px;">
+            <div class="form-grid">
+              <label class="field form-full">หัวข้อ Timer <input id="tmTitle" value="${esc(t.title || '')}" /></label>
+              <label class="field">เวลาเริ่มต้น (วินาที) <input id="tmInit" type="number" value="${t.initialSec || 3600}" /></label>
+              <label class="field">บวกเพิ่มกี่วินาทีต่อ 1 เหรียญ <input id="tmPerCoin" type="number" value="${t.addSecondsPerCoin ?? 2}" /></label>
+            </div>
+          </div>
+        `;
+      } else if (w.extraConfig === 'coinmatch') {
+        const cm = appOverlays.coinMatch || {};
+        extraHtml = `
+          <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:6px;">
+            <div class="form-grid">
+              <label class="field form-full">ชื่อรอบประมูล <input id="cmTitle" value="${esc(cm.title || '')}" /></label>
+              <label class="field">เวลานับถอยหลัง (วินาที) <input id="cmSec" type="number" value="${cm.countdownSec || 120}" /></label>
+              <label class="field">บิดขั้นต่ำ (เหรียญ) <input id="cmMin" type="number" value="${cm.minimumBid || 1}" /></label>
+              <label class="check-row form-full"><input id="cmSnipe" type="checkbox" ${cm.snipeMode !== false ? 'checked' : ''} /> เปิด Snipe Mode (ต่อเวลาเป็น 10 วินาทีเมื่อมีคนปาดช่วงท้าย)</label>
+            </div>
+          </div>
+        `;
+      } else if (w.extraConfig === 'penalty') {
+        const pb = appOverlays.penaltyBattle || {};
+        extraHtml = `
+          <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:6px;">
+            <div class="form-grid">
+              <label class="field">ชื่อของขวัญที่ใช้ยิง (ว่าง=ทุกชิ้น) <input id="pkGift" value="${esc(pb.triggerGift || '')}" /></label>
+              <label class="field">โอกาสผู้รักษาประตูเซฟได้ (%) <input id="pkSave" type="number" min="0" max="95" value="${pb.saveChance ?? 35}" /></label>
+              <label class="check-row form-full"><input id="pkChatKeeper" type="checkbox" ${pb.keeperFromChat !== false ? 'checked' : ''} /> สุ่มผู้รักษาประตูจากคนพิมพ์แชทล่าสุด</label>
+            </div>
+            <button type="button" class="btn-amber" onclick="api('/api/overlays/penalty/reset','POST');showToast('ล้างคะแนนดาวซัลโวแล้ว')">↺ ล้างตารางดาวซัลโว</button>
+          </div>
+        `;
+      }
+
+      const varSelect = w.variations
+        ? `<label class="field form-full">รูปแบบการแสดงผล (Variation)
+             <select id="cfgVariation">${w.variations.map((v) => `<option value="${v.value}" ${(cfg.variation || w.variations[0].value) === v.value ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select>
+           </label>`
+        : '';
+
+      const screenLinksHtml = widgetId === 'myactions'
+        ? `<div style="background:var(--bg);padding:10px;border-radius:10px;margin-bottom:12px;">
+             <div style="font-size:12px;color:var(--cyan);font-weight:700;margin-bottom:6px;">คัดลอกลิงก์แยกตามหน้าจอ (Screen 1–8):</div>
+             <div style="display:flex;flex-wrap:wrap;gap:6px;">
+               ${[1,2,3,4,5,6,7,8].map((n) => `<button type="button" class="btn-ghost" onclick="copyUrl('${window.location.origin}/widget/myactions?screen=${n}')">Screen #${n}</button>`).join('')}
+             </div>
+           </div>`
+        : '';
+
+      document.getElementById('modalContent').innerHTML = `
+        ${screenLinksHtml}
+        <form id="customizeForm">
+          <div class="form-grid">
+            ${varSelect}
+            <label class="field">สีพื้นหลัง (CSS / RGBA) <input id="cfgBg" value="${esc(cfg.bgColor || 'rgba(15, 18, 28, 0.84)')}" /></label>
+            <label class="field">สีตัวอักษร <input id="cfgFontColor" type="color" value="${cfg.fontColor || '#ffffff'}" style="height:38px;padding:2px;" /></label>
+            <label class="field">สีไฮไลต์ (Accent) <input id="cfgAccent" type="color" value="${cfg.accentColor || '#25f4ee'}" style="height:38px;padding:2px;" /></label>
+            <label class="field">ขนาดฟอนต์ (px) <input id="cfgSize" type="number" min="10" max="42" value="${cfg.fontSize || 15}" /></label>
+            <label class="field">ขนาดสเกล (Scale เช่น 1.0) <input id="cfgScale" type="number" step="0.05" min="0.5" max="2.5" value="${cfg.scale || 1}" /></label>
+            <label class="field">จำนวนรายการสูงสุด <input id="cfgMax" type="number" min="1" max="25" value="${cfg.maxItems || 6}" /></label>
+            <label class="field">ระดับเสียงเอฟเฟกต์ (%) <input id="cfgVol" type="number" min="0" max="100" value="${cfg.soundVolume ?? 70}" /></label>
+            <label class="field">ปรับโทนสี (Hue 0-360°) <input id="cfgHue" type="number" min="0" max="360" value="${cfg.hue || 0}" /></label>
+            <label class="check-row"><input id="cfgTitle" type="checkbox" ${cfg.showTitle !== false ? 'checked' : ''} /> แสดงหัวข้อ (Show Title)</label>
+            <label class="check-row"><input id="cfgShadow" type="checkbox" ${cfg.showShadow !== false ? 'checked' : ''} /> แสดงเงาพื้นหลัง (Shadow)</label>
+            <label class="check-row"><input id="cfgSound" type="checkbox" ${cfg.soundEnabled !== false ? 'checked' : ''} /> เปิดเสียงเอฟเฟกต์</label>
+            <label class="check-row"><input id="cfgRtl" type="checkbox" ${cfg.rtl ? 'checked' : ''} /> จัดชิดขวา (RTL Alignment)</label>
+          </div>
+          ${extraHtml}
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+            <button type="button" class="btn-ghost" onclick="closeModal()">ยกเลิก</button>
+            <button type="submit" class="btn-cyan">💾 บันทึกการตั้งค่า</button>
+          </div>
+        </form>
+      `;
+
+      document.getElementById('customizeForm').onsubmit = async (e) => {
+        e.preventDefault();
+        await api(`/api/overlays/widget/${widgetId}`, 'PUT', {
+          bgColor: document.getElementById('cfgBg').value,
+          fontColor: document.getElementById('cfgFontColor').value,
+          accentColor: document.getElementById('cfgAccent').value,
+          fontSize: Number(document.getElementById('cfgSize').value),
+          scale: Number(document.getElementById('cfgScale').value),
+          maxItems: Number(document.getElementById('cfgMax').value),
+          soundVolume: Number(document.getElementById('cfgVol').value),
+          hue: Number(document.getElementById('cfgHue').value),
+          showTitle: document.getElementById('cfgTitle').checked,
+          showShadow: document.getElementById('cfgShadow').checked,
+          soundEnabled: document.getElementById('cfgSound').checked,
+          rtl: document.getElementById('cfgRtl').checked,
+          variation: document.getElementById('cfgVariation')?.value || cfg.variation || 'all',
+        });
+
+        if (w.goalType) {
+          await api(`/api/overlays/goals/${w.goalType}`, 'PUT', {
+            title: document.getElementById('gTitle').value,
+            current: Number(document.getElementById('gCurrent').value),
+            target: Number(document.getElementById('gTarget').value),
+            autoStep: Number(document.getElementById('gStep').value),
+            progressColor: document.getElementById('gProgColor').value,
+            parallelogram: document.getElementById('gPara').checked,
+          });
+        } else if (w.extraConfig === 'counters') {
+          const titles = [...document.querySelectorAll('.cnt-title')].map((el) => el.value.trim());
+          const gifts = [...document.querySelectorAll('.cnt-gift')].map((el) => el.value.trim());
+          const goals = [...document.querySelectorAll('.cnt-goal')].map((el) => Number(el.value));
+          const vals = [...document.querySelectorAll('.cnt-val')].map((el) => Number(el.value));
+          const counters = [0, 1, 2]
+            .map((i) => ({ id: `cnt-${i + 1}`, title: titles[i], giftName: gifts[i], goal: goals[i], count: vals[i] }))
+            .filter((c) => c.title);
+          await api('/api/overlays/counters', 'PUT', { counters, counterPollReset: document.getElementById('cntPoll').checked });
+        } else if (w.extraConfig === 'followers') {
+          await api('/api/overlays/followers-base', 'PUT', { baseFollowers: Number(document.getElementById('baseFollowersInput').value) });
+        } else if (w.extraConfig === 'timer') {
+          await api('/api/overlays/timer/action', 'POST', {
+            action: 'configure',
+            title: document.getElementById('tmTitle').value,
+            initialSec: Number(document.getElementById('tmInit').value),
+            addSecondsPerCoin: Number(document.getElementById('tmPerCoin').value),
+          });
+        } else if (w.extraConfig === 'coinmatch') {
+          await api('/api/overlays/coinmatch/action', 'POST', {
+            action: 'configure',
+            title: document.getElementById('cmTitle').value,
+            countdownSec: Number(document.getElementById('cmSec').value),
+            minimumBid: Number(document.getElementById('cmMin').value),
+            snipeMode: document.getElementById('cmSnipe').checked,
+          });
+        } else if (w.extraConfig === 'penalty') {
+          await api('/api/overlays/penalty', 'PUT', {
+            triggerGift: document.getElementById('pkGift').value,
+            saveChance: Number(document.getElementById('pkSave').value),
+            keeperFromChat: document.getElementById('pkChatKeeper').checked,
+          });
+        }
+
+        if (w.extraConfig === 'wheel' || w.extraConfig === 'socials' || w.extraConfig === 'actions') {
+          openGameManager(w.extraConfig);
+          return;
+        }
+
+        closeModal();
+        showToast('บันทึกการตั้งค่าเรียบร้อย! ซิงค์ไปยังหน้า Overlay ทันที');
+      };
+
+      if (['wheel', 'socials', 'actions'].includes(w.extraConfig)) {
+        // Add button inside modal to jump to dedicated editor
+        const jumpBtn = document.createElement('button');
+        jumpBtn.type = 'button';
+        jumpBtn.className = 'btn-amber';
+        jumpBtn.style.marginTop = '10px';
+        jumpBtn.textContent = `⚙️ จัดการรายการข้อมูลของ ${w.title}`;
+        jumpBtn.onclick = () => openGameManager(w.extraConfig);
+        document.getElementById('modalContent').prepend(jumpBtn);
+      }
+
+      document.getElementById('customizeModal').classList.add('open');
+    }
+
+    async function resetGoal(type) {
+      await api(`/api/overlays/goals/${type}/reset`, 'POST');
+      closeModal();
+      showToast('รีเซ็ตยอดเป้าหมายเป็น 0 แล้ว');
+    }
+
+    // Dedicated Editors for Wheel Segments, Social Rotator, and My Actions (Screens 1-8)
+    function openGameManager(kind) {
+      if (!appOverlays) return;
+      if (kind === 'wheel') {
+        const wh = appOverlays.wheel || {};
+        document.getElementById('modalTitle').textContent = '🎡 จัดการวงล้อ (Wheel of Fortune / Actions)';
+        const segText = (wh.segments || []).map((s) => `${s.text} | ${s.color}`).join('\n');
+        document.getElementById('modalContent').innerHTML = `
+          <form id="wheelEdForm">
+            <div class="form-grid">
+              <label class="field form-full">ชื่อวงล้อ <input id="whTitle" value="${esc(wh.title || '')}" /></label>
+              <label class="field">โหมดการหมุนอัตโนมัติ
+                <select id="whMode">
+                  <option value="manual_or_gift" ${wh.triggerMode === 'manual_or_gift' ? 'selected' : ''}>กดปุ่มเอง + เมื่อส่งของขวัญถึงเกณฑ์</option>
+                  <option value="command" ${wh.triggerMode === 'command' ? 'selected' : ''}>พิมพ์คำสั่งในแชท</option>
+                  <option value="manual" ${wh.triggerMode === 'manual' ? 'selected' : ''}>แอดมินกดหมุนเองเท่านั้น</option>
+                </select>
+              </label>
+              <label class="field">เหรียญขั้นต่ำ (กรณีใช้ของขวัญ) <input id="whCoins" type="number" value="${wh.minCoins || 10}" /></label>
+              <label class="field">เฉพาะของขวัญชื่อ (ว่าง=ทุกชิ้น) <input id="whGift" value="${esc(wh.triggerGift || '')}" /></label>
+              <label class="field">คำสั่งแชท (กรณีโหมดคำสั่ง) <input id="whCmd" value="${esc(wh.command || '!spin')}" /></label>
+              <label class="field form-full">ช่องรางวัล (บรรทัดละ 1 ช่อง รูปแบบ: ข้อความ | รหัสสี)
+                <textarea id="whSegs" rows="7">${esc(segText)}</textarea>
+              </label>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+              <button type="button" class="btn-ghost" onclick="closeModal()">ปิด</button>
+              <button type="submit" class="btn-cyan">💾 บันทึกวงล้อ</button>
+            </div>
+          </form>
+        `;
+        document.getElementById('wheelEdForm').onsubmit = async (e) => {
+          e.preventDefault();
+          const palette = ['#fe2c55', '#25f4ee', '#f59e0b', '#8b5cf6', '#10b981', '#ec4899'];
+          const segments = document.getElementById('whSegs').value.split('\n').map((l, i) => {
+            const [text, color] = l.split('|').map((s) => s.trim());
+            return text ? { id: `seg-${i + 1}`, text, color: color || palette[i % palette.length] } : null;
+          }).filter(Boolean);
+          await api('/api/overlays/wheel', 'PUT', {
+            title: document.getElementById('whTitle').value,
+            triggerMode: document.getElementById('whMode').value,
+            minCoins: Number(document.getElementById('whCoins').value),
+            triggerGift: document.getElementById('whGift').value,
+            command: document.getElementById('whCmd').value,
+            segments,
+          });
+          closeModal();
+          showToast('บันทึกช่องวงล้อเรียบร้อย!');
+        };
+      } else if (kind === 'socials') {
+        const sr = appOverlays.socialRotator || { items: [] };
+        document.getElementById('modalTitle').textContent = '🌐 ตั้งค่า Social Media Rotator (ไม่จำกัดช่องทาง)';
+        const lines = (sr.items || []).map((it) => `${it.platform} | ${it.username} | ${it.label || ''}`).join('\n');
+        document.getElementById('modalContent').innerHTML = `
+          <form id="socEdForm">
+            <div class="form-grid">
+              <label class="field">แสดงนาน (วินาที) <input id="srDisp" type="number" value="${sr.displaySec || 6}" /></label>
+              <label class="field">พักก่อนสลับ (วินาที) <input id="srPause" type="number" value="${sr.pauseSec || 3}" /></label>
+              <label class="field form-full">รายการโซเชียล (บรรทัดละ 1 ช่องทาง: platform | username | ข้อความหัวข้อ)<br/>
+                <span style="font-size:11px;">รองรับ: tiktok, instagram, line, youtube, facebook, discord, x, twitch</span>
+                <textarea id="srLines" rows="7">${esc(lines)}</textarea>
+              </label>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+              <button type="button" class="btn-ghost" onclick="closeModal()">ปิด</button>
+              <button type="submit" class="btn-cyan">💾 บันทึกโซเชียล</button>
+            </div>
+          </form>
+        `;
+        document.getElementById('socEdForm').onsubmit = async (e) => {
+          e.preventDefault();
+          const items = document.getElementById('srLines').value.split('\n').map((l, i) => {
+            const [platform, username, label] = l.split('|').map((s) => s.trim());
+            return username ? { id: `soc-${i + 1}`, platform: (platform || 'tiktok').toLowerCase(), username, label: label || platform } : null;
+          }).filter(Boolean);
+          await api('/api/overlays/socials', 'PUT', {
+            displaySec: Number(document.getElementById('srDisp').value),
+            pauseSec: Number(document.getElementById('srPause').value),
+            items,
+          });
+          closeModal();
+          showToast('บันทึก Social Media Rotator แล้ว!');
+        };
+      } else if (kind === 'actions') {
+        const rules = appOverlays.actionRules || [];
+        document.getElementById('modalTitle').textContent = '⚡ จัดการ My Actions & Alerts (Screens 1–8)';
+        document.getElementById('modalContent').innerHTML = `
+          <div style="margin-bottom:12px;font-size:12.5px;color:var(--muted);">
+            กำหนดกฎเมื่อเกิด Event ในไลฟ์ เพื่อแสดงป๊อปอัป + เสียง + TTS ไปยังหน้าจอ <code>/widget/myactions?screen=1..8</code>
+          </div>
+          <div id="actRulesWrap">${rules.map((r, idx) => `
+            <div class="act-rule-box" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px;">
+              <div class="form-grid" style="margin-bottom:6px;">
+                <label class="field">ชื่อกฎ <input class="ar-name" value="${esc(r.name)}" /></label>
+                <label class="field">ส่งไปที่หน้าจอ (Screen 1-8) <input class="ar-screen" type="number" min="1" max="8" value="${r.screen || 1}" /></label>
+                <label class="field">ทริกเกอร์เมื่อ
+                  <select class="ar-type">
+                    ${['gift','follow','share','like','subscribe','command'].map((t) => `<option value="${t}" ${r.triggerType === t ? 'selected' : ''}>${t.toUpperCase()}</option>`).join('')}
+                  </select>
+                </label>
+                <label class="field">เหรียญขั้นต่ำ (กรณี Gift) <input class="ar-coins" type="number" value="${r.minCoins || 1}" /></label>
+                <label class="field form-full">ข้อความแสดงผล (ใช้ {user}, {gift}, {count}, {coins} ได้)
+                  <input class="ar-text" value="${esc(r.textTemplate)}" />
+                </label>
+                <label class="field">เสียงเอฟเฟกต์
+                  <select class="ar-sound">
+                    ${['chime','fanfare','laser','none'].map((s) => `<option value="${s}" ${r.soundType === s ? 'selected' : ''}>${s}</option>`).join('')}
+                  </select>
+                </label>
+                <label class="field">แสดงนาน (วินาที) <input class="ar-dur" type="number" value="${r.durationSec || 4}" /></label>
+                <label class="check-row"><input class="ar-en" type="checkbox" ${r.enabled !== false ? 'checked' : ''} /> เปิดใช้งาน</label>
+                <label class="check-row"><input class="ar-tts" type="checkbox" ${r.ttsEnabled ? 'checked' : ''} /> อ่านออกเสียง TTS ภาษาไทย</label>
+              </div>
+            </div>
+          `).join('')}</div>
+          <div style="display:flex;justify-content:space-between;gap:8px;">
+            <button type="button" class="btn-green" id="addActRuleBtn">+ เพิ่มกฎใหม่</button>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn-ghost" onclick="closeModal()">ปิด</button>
+              <button type="button" class="btn-cyan" id="saveActRulesBtn">💾 บันทึก Actions</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('addActRuleBtn').onclick = () => {
+          appOverlays.actionRules.push({
+            id: `act-${Date.now()}`, name: 'Alert ใหม่', enabled: true, screen: 1,
+            triggerType: 'gift', minCoins: 10, textTemplate: '🎉 {user} ส่ง {gift}!', soundType: 'chime', durationSec: 4, ttsEnabled: false,
+          });
+          openGameManager('actions');
+        };
+        document.getElementById('saveActRulesBtn').onclick = async () => {
+          const boxes = [...document.querySelectorAll('.act-rule-box')];
+          const updated = boxes.map((b, i) => ({
+            id: `act-${i + 1}`,
+            name: b.querySelector('.ar-name').value,
+            screen: Number(b.querySelector('.ar-screen').value) || 1,
+            triggerType: b.querySelector('.ar-type').value,
+            minCoins: Number(b.querySelector('.ar-coins').value) || 1,
+            textTemplate: b.querySelector('.ar-text').value,
+            soundType: b.querySelector('.ar-sound').value,
+            durationSec: Number(b.querySelector('.ar-dur').value) || 4,
+            enabled: b.querySelector('.ar-en').checked,
+            ttsEnabled: b.querySelector('.ar-tts').checked,
+          }));
+          await api('/api/overlays/actions', 'PUT', { rules: updated });
+          closeModal();
+          showToast('บันทึกกฎ My Actions เรียบร้อย!');
+        };
+      }
+      document.getElementById('customizeModal').classList.add('open');
+    }
+
+    // Category & Search bindings
+    document.querySelectorAll('.cat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.cat-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeCat = btn.dataset.cat;
+        renderGallery();
+      });
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchTerm = e.target.value.trim();
+      renderGallery();
+    });
+
+    document.getElementById('resetStatsBtn').addEventListener('click', async () => {
+      if (confirm('ต้องการรีเซ็ตสถิติของขวัญ หัวใจ และตารางอันดับของไลฟ์นี้ทั้งหมดใช่หรือไม่?')) {
+        await api('/api/overlays/reset-stats', 'POST');
+        showToast('รีเซ็ตสถิติไลฟ์ทั้งหมดเรียบร้อย');
+      }
+    });
+
+    function fmtHMS(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      return `${String(Math.floor(s / 3600)).padStart(2,'0')}:${String(Math.floor((s % 3600) / 60)).padStart(2,'0')}:${String(s % 60).padStart(2,'0')}`;
+    }
+
+    setInterval(() => {
+      if (!appOverlays) return;
+      const t = appOverlays.timer || {};
+      const rem = t.running && t.endAt ? Math.max(0, Math.ceil((t.endAt - Date.now()) / 1000)) : (t.remainingSec || 0);
+      document.getElementById('ctrlTimerReadout').textContent = fmtHMS(rem);
+
+      const cm = appOverlays.coinMatch || {};
+      const cmEl = document.getElementById('ctrlAuctionStatus');
+      if (cm.active && cm.endAt) {
+        cmEl.style.color = 'var(--green)';
+        cmEl.textContent = `กำลังประมูล (${fmtHMS(Math.max(0, Math.ceil((cm.endAt - Date.now()) / 1000)))})`;
+      } else {
+        cmEl.style.color = 'var(--muted)';
+        cmEl.textContent = 'ปิดรอบ';
+      }
+    }, 1000);
+
+    socket.on('overlays:state', (st) => {
+      appOverlays = st;
+    });
+
+    socket.on('tiktok:status', (st) => {
+      const dot = document.getElementById('ttDot');
+      const txt = document.getElementById('ttText');
+      dot.className = 'dot ' + (st.state === 'connected' ? 'connected' : '');
+      txt.textContent = st.state === 'connected'
+        ? `เชื่อมต่อแล้ว: @${st.username} (คนดู ${st.viewerCount || 0})`
+        : 'ยังไม่เชื่อมต่อไลฟ์';
+    });
+
+    renderGallery();
+  </script>
+</body>
+</html>
