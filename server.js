@@ -114,7 +114,19 @@ app.get('/widget/:widgetId', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'widget.html'));
 });
 
-app.get(['/tik59', '/tik59/:subpage'], (_req, res) => {
+const TIK59_DIRECT_PAGES = [
+  '/overlay-master', '/screen',
+  '/jar-v1', '/jar-gift-v0', '/jar-gift-v1', '/jar-gift-v2', '/jar-gift-v3',
+  '/crane-game', '/hit-the-box', '/gifts-show', '/gift-tree', '/snow-globe',
+  '/space', '/gift-parachute', '/gift-machine', '/ranking', '/drone-gift',
+  '/gift-firework', '/air-dance', '/loy-krathong', '/spin', '/rot-hae',
+  '/img-widgets', '/gifts-train', '/pixel-screen', '/throw-gift', '/challenge',
+  '/kaiten-sushi', '/gift-swap',
+  '/siri', '/translator', '/sound', '/gift-sound', '/hand-tracker',
+  '/simulate-gift', '/utilities',
+];
+
+app.get(['/tik59', '/tik59/:subpage', ...TIK59_DIRECT_PAGES], (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'tik59.html'));
 });
 
@@ -122,7 +134,7 @@ app.get('/tik59-master', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'tik59-master.html'));
 });
 
-app.get('/tik59-game/:gameId', (_req, res) => {
+app.get(['/tik59-game/:gameId', '/games/:gameId.html'], (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'tik59-game.html'));
 });
 

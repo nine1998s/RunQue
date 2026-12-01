@@ -60,7 +60,7 @@
 
   <script>
     const socket = io();
-    const gameId = (window.location.pathname.split('/').pop() || 'jar-gift-v1').toLowerCase();
+    const gameId = (window.location.pathname.split('/').pop() || 'jar-gift-v1').replace(/\.html$/i, '').toLowerCase();
     const params = new URLSearchParams(window.location.search);
     const isDemo = params.get('demo') === '1';
     const root = document.getElementById('root');
@@ -339,38 +339,315 @@
       if (gameId === 'translator') renderTranslatorDom();
     }
 
-    function drawJarFrame(cx, cy, jw, jh, titleText) {
+    // =======================================================
+    // Jar Skin Themes, Water Palettes, Stickers, Marbles & 17 Vehicles
+    // =======================================================
+    const JAR_SKIN_THEMES = {
+      'jar-classic': { rim: '#b45309', stroke: '#ffffff', tint: 'rgba(224,242,254,0.22)', water: 'blue', emblem: '' },
+      'jar-classic-v2': { rim: '#64748b', stroke: '#e2e8f0', tint: 'rgba(241,245,249,0.25)', water: 'blue', emblem: '✨' },
+      'jar-fire': { rim: '#dc2626', stroke: '#fca5a5', tint: 'rgba(239,68,68,0.18)', water: 'red', emblem: '🔥' },
+      'jar-songkran': { rim: '#0284c7', stroke: '#7dd3fc', tint: 'rgba(56,189,248,0.2)', water: 'blue', emblem: '💦' },
+      'jar-moo': { rim: '#db2777', stroke: '#fbcfe8', tint: 'rgba(244,114,182,0.22)', water: 'pink', emblem: '🐷', ears: 'pig' },
+      'jar-mad': { rim: '#e11d48', stroke: '#fda4af', tint: 'rgba(244,63,94,0.2)', water: 'red', emblem: '💢' },
+      'jar-apple': { rim: '#1e293b', stroke: '#cbd5e1', tint: 'rgba(15,23,42,0.22)', water: 'blue', emblem: '📱', shape: 'phone' },
+      'jar-android': { rim: '#16a34a', stroke: '#86efac', tint: 'rgba(34,197,94,0.18)', water: 'green', emblem: '🤖' },
+      'jar-cat-glass': { rim: '#f59e0b', stroke: '#fde68a', tint: 'rgba(254,243,199,0.2)', water: 'yellow', emblem: '🐱', ears: 'cat' },
+      'jar-bear-glass': { rim: '#92400e', stroke: '#fcd34d', tint: 'rgba(253,230,138,0.2)', water: 'yellow', emblem: '🧸', ears: 'bear' },
+      'jar-world-cup': { rim: '#eab308', stroke: '#fef08a', tint: 'rgba(34,197,94,0.2)', water: 'green', emblem: '⚽' },
+      'moo-kra-tha': { rim: '#ea580c', stroke: '#fdba74', tint: 'rgba(251,146,60,0.22)', water: 'yellow', emblem: '🥘', shape: 'wide' },
+      'halal-beef': { rim: '#b91c1c', stroke: '#fca5a5', tint: 'rgba(220,38,38,0.2)', water: 'red', emblem: '🥩', shape: 'wide' },
+      'jar-classic-v0': { rim: '#4f46e5', stroke: '#c7d2fe', tint: 'rgba(199,210,254,0.2)', water: 'blue', emblem: '', shape: 'tall' },
+      'jar-songkran-diet': { rim: '#0284c7', stroke: '#bae6fd', tint: 'rgba(56,189,248,0.18)', water: 'blue', emblem: '💧', shape: 'tall' },
+      'jar-cat-v1': { rim: '#f97316', stroke: '#fed7aa', tint: 'rgba(255,237,213,0.22)', water: 'yellow', emblem: '🐈', ears: 'cat' },
+      'jar-cat-v2': { rim: '#eab308', stroke: '#fef08a', tint: 'rgba(254,249,195,0.22)', water: 'pink', emblem: '🐱', ears: 'cat' },
+      'jar-cat-v3': { rim: '#475569', stroke: '#cbd5e1', tint: 'rgba(226,232,240,0.22)', water: 'blue', emblem: '🐾', ears: 'cat' },
+      'jar-cat-v4': { rim: '#0f172a', stroke: '#94a3b8', tint: 'rgba(30,41,59,0.28)', water: 'purple', emblem: '🐈‍⬛', ears: 'cat' },
+      'niu-lai': { rim: '#9333ea', stroke: '#e9d5ff', tint: 'rgba(216,180,254,0.22)', water: 'purple', emblem: '🐮' },
+      'tung-see-fah': { rim: '#1d4ed8', stroke: '#60a5fa', tint: 'rgba(37,99,235,0.28)', water: 'blue', emblem: '🪣', shape: 'wide' },
+      'jar-big': { rim: '#c026d3', stroke: '#f5d0fe', tint: 'rgba(232,121,249,0.2)', water: 'pink', emblem: '💎', shape: 'big' },
+      'jar-table': { rim: '#78350f', stroke: '#fcd34d', tint: 'rgba(254,243,199,0.22)', water: 'yellow', emblem: '🪑' },
+      'jar-plastic-bag': { rim: '#e11d48', stroke: '#fda4af', tint: 'rgba(255,255,255,0.25)', water: 'pink', emblem: '🛍️' },
+      'tesla': { rim: '#dc2626', stroke: '#f1f5f9', tint: 'rgba(226,232,240,0.22)', water: 'red', emblem: '⚡' },
+      'halloween-1': { rim: '#15803d', stroke: '#86efac', tint: 'rgba(34,197,94,0.22)', water: 'green', emblem: '🧟' },
+      'halloween-2': { rim: '#6d28d9', stroke: '#c4b5fd', tint: 'rgba(139,92,246,0.22)', water: 'purple', emblem: '🏚️' },
+      'halloween-3': { rim: '#ea580c', stroke: '#fdba74', tint: 'rgba(249,115,22,0.24)', water: 'yellow', emblem: '🎃' },
+      'halloween-4': { rim: '#475569', stroke: '#f8fafc', tint: 'rgba(248,250,252,0.25)', water: 'purple', emblem: '👻' },
+      'loy-kra-thong-1': { rim: '#db2777', stroke: '#fbcfe8', tint: 'rgba(244,114,182,0.22)', water: 'pink', emblem: '🪷' },
+      'loy-kra-thong-2': { rim: '#ca8a04', stroke: '#fef08a', tint: 'rgba(250,204,21,0.2)', water: 'yellow', emblem: '🕯️' },
+      'loy-kra-thong-3': { rim: '#0284c7', stroke: '#bae6fd', tint: 'rgba(125,211,252,0.28)', water: 'blue', emblem: '🧊' },
+      'loy-kra-thong-4': { rim: '#d97706', stroke: '#fde68a', tint: 'rgba(251,191,36,0.22)', water: 'yellow', emblem: '🍞' },
+      'donation-box': { rim: '#dc2626', stroke: '#fecaca', tint: 'rgba(254,226,226,0.2)', water: 'red', emblem: '🗳️', shape: 'phone' },
+      'jar-xmas-1': { rim: '#dc2626', stroke: '#ffffff', tint: 'rgba(239,68,68,0.2)', water: 'red', emblem: '🎅' },
+      'jar-xmas-2': { rim: '#b45309', stroke: '#fde68a', tint: 'rgba(245,158,11,0.2)', water: 'yellow', emblem: '🍪' },
+      'jar-xmas-3': { rim: '#16a34a', stroke: '#bbf7d0', tint: 'rgba(34,197,94,0.2)', water: 'green', emblem: '🦌' },
+      'jar-xmas-4': { rim: '#0284c7', stroke: '#ffffff', tint: 'rgba(186,230,253,0.25)', water: 'blue', emblem: '⛄' },
+      'gta-1': { rim: '#a21caf', stroke: '#f0abfc', tint: 'rgba(217,70,239,0.22)', water: 'purple', emblem: '🏎️' },
+      'gta-2': { rim: '#0891b2', stroke: '#67e8f9', tint: 'rgba(6,182,212,0.22)', water: 'blue', emblem: '🚤' },
+      'gta-3': { rim: '#be185d', stroke: '#fbcfe8', tint: 'rgba(236,72,153,0.22)', water: 'pink', emblem: '🌴' },
+      'manu-1': { rim: '#ca8a04', stroke: '#fef08a', tint: 'rgba(250,204,21,0.24)', water: 'yellow', emblem: '🏆' },
+      'manu-2': { rim: '#15803d', stroke: '#86efac', tint: 'rgba(22,163,74,0.24)', water: 'green', emblem: '🏟️' },
+    };
+
+    const WATER_RGB = {
+      blue: ['rgba(90,180,255,0.52)', 'rgba(30,80,180,0.68)'],
+      green: ['rgba(120,255,90,0.48)', 'rgba(20,120,40,0.68)'],
+      red: ['rgba(225,35,45,0.50)', 'rgba(100,0,15,0.70)'],
+      yellow: ['rgba(235,225,80,0.50)', 'rgba(150,130,20,0.68)'],
+      pink: ['rgba(255,150,200,0.52)', 'rgba(190,40,120,0.68)'],
+      purple: ['rgba(190,130,255,0.52)', 'rgba(85,30,160,0.70)'],
+      black: ['rgba(55,45,80,0.62)', 'rgba(8,5,15,0.82)'],
+    };
+
+    // 17 Distinct Curved Bezier Paths & Visuals for Jar-Gift-v2
+    const V2_VEHICLE_SPECS = {
+      plane:        { emoji: '✈️', p0: [-0.12, 0.22], p1: [0.45, 0.08], p2: [1.14, 0.20], dropT: 0.50, baseSpd: 0.0052 },
+      rocket:       { emoji: '🚀', p0: [0.08, 1.08],  p1: [0.46, 0.14], p2: [1.12, -0.14], dropT: 0.52, baseSpd: 0.0060 },
+      ship:         { emoji: '⛵', p0: [-0.12, 0.34], p1: [0.50, 0.24], p2: [1.14, 0.34], dropT: 0.50, baseSpd: 0.0046 },
+      motorcycle:   { emoji: '🏍️', p0: [-0.12, 0.52], p1: [0.48, 0.05], p2: [1.14, 0.52], dropT: 0.50, baseSpd: 0.0072 },
+      paramotor:    { emoji: '🪂', p0: [-0.12, 0.16], p1: [0.50, 0.28], p2: [1.14, 0.18], dropT: 0.50, baseSpd: 0.0045 },
+      superman:     { emoji: '🦸', p0: [-0.12, 0.36], p1: [0.48, 0.10], p2: [1.15, 0.12], dropT: 0.50, baseSpd: 0.0064 },
+      tuktuk:       { emoji: '🛺', p0: [1.12, 0.30],  p1: [0.50, 0.16], p2: [-0.14, 0.30], dropT: 0.50, baseSpd: 0.0058 },
+      aladin:       { emoji: '🧞', p0: [-0.12, 0.28], p1: [0.50, 0.08], p2: [1.14, 0.28], dropT: 0.50, baseSpd: 0.0050 },
+      ufo:          { emoji: '🛸', p0: [1.12, 0.16],  p1: [0.50, 0.22], p2: [-0.14, 0.16], dropT: 0.50, baseSpd: 0.0052 },
+      tesla:        { emoji: '🚗', p0: [-0.12, 0.42], p1: [0.50, 0.12], p2: [1.14, 0.40], dropT: 0.50, baseSpd: 0.0062 },
+      frankenstein: { emoji: '🧟', p0: [-0.12, 0.30], p1: [0.50, 0.15], p2: [1.14, 0.30], dropT: 0.50, baseSpd: 0.0048 },
+      bat:          { emoji: '🦇', p0: [1.12, 0.14],  p1: [0.50, 0.30], p2: [-0.14, 0.14], dropT: 0.50, baseSpd: 0.0064 },
+      witch:        { emoji: '🧙‍♀️', p0: [1.12, 0.26],  p1: [0.50, 0.10], p2: [-0.14, 0.24], dropT: 0.50, baseSpd: 0.0054 },
+      santa:        { emoji: '🎅', p0: [-0.14, 0.18], p1: [0.50, 0.12], p2: [1.14, 0.18], dropT: 0.50, baseSpd: 0.0052 },
+      gingerbread:  { emoji: '🍪', p0: [-0.12, 0.32], p1: [0.50, 0.14], p2: [1.14, 0.32], dropT: 0.50, baseSpd: 0.0055 },
+      snowman:      { emoji: '⛄', p0: [1.12, 0.24],  p1: [0.50, 0.14], p2: [-0.14, 0.28], dropT: 0.50, baseSpd: 0.0052 },
+      elf:          { emoji: '🧝', p0: [-0.12, 0.24], p1: [0.50, 0.10], p2: [1.14, 0.24], dropT: 0.50, baseSpd: 0.0056 },
+    };
+
+    const vehicleQueue = [];
+    const splashParticles = [];
+    let jarDroppedCounter = 0;
+
+    function giftRadiusFor(coins = 1) {
+      const lv = Math.max(1, Math.min(20, Number(cfg().giftSizeLevel) || 6));
+      const base = 9 + lv * 1.85;
+      const bonus = Math.min(18, Math.log10(Math.max(1, coins) + 1) * 4.5);
+      return Math.round(base + bonus);
+    }
+
+    function getJarBox(cx, cy) {
+      const sk = JAR_SKIN_THEMES[cfg().jarSkin] || JAR_SKIN_THEMES['jar-songkran'];
+      let jw = Math.min(300, Math.max(210, W * 0.38));
+      let jh = Math.min(330, Math.max(240, H * 0.48));
+      if (sk.shape === 'wide') { jw *= 1.18; jh *= 0.86; }
+      else if (sk.shape === 'tall') { jw *= 0.86; jh *= 1.1; }
+      else if (sk.shape === 'big') { jw *= 1.16; jh *= 1.08; }
+      else if (sk.shape === 'phone') { jw *= 0.9; jh *= 1.08; }
+      return { cx, cy: cy + H * 0.08, jw, jh, sk };
+    }
+
+    function drawJarStickersLayer(box, layerName) {
+      const skinId = cfg().jarSkin || (gameId === 'jar-gift-v2' ? 'jar-songkran' : 'jar-classic');
+      const list = cfg().jarStickers?.[skinId];
+      if (!Array.isArray(list) || !list.length) return;
+      const stageSize = Math.max(box.jw, box.jh) * 1.25;
+      const left = box.cx - stageSize / 2;
+      const top = box.cy - stageSize / 2;
+      list.forEach((st) => {
+        if ((st.l || 'front') !== layerName || !st.url) return;
+        const im = loadImg(st.url);
+        if (!im || !im.complete || !im.naturalWidth) return;
+        const px = left + (st.x / 1024) * stageSize;
+        const py = top + (st.y / 1024) * stageSize;
+        const pw = (st.s / 1024) * stageSize;
+        const ph = pw * (im.naturalHeight / im.naturalWidth);
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(((st.r || 0) * Math.PI) / 180);
+        ctx.drawImage(im, -pw / 2, -ph / 2, pw, ph);
+        ctx.restore();
+      });
+    }
+
+    function drawJarSceneBackAndWater(box) {
+      const { cx, cy, jw, jh, sk } = box;
+      const radii = sk.shape === 'phone' ? [26, 26, 26, 26] : sk.shape === 'wide' ? [18, 18, 56, 56] : [24, 24, 46, 46];
+      drawJarStickersLayer(box, 'back');
+
       ctx.save();
-      // Lid
-      ctx.fillStyle = '#b45309';
-      ctx.strokeStyle = '#fde68a';
+      // Cute Animal Ears if skin has ears
+      if (sk.ears === 'cat' || sk.ears === 'pig') {
+        ctx.fillStyle = sk.rim;
+        [-1, 1].forEach((dir) => {
+          ctx.beginPath();
+          ctx.moveTo(cx + dir * (jw * 0.34), cy - jh / 2 + 6);
+          ctx.lineTo(cx + dir * (jw * 0.46), cy - jh / 2 - 26);
+          ctx.lineTo(cx + dir * (jw * 0.16), cy - jh / 2 - 4);
+          ctx.closePath(); ctx.fill();
+        });
+      } else if (sk.ears === 'bear') {
+        ctx.fillStyle = sk.rim;
+        [-1, 1].forEach((dir) => {
+          ctx.beginPath();
+          ctx.arc(cx + dir * (jw * 0.36), cy - jh / 2 - 6, 20, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // Open-top Rim Collar
+      ctx.fillStyle = sk.rim;
+      ctx.strokeStyle = sk.stroke;
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.roundRect(cx - jw * 0.38, cy - jh / 2 - 22, jw * 0.76, 22, 8);
+      ctx.roundRect(cx - jw * 0.42, cy - jh / 2 - 14, jw * 0.84, 16, 8);
       ctx.fill(); ctx.stroke();
-      // Glass body
-      const grad = ctx.createLinearGradient(cx - jw / 2, cy - jh / 2, cx + jw / 2, cy + jh / 2);
-      grad.addColorStop(0, 'rgba(255,255,255,0.18)');
-      grad.addColorStop(0.5, 'rgba(232,62,150,0.08)');
-      grad.addColorStop(1, 'rgba(56,189,248,0.16)');
-      ctx.fillStyle = grad;
-      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-      ctx.lineWidth = 4;
+
+      // Jar Interior Clip for Glass Tint & Sloshing Water
       ctx.beginPath();
-      ctx.roundRect(cx - jw / 2, cy - jh / 2, jw, jh, [22, 22, 42, 42]);
-      ctx.fill(); ctx.stroke();
-      // Label
+      ctx.roundRect(cx - jw / 2, cy - jh / 2, jw, jh, radii);
+      ctx.save();
+      ctx.clip();
+
+      ctx.fillStyle = sk.tint;
+      ctx.fillRect(cx - jw / 2, cy - jh / 2, jw, jh);
+
+      if (cfg().waterEnabled !== false) {
+        const wKey = (!cfg().waterColor || cfg().waterColor === 'auto') ? (sk.water || 'blue') : cfg().waterColor;
+        const [cTop, cBot] = WATER_RGB[wKey] || WATER_RGB.blue;
+        const waterBaseY = cy + jh * 0.04;
+        const waveAmp = 5 + shakePower * 0.9;
+        const wGrad = ctx.createLinearGradient(0, waterBaseY - 20, 0, cy + jh / 2);
+        wGrad.addColorStop(0, cTop);
+        wGrad.addColorStop(1, cBot);
+        ctx.fillStyle = wGrad;
+        ctx.beginPath();
+        ctx.moveTo(cx - jw / 2 - 10, cy + jh / 2 + 10);
+        for (let x = cx - jw / 2 - 10; x <= cx + jw / 2 + 10; x += 12) {
+          const wy = waterBaseY + Math.sin(x * 0.035 + tFrame * 0.09) * waveAmp + Math.cos(x * 0.02 - tFrame * 0.06) * (waveAmp * 0.45);
+          ctx.lineTo(x, wy);
+        }
+        ctx.lineTo(cx + jw / 2 + 10, cy + jh / 2 + 10);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      if (sk.emblem) {
+        ctx.font = `${Math.round(jw * 0.28)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.globalAlpha = 0.24;
+        ctx.fillText(sk.emblem, cx, cy + 12);
+        ctx.globalAlpha = 1;
+      }
+      ctx.restore();
+      ctx.restore();
+
+      drawJarStickersLayer(box, 'body');
+    }
+
+    function drawJarSceneFrontGlass(box, titleText) {
+      const { cx, cy, jw, jh, sk } = box;
+      const radii = sk.shape === 'phone' ? [26, 26, 26, 26] : sk.shape === 'wide' ? [18, 18, 56, 56] : [24, 24, 46, 46];
+      ctx.save();
+      ctx.strokeStyle = sk.stroke;
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.roundRect(cx - jw / 2, cy - jh / 2, jw, jh, radii);
+      ctx.stroke();
+
+      // Glossy specular glass reflection streak
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.beginPath();
+      ctx.roundRect(cx - jw / 2 + 12, cy - jh / 2 + 18, 12, jh * 0.62, 99);
+      ctx.fill();
+
       if (titleText) {
         ctx.fillStyle = 'rgba(21,8,16,0.82)';
         ctx.beginPath();
-        ctx.roundRect(cx - 95, cy + jh / 2 + 8, 190, 28, 99);
+        ctx.roundRect(cx - 95, cy + jh / 2 + 8, 190, 26, 99);
         ctx.fill();
         ctx.fillStyle = '#fce7f3';
-        ctx.font = 'bold 13px Kanit, sans-serif';
+        ctx.font = 'bold 12.5px Kanit, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(titleText, cx, cy + jh / 2 + 27);
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText(titleText, cx, cy + jh / 2 + 25);
       }
       ctx.restore();
+
+      drawJarStickersLayer(box, 'front');
+    }
+
+    function drawJarGiftItem(e) {
+      const r = e.r || 20;
+      const isMarble = cfg().giftShape === 'marble';
+      if (isMarble) {
+        drawCircleImg(e.img, e.x, e.y, r * 0.76, e.emoji || '🎁');
+        ctx.save();
+        const mg = ctx.createRadialGradient(e.x - r * 0.32, e.y - r * 0.35, r * 0.1, e.x, e.y, r);
+        mg.addColorStop(0, 'rgba(255,255,255,0.65)');
+        mg.addColorStop(0.55, 'rgba(186,230,253,0.14)');
+        mg.addColorStop(1, 'rgba(232,62,150,0.42)');
+        ctx.fillStyle = mg;
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.beginPath();
+        ctx.ellipse(e.x - r * 0.34, e.y - r * 0.36, r * 0.24, r * 0.13, -0.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else {
+        drawCircleImg(e.img, e.x, e.y, r, e.emoji || '🎁');
+      }
+      if (e.mergedTier) {
+        ctx.save();
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 11px Kanit, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`★${e.coins || ''}`, e.x, e.y + r + 10);
+        ctx.restore();
+      }
+    }
+
+    function performJarMerge() {
+      const limit = Number(cfg().mergeCoinLimit ?? 30);
+      const candidates = entities.filter((e) => (e.coins || 1) <= limit);
+      if (candidates.length < 2) return;
+      sfx('win');
+      const totalCoins = candidates.reduce((s, e) => s + (e.coins || 1), 0);
+      const sample = candidates[candidates.length - 1];
+      const keep = entities.filter((e) => (e.coins || 1) > limit);
+      entities.length = 0;
+      keep.forEach((k) => entities.push(k));
+      const box = getJarBox(W / 2, H / 2);
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2;
+        splashParticles.push({ x: box.cx, y: box.cy, vx: Math.cos(a) * 5, vy: Math.sin(a) * 5 - 2, color: '#fbbf24', life: 36 });
+      }
+      entities.push({
+        img: sample.img,
+        emoji: '👑',
+        coins: totalCoins,
+        mergedTier: true,
+        x: box.cx,
+        y: box.cy - 20,
+        vx: (Math.random() - 0.5) * 3,
+        vy: -5,
+        r: Math.min(56, giftRadiusFor(totalCoins) * 1.32),
+      });
+    }
+
+    function triggerJarShakeImpulse() {
+      shakePower = 26;
+      sfx('boom');
+      entities.forEach((e) => {
+        e.vy = -(7 + Math.random() * 8);
+        e.vx = (Math.random() - 0.5) * 12;
+      });
+    }
+
+    function drawJarFrame(cx, cy, jw, jh, titleText) {
+      const box = { cx, cy, jw, jh, sk: JAR_SKIN_THEMES['jar-classic'] };
+      drawJarSceneBackAndWater(box);
+      drawJarSceneFrontGlass(box, titleText);
     }
 
     function drawCircleImg(img, x, y, r, fallbackEmoji = '🎁') {
@@ -481,19 +758,29 @@
           if (entities.length > 14) entities.shift();
         }
       } else if (['jar-gift-v0', 'jar-gift-v1', 'jar-gift-v2', 'jar-gift-v3'].includes(gameId)) {
+        const unitCoins = Math.max(1, Number(g.diamondCount) || Math.round((g.totalCoins || 1) / count) || 1);
         for (let i = 0; i < count; i++) {
-          setTimeout(() => {
-            if (gameId === 'jar-gift-v0') {
-              entities.push({ img: gImg, x: W / 2 + (Math.random() - 0.5) * 90, y: H / 2 - 180, vx: (Math.random() - 0.5) * 2, vy: 2, r: 18 });
-            } else if (gameId === 'jar-gift-v1') {
-              subEntities.push({ kind: 'climber', progress: 0, img: gImg, head: uImg, nick: g.nickname, dive: Math.random() * 100 < (cfg().diveChance || 25) });
-            } else if (gameId === 'jar-gift-v2') {
-              const vehicles = ['🚀', '⛵', '🛸', '🚁'];
-              subEntities.push({ kind: 'vehicle', x: -50, y: H / 2 - 190, vx: 4.2, dropped: false, veh: vehicles[Math.floor(Math.random() * vehicles.length)], img: gImg, nick: g.nickname });
-            } else if (gameId === 'jar-gift-v3') {
-              subEntities.push({ kind: 'relay', progress: 0, img: gImg, head: uImg, nick: g.nickname });
-            }
-          }, i * 240);
+          if (gameId === 'jar-gift-v2') {
+            const enabled = Array.isArray(cfg().enabledVehicles) && cfg().enabledVehicles.length
+              ? cfg().enabledVehicles.filter((v) => V2_VEHICLE_SPECS[v])
+              : Object.keys(V2_VEHICLE_SPECS);
+            const pool = enabled.length ? enabled : ['rocket', 'plane', 'ship', 'tuktuk', 'ufo'];
+            const vId = pool[Math.floor(Math.random() * pool.length)];
+            vehicleQueue.push({ vId, img: gImg, head: uImg, nick: g.nickname || g.uniqueId, coins: unitCoins });
+          } else {
+            setTimeout(() => {
+              const box = getJarBox(W / 2, H / 2);
+              if (gameId === 'jar-gift-v0') {
+                entities.push({ img: gImg, coins: unitCoins, x: box.cx + (Math.random() - 0.5) * (box.jw * 0.48), y: box.cy - box.jh / 2 - 40, vx: (Math.random() - 0.5) * 2.5, vy: 2.5, r: giftRadiusFor(unitCoins) });
+                jarDroppedCounter += 1;
+                if (cfg().autoShakeEnabled !== false && jarDroppedCounter % 30 === 0) triggerJarShakeImpulse();
+              } else if (gameId === 'jar-gift-v1') {
+                subEntities.push({ kind: 'climber', progress: 0, img: gImg, head: uImg, nick: g.nickname, coins: unitCoins, dive: Math.random() * 100 < (cfg().diveChance || 25) });
+              } else if (gameId === 'jar-gift-v3') {
+                subEntities.push({ kind: 'relay', progress: 0, img: gImg, head: uImg, nick: g.nickname, coins: unitCoins });
+              }
+            }, i * 240);
+          }
         }
       } else if (gameId === 'crane-game') {
         craneState = {
@@ -654,17 +941,43 @@
           drawCircleImg(e.img, e.x, e.y, e.r - 3, '⚔️');
         });
       } else if (['jar-gift-v0', 'jar-gift-v1', 'jar-gift-v2', 'jar-gift-v3'].includes(gameId)) {
-        const titles = {
-          'jar-gift-v0': '🎁 โหลออริจินัล',
-          'jar-gift-v1': '🎁 โหลหุ่นก้างปลาปีนบันได',
-          'jar-gift-v2': '🚀 โหลจรวดส่งของขวัญ',
-          'jar-gift-v3': '🧑‍🤝‍🧑 โหลสามัคคีส่งต่อ',
-        };
-        drawJarFrame(cx, cy + 20, 220, 270, titles[gameId]);
+        if (shakePower > 0.1) shakePower *= 0.91;
+        else shakePower = 0;
+        const jxOff = shakePower > 0 ? Math.sin(tFrame * 1.1) * shakePower * 0.7 : 0;
+        const jyOff = shakePower > 0 ? Math.cos(tFrame * 1.4) * shakePower * 0.35 : 0;
+        const box = getJarBox(cx + jxOff, cy + jyOff);
+
+        // Spawn queued Jar-Gift-v2 vehicles respecting vehicleTGap!
+        if (gameId === 'jar-gift-v2' && vehicleQueue.length > 0) {
+          const tGapThreshold = Math.min(0.65, Math.max(0.05, (Number(cfg().vehicleTGap) || 1) * 0.12));
+          const youngestVehicle = subEntities.filter((s) => s.kind === 'v2_vehicle').reduce((minT, s) => Math.min(minT, s.t), 99);
+          if (youngestVehicle >= tGapThreshold) {
+            const nextV = vehicleQueue.shift();
+            const spec = V2_VEHICLE_SPECS[nextV.vId] || V2_VEHICLE_SPECS.rocket;
+            const spdSetting = Math.max(1, Math.min(10, Number(cfg().vehicleSpeeds?.[nextV.vId]) || 5));
+            const sizePx = Math.max(40, Math.min(400, Number(cfg().vehicleSizes?.[nextV.vId]) || 150));
+            subEntities.push({
+              kind: 'v2_vehicle',
+              vId: nextV.vId,
+              spec,
+              t: 0,
+              dt: spec.baseSpd * (spdSetting / 5),
+              sizePx,
+              dropped: false,
+              img: nextV.img,
+              head: nextV.head,
+              nick: nextV.nick,
+              coins: nextV.coins || 1,
+            });
+          }
+        }
+
+        // Draw Jar Back + Water + Body Stickers first
+        drawJarSceneBackAndWater(box);
 
         // Ladder on left for v1 & v3
         if (gameId === 'jar-gift-v1' || gameId === 'jar-gift-v3') {
-          const lx = cx - 132, topY = cy - 115, botY = cy + 150;
+          const lx = box.cx - box.jw / 2 - 24, topY = box.cy - box.jh / 2 - 10, botY = box.cy + box.jh / 2;
           ctx.strokeStyle = '#d97706'; ctx.lineWidth = 4;
           ctx.beginPath(); ctx.moveTo(lx, topY); ctx.lineTo(lx, botY); ctx.moveTo(lx + 18, topY); ctx.lineTo(lx + 18, botY); ctx.stroke();
           for (let y = topY + 15; y < botY; y += 22) {
@@ -672,54 +985,195 @@
           }
         }
 
-        for (let i = subEntities.length - 1; i >= 0; i--) {
-          const s = subEntities[i];
-          if (s.kind === 'climber') {
-            s.progress += 0.014;
-            const py = (cy + 145) - Math.min(1, s.progress) * 260;
-            const px = s.progress < 1 ? cx - 123 : cx - 123 + (s.progress - 1) * 220;
-            drawStickman(px, py, 0.9, tFrame * 0.25, s.head);
-            drawCircleImg(s.img, px + 12, py - 18, 12, '🎁');
-            if (s.progress >= 1.35) {
-              entities.push({ img: s.img, x: cx + (Math.random() - 0.5) * 60, y: cy - 120, vx: (Math.random() - 0.5) * 2, vy: 2, r: 17 });
-              subEntities.splice(i, 1);
+        // Settling & 2D Circle-Collision Physics inside Jar
+        if (entities.length > 65) entities.shift();
+        const wallL = box.cx - box.jw / 2 + 8;
+        const wallR = box.cx + box.jw / 2 - 8;
+        const floorY = box.cy + box.jh / 2 - 10;
+        const waterSurfaceY = box.cy + box.jh * 0.04;
+        const hasWater = cfg().waterEnabled !== false;
+
+        for (let i = 0; i < entities.length; i++) {
+          const e = entities[i];
+          const prevY = e.y;
+          const inWater = hasWater && e.y > waterSurfaceY;
+          e.vy = (e.vy || 0) + (inWater ? 0.14 : 0.34);
+          if (inWater) { e.vx *= 0.94; e.vy *= 0.92; }
+          e.x += e.vx || 0;
+          e.y += e.vy;
+
+          // Splash droplets on water entry!
+          if (hasWater && prevY <= waterSurfaceY && e.y > waterSurfaceY && Math.abs(e.vy) > 1.8) {
+            for (let sp = 0; sp < 6; sp++) {
+              splashParticles.push({
+                x: e.x + (Math.random() - 0.5) * 14,
+                y: waterSurfaceY,
+                vx: (Math.random() - 0.5) * 4.5,
+                vy: -(2.5 + Math.random() * 3.5),
+                color: 'rgba(186,230,253,0.9)',
+                life: 24,
+              });
             }
-          } else if (s.kind === 'vehicle') {
-            s.x += s.vx;
-            ctx.font = '34px sans-serif';
-            ctx.fillText(s.veh, s.x, s.y);
-            if (!s.dropped && s.x >= cx - 15) {
-              s.dropped = true;
-              entities.push({ img: s.img, x: cx + (Math.random() - 0.5) * 50, y: s.y + 10, vx: (Math.random() - 0.5) * 1.5, vy: 2.5, r: 17 });
-            }
-            if (s.x > W + 60) subEntities.splice(i, 1);
-          } else if (s.kind === 'relay') {
-            s.progress += 0.018;
-            for (let k = 0; k < 4; k++) {
-              drawStickman(cx - 190 + k * 24, cy + 142 - k * 55, 0.85, tFrame * 0.2 + k, s.head);
-            }
-            const gx = (cx - 190) + Math.min(1, s.progress) * 90;
-            const gy = (cy + 130) - Math.min(1, s.progress) * 220;
-            drawCircleImg(s.img, gx, gy, 14, '🎁');
-            if (s.progress >= 1.1) {
-              entities.push({ img: s.img, x: cx + (Math.random() - 0.5) * 60, y: cy - 115, vx: (Math.random() - 0.5) * 2, vy: 2, r: 17 });
-              subEntities.splice(i, 1);
+          }
+
+          if (e.y + e.r > floorY) { e.y = floorY - e.r; e.vy *= -0.32; e.vx *= 0.82; }
+          if (e.x - e.r < wallL) { e.x = wallL + e.r; e.vx = Math.abs(e.vx) * 0.55; }
+          if (e.x + e.r > wallR) { e.x = wallR - e.r; e.vx = -Math.abs(e.vx) * 0.55; }
+        }
+
+        // Pairwise circle separation (2 iterations for crisp stacking!)
+        for (let iter = 0; iter < 2; iter++) {
+          for (let i = 0; i < entities.length; i++) {
+            for (let j = i + 1; j < entities.length; j++) {
+              const a = entities[i], b = entities[j];
+              const dx = b.x - a.x, dy = b.y - a.y;
+              const dist = Math.hypot(dx, dy) || 0.01;
+              const minD = (a.r || 18) + (b.r || 18) + 1;
+              if (dist < minD) {
+                const overlap = (minD - dist) * 0.5;
+                const nx = dx / dist, ny = dy / dist;
+                a.x -= nx * overlap; a.y -= ny * overlap;
+                b.x += nx * overlap; b.y += ny * overlap;
+                const rvx = (b.vx || 0) - (a.vx || 0);
+                const rvy = (b.vy || 0) - (a.vy || 0);
+                const vn = rvx * nx + rvy * ny;
+                if (vn < 0) {
+                  const imp = vn * 0.35;
+                  a.vx += nx * imp; a.vy += ny * imp;
+                  b.vx -= nx * imp; b.vy -= ny * imp;
+                }
+                a.x = Math.max(wallL + a.r, Math.min(wallR - a.r, a.x));
+                b.x = Math.max(wallL + b.r, Math.min(wallR - b.r, b.x));
+                a.y = Math.min(floorY - a.r, a.y);
+                b.y = Math.min(floorY - b.r, b.y);
+              }
             }
           }
         }
 
-        // Settling gifts inside jar
-        if (entities.length > 38) entities.shift();
-        entities.forEach((e, idx) => {
-          e.vy = (e.vy || 0) + 0.25;
-          e.x += e.vx || 0;
-          e.y += e.vy;
-          const floorY = cy + 132 - Math.floor(idx / 6) * 28;
-          if (e.y > floorY) { e.y = floorY; e.vy *= -0.3; e.vx *= 0.7; }
-          if (e.x < cx - 88) { e.x = cx - 88; e.vx *= -0.6; }
-          if (e.x > cx + 88) { e.x = cx + 88; e.vx *= -0.6; }
-          drawCircleImg(e.img, e.x, e.y, e.r || 17, '🎁');
-        });
+        entities.forEach((e) => drawJarGiftItem(e));
+
+        // Splash & Merge Sparkle Particles
+        for (let i = splashParticles.length - 1; i >= 0; i--) {
+          const p = splashParticles[i];
+          p.x += p.vx; p.y += p.vy; p.vy += 0.22; p.life -= 1;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / 28);
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          if (p.life <= 0) splashParticles.splice(i, 1);
+        }
+
+        // Draw Jar Front Glass + Front Stickers over settled gifts
+        drawJarSceneFrontGlass(box, '');
+
+        // Animate Sub-Entities (v1 Climbers, v2 17 Curved-Path Vehicles + Tossed Arcs, v3 Relay)
+        for (let i = subEntities.length - 1; i >= 0; i--) {
+          const s = subEntities[i];
+          if (s.kind === 'climber') {
+            s.progress += 0.014;
+            const py = (box.cy + box.jh / 2 - 10) - Math.min(1, s.progress) * box.jh;
+            const px = s.progress < 1 ? (box.cx - box.jw / 2 - 15) : (box.cx - box.jw / 2 - 15) + (s.progress - 1) * (box.jw * 0.6);
+            drawStickman(px, py, 0.9, tFrame * 0.25, s.head);
+            drawCircleImg(s.img, px + 12, py - 18, 13, '🎁');
+            if (s.progress >= 1.32) {
+              entities.push({ img: s.img, coins: s.coins || 1, x: box.cx + (Math.random() - 0.5) * (box.jw * 0.36), y: box.cy - box.jh / 2 - 8, vx: (Math.random() - 0.5) * 2, vy: 2.4, r: giftRadiusFor(s.coins || 1) });
+              jarDroppedCounter += 1;
+              if (cfg().autoShakeEnabled !== false && jarDroppedCounter % 30 === 0) triggerJarShakeImpulse();
+              subEntities.splice(i, 1);
+            }
+          } else if (s.kind === 'v2_vehicle') {
+            s.t += s.dt;
+            const t = s.t, mt = 1 - t;
+            const [x0, y0] = [s.spec.p0[0] * W, s.spec.p0[1] * H];
+            const [x1, y1] = [s.spec.p1[0] * W, s.spec.p1[1] * H];
+            const [x2, y2] = [s.spec.p2[0] * W, s.spec.p2[1] * H];
+            const vx = mt * mt * x0 + 2 * mt * t * x1 + t * t * x2;
+            const vy = mt * mt * y0 + 2 * mt * t * y1 + t * t * y2;
+            const dx = 2 * mt * (x1 - x0) + 2 * t * (x2 - x1);
+            const dy = 2 * mt * (y1 - y0) + 2 * t * (y2 - y1);
+            const flipLeft = dx < 0;
+            const tilt = Math.max(-0.42, Math.min(0.42, Math.atan2(dy, Math.abs(dx)) * (flipLeft ? -0.55 : 0.55)));
+            const drawSz = Math.max(38, Math.min(130, s.sizePx * 0.42));
+
+            ctx.save();
+            ctx.translate(vx, vy);
+            ctx.rotate(tilt);
+            if (flipLeft) ctx.scale(-1, 1);
+            // Exhaust / Sparkle trail
+            ctx.fillStyle = 'rgba(244,114,182,0.45)';
+            ctx.beginPath();
+            ctx.arc(-drawSz * 0.55, Math.sin(tFrame * 0.5) * 4, drawSz * 0.16, 0, Math.PI * 2);
+            ctx.fill();
+            // Vehicle Body
+            ctx.font = `${Math.round(drawSz)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(s.spec.emoji, 0, 0);
+            ctx.restore();
+
+            // Sender Profile Avatar Rider + Carry Gift before drop
+            drawCircleImg(s.head, vx, vy - drawSz * 0.48, Math.max(13, drawSz * 0.24), '🧑‍🚀');
+            ctx.save();
+            ctx.fillStyle = 'rgba(21,8,16,0.78)';
+            ctx.beginPath(); ctx.roundRect(vx - 46, vy - drawSz * 0.48 - 28, 92, 16, 8); ctx.fill();
+            ctx.fillStyle = '#fce7f3'; ctx.font = 'bold 10.5px Kanit, sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(`@${String(s.nick || 'fan').slice(0, 12)}`, vx, vy - drawSz * 0.48 - 16);
+            ctx.restore();
+
+            if (!s.dropped) {
+              drawCircleImg(s.img, vx, vy + drawSz * 0.36, 15, '🎁');
+              if (s.t >= s.spec.dropT) {
+                s.dropped = true;
+                subEntities.push({
+                  kind: 'v2_drop_arc',
+                  p: 0,
+                  sx: vx, sy: vy + drawSz * 0.3,
+                  tx: box.cx + (Math.random() - 0.5) * (box.jw * 0.38),
+                  ty: box.cy - box.jh / 2 - 6,
+                  img: s.img,
+                  coins: s.coins,
+                });
+              }
+            }
+            if (s.t >= 1.05) subEntities.splice(i, 1);
+          } else if (s.kind === 'v2_drop_arc') {
+            s.p += 0.042;
+            const p = Math.min(1, s.p);
+            const ax = s.sx + (s.tx - s.sx) * p;
+            const ay = s.sy + (s.ty - s.sy) * p - Math.sin(p * Math.PI) * 58;
+            drawCircleImg(s.img, ax, ay, Math.max(14, giftRadiusFor(s.coins) * 0.85), '🎁');
+            if (s.p >= 1) {
+              entities.push({
+                img: s.img,
+                coins: s.coins || 1,
+                x: s.tx,
+                y: s.ty,
+                vx: (Math.random() - 0.5) * 2.2,
+                vy: 3.4,
+                r: giftRadiusFor(s.coins || 1),
+              });
+              jarDroppedCounter += 1;
+              if (cfg().autoShakeEnabled !== false && jarDroppedCounter % 30 === 0) triggerJarShakeImpulse();
+              subEntities.splice(i, 1);
+            }
+          } else if (s.kind === 'relay') {
+            s.progress += 0.018;
+            for (let k = 0; k < 4; k++) {
+              drawStickman(box.cx - box.jw / 2 - 75 + k * 22, box.cy + box.jh / 2 - 8 - k * 55, 0.85, tFrame * 0.2 + k, s.head);
+            }
+            const gx = (box.cx - box.jw / 2 - 75) + Math.min(1, s.progress) * 85;
+            const gy = (box.cy + box.jh / 2 - 20) - Math.min(1, s.progress) * (box.jh * 0.85);
+            drawCircleImg(s.img, gx, gy, 14, '🎁');
+            if (s.progress >= 1.1) {
+              entities.push({ img: s.img, coins: s.coins || 1, x: box.cx + (Math.random() - 0.5) * (box.jw * 0.36), y: box.cy - box.jh / 2 - 8, vx: (Math.random() - 0.5) * 2, vy: 2.2, r: giftRadiusFor(s.coins || 1) });
+              jarDroppedCounter += 1;
+              if (cfg().autoShakeEnabled !== false && jarDroppedCounter % 30 === 0) triggerJarShakeImpulse();
+              subEntities.splice(i, 1);
+            }
+          }
+        }
       } else if (gameId === 'crane-game') {
         // Arcade Cabinet
         ctx.strokeStyle = '#e83e96'; ctx.lineWidth = 5;
@@ -1169,6 +1623,11 @@
     // Socket Bindings
     socket.on('tik59:state', (st) => {
       tik59State = st;
+      if (['jar-gift-v0', 'jar-gift-v1', 'jar-gift-v2', 'jar-gift-v3'].includes(gameId)) {
+        entities.forEach((e) => {
+          e.r = e.mergedTier ? Math.min(56, giftRadiusFor(e.coins || 30) * 1.32) : giftRadiusFor(e.coins || 1);
+        });
+      }
       if (gameId === 'ranking') renderRankingDom();
       if (gameId === 'challenge') renderChallengeDom();
     });
@@ -1192,9 +1651,21 @@
         sfx('win');
         renderChallengeDom(evt.data?.by || 'Viewer');
       } else if (evt.type === 'admin_action' && evt.gameId === gameId) {
-        if (evt.action === 'shake') shakePower = 24;
+        if (evt.action === 'shake') {
+          if (['jar-gift-v0', 'jar-gift-v1', 'jar-gift-v2', 'jar-gift-v3'].includes(gameId)) triggerJarShakeImpulse();
+          else shakePower = 24;
+        }
+        if (evt.action === 'merge') performJarMerge();
+        if (evt.action === 'refresh') window.location.reload();
         if (evt.action === 'spin') { wheelVel = 0.42; wheelLabel = 'กำลังหมุนวงล้อ...'; }
-        if (evt.action === 'clear') { entities.length = 0; subEntities.length = 0; shelfCounts.clear(); if (gameId === 'gifts-show') renderGiftsShow(); }
+        if (evt.action === 'clear' || evt.action === 'reset') {
+          entities.length = 0;
+          subEntities.length = 0;
+          vehicleQueue.length = 0;
+          splashParticles.length = 0;
+          shelfCounts.clear();
+          if (gameId === 'gifts-show') renderGiftsShow();
+        }
         if (evt.action === 'gesture') {
           entities.push({ x: W / 2 + (Math.random() - 0.5) * 160, y: H * 0.65, label: evt.payload?.label || '✨ Gesture!', alpha: 1 });
         }

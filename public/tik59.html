@@ -500,9 +500,163 @@
       { id: 'drumroll', icon: '🥁', name: 'รัวกลองลุ้นรางวัล' },
     ];
 
-    let activePage = 'home';
+    function pageFromPath(pathname = window.location.pathname) {
+      const clean = String(pathname || '').replace(/\/+$/, '');
+      if (!clean || clean === '/tik59') return 'home';
+      const seg = clean.startsWith('/tik59/') ? clean.slice('/tik59/'.length) : clean.slice(1);
+      if (seg === 'screen') return 'overlay-master';
+      const validIds = new Set(['home', 'utilities', ...OVERLAY_ITEMS.map((x) => x.id), ...GAME_ITEMS.map((x) => x.id), ...TOOL_ITEMS.map((x) => x.id)]);
+      return validIds.has(seg) ? seg : 'home';
+    }
+
+    let activePage = pageFromPath();
     let appState = { masterLocked: false, masterLayers: [], gameSettings: {}, soundQueue: [] };
     let customAudioMap = new Map();
+    let syncNotice = { text: '✓ ซิงก์กับ Overlay เรียบร้อย', color: '#4ade80' };
+    let selectedStickerIdx = -1;
+    let stickerPickerSlot = null;
+    let stickerPickerTab = 'mine';
+    let gestureModalGame = null;
+    let myUploadedStickers = JSON.parse(localStorage.getItem('fp9_my_stickers') || '[]');
+    let recentStickerIds = JSON.parse(localStorage.getItem('fp9_recent_stickers') || '[]');
+
+    // Exact 20 Gift Size Levels from tik59.com/jar-gift-v2
+    const GIFT_SIZE_LEVELS = [
+      'เล็กมาก', 'เล็ก', 'ปกติ', 'ใหญ่', 'ใหญ่มาก',
+      'ยักษ์', 'ยักษ์มาก', 'มโหฬาร', 'อภิมหา', 'ยอดเยี่ยม',
+      'สุดยอด', 'สุดยอด+', 'มหึมา', 'จักรวาล', 'ดาราจักร',
+      'เกินจินตนาการ', 'เทพ', 'ตำนาน', 'เทพบนเทพ', 'สุดขีด',
+    ].map((t, i) => ({ value: i + 1, label: `${i + 1} — ${t}` }));
+
+    // Exact 43 Jar Skins from tik59.com/jar-gift-v2
+    const JAR_SKINS = [
+      { id: 'jar-classic', label: 'คลาสสิก', icon: '🫙', bg: '#e0f2fe', accent: '#b45309' },
+      { id: 'jar-classic-v2', label: 'โหลจริง(น่าจะเหมือนนะ)', icon: '🏺', bg: '#f1f5f9', accent: '#64748b' },
+      { id: 'jar-fire', label: 'ร้อนตับแตก', icon: '🔥', bg: '#fee2e2', accent: '#ef4444' },
+      { id: 'jar-songkran', label: 'สงกรานต์', icon: '💦', bg: '#cffafe', accent: '#06b6d4' },
+      { id: 'jar-moo', label: 'กระปุกหมู', icon: '🐷', bg: '#fce7f3', accent: '#ec4899' },
+      { id: 'jar-mad', label: 'โหล งอลลล', icon: '😤', bg: '#ffe4e6', accent: '#f43f5e' },
+      { id: 'jar-apple', label: 'โหลไอโฟน 17 Pro Max', icon: '📱', bg: '#e2e8f0', accent: '#334155' },
+      { id: 'jar-android', label: 'โหล แอนดรอยด์', icon: '🤖', bg: '#dcfce7', accent: '#22c55e' },
+      { id: 'jar-cat-glass', label: 'แก้วแมว', icon: '🐱', bg: '#fef3c7', accent: '#f59e0b' },
+      { id: 'jar-bear-glass', label: 'แก้วหมี', icon: '🧸', bg: '#fde68a', accent: '#b45309' },
+      { id: 'jar-world-cup', label: 'แก้วฟุตบอล', icon: '⚽', bg: '#dcfce7', accent: '#16a34a' },
+      { id: 'moo-kra-tha', label: 'หมูกระทะ', icon: '🥘', bg: '#ffedd5', accent: '#ea580c' },
+      { id: 'halal-beef', label: 'เนื้อกระทะฮาลาล', icon: '🥩', bg: '#fee2e2', accent: '#b91c1c' },
+      { id: 'jar-classic-v0', label: 'โหลสูง คลาสสิก', icon: '🧪', bg: '#e0e7ff', accent: '#6366f1' },
+      { id: 'jar-songkran-diet', label: 'โหลสงกรานต์หุ่นเพรียว', icon: '💧', bg: '#e0f2fe', accent: '#0284c7' },
+      { id: 'jar-cat-v1', label: 'แมวส้มยืนแอค', icon: '🐈', bg: '#ffedd5', accent: '#f97316' },
+      { id: 'jar-cat-v2', label: 'แมวสามสียืนแอค', icon: '🐱', bg: '#fef9c3', accent: '#eab308' },
+      { id: 'jar-cat-v3', label: 'แมวเทาสลิดยืนแอค', icon: '🐾', bg: '#f1f5f9', accent: '#475569' },
+      { id: 'jar-cat-v4', label: 'แมวดำนำโชคยืนแอค', icon: '🐈‍⬛', bg: '#e2e8f0', accent: '#1e293b' },
+      { id: 'niu-lai', label: 'หนิวไหล', icon: '🐮', bg: '#f3e8ff', accent: '#9333ea' },
+      { id: 'tung-see-fah', label: 'กะละมังสีฟ้าหลังตู้เย็น', icon: '🪣', bg: '#dbeafe', accent: '#2563eb' },
+      { id: 'jar-big', label: 'โหลยักษ์', icon: '🛢️', bg: '#fae8ff', accent: '#c026d3' },
+      { id: 'jar-table', label: 'ฉันโต๊ะเธอ', icon: '🪑', bg: '#fef3c7', accent: '#92400e' },
+      { id: 'jar-plastic-bag', label: 'ถุงพลาสติก', icon: '🛍️', bg: '#fff1f2', accent: '#e11d48' },
+      { id: 'tesla', label: 'เทสลา', icon: '⚡', bg: '#f1f5f9', accent: '#dc2626' },
+      // Halloween
+      { id: 'halloween-1', label: 'โหลแฟรงเกนสไตน์', icon: '🧟', bg: '#dcfce7', accent: '#15803d' },
+      { id: 'halloween-2', label: 'โหลกระท่อมปีศาจ', icon: '🏚️', bg: '#ede9fe', accent: '#6d28d9' },
+      { id: 'halloween-3', label: 'โหลฟักทองหอมกรุ่น', icon: '🎃', bg: '#ffedd5', accent: '#ea580c' },
+      { id: 'halloween-4', label: 'โหลผีผ้าห่ม', icon: '👻', bg: '#f8fafc', accent: '#64748b' },
+      // Loy Krathong
+      { id: 'loy-kra-thong-1', label: 'กระทงสวยงาม', icon: '🪷', bg: '#fce7f3', accent: '#db2777' },
+      { id: 'loy-kra-thong-2', label: 'กระทงหมด', icon: '🕯️', bg: '#fef9c3', accent: '#ca8a04' },
+      { id: 'loy-kra-thong-3', label: 'กระทงน้ำแข็ง รักษ์โลก แต่ปลาหนาว', icon: '🧊', bg: '#e0f2fe', accent: '#0284c7' },
+      { id: 'loy-kra-thong-4', label: 'กระทงขนมปัง รักษ์โลก', icon: '🍞', bg: '#fef3c7', accent: '#d97706' },
+      { id: 'donation-box', label: 'ตู้รับบริจาค', icon: '🗳️', bg: '#fee2e2', accent: '#dc2626' },
+      // Christmas (New Skins)
+      { id: 'jar-xmas-1', label: 'แซนต้าเมื่อย', icon: '🎅', bg: '#fee2e2', accent: '#dc2626', isNewSkin: true },
+      { id: 'jar-xmas-2', label: 'ขิงเกาะโหล', icon: '🍪', bg: '#fef3c7', accent: '#b45309', isNewSkin: true },
+      { id: 'jar-xmas-3', label: 'แซนต้าเหมารถ', icon: '🦌', bg: '#dcfce7', accent: '#16a34a', isNewSkin: true },
+      { id: 'jar-xmas-4', label: 'สโนว์แมนเมื่อย', icon: '⛄', bg: '#e0f2fe', accent: '#0284c7', isNewSkin: true },
+      // GTA (New Skins)
+      { id: 'gta-1', label: 'GTA Car', icon: '🏎️', bg: '#fae8ff', accent: '#a21caf', isNewSkin: true },
+      { id: 'gta-2', label: 'GTA Boat', icon: '🚤', bg: '#cffafe', accent: '#0891b2', isNewSkin: true },
+      { id: 'gta-3', label: 'GTA Jar', icon: '🌴', bg: '#fce7f3', accent: '#be185d', isNewSkin: true },
+      // Football (New Skins)
+      { id: 'manu-1', label: 'ถ้วยแชมป์', icon: '🏆', bg: '#fef9c3', accent: '#ca8a04', isNewSkin: true },
+      { id: 'manu-2', label: 'สนามหญ้าเขียว', icon: '🏟️', bg: '#dcfce7', accent: '#15803d', isNewSkin: true },
+    ];
+
+    // Exact 8 Water Color Options from tik59.com/jar-gift-v2
+    const WATER_COLORS = [
+      { id: 'auto', label: 'ตามสกิน', swatch: 'conic-gradient(#38bdf8, #4ade80, #f87171, #facc15, #38bdf8)' },
+      { id: 'blue', label: 'ฟ้า', swatch: 'linear-gradient(#5ab4ff, #1e50b4)' },
+      { id: 'green', label: 'เขียว', swatch: 'linear-gradient(#78ff5a, #147828)' },
+      { id: 'red', label: 'แดง', swatch: 'linear-gradient(#e1232d, #64000f)' },
+      { id: 'yellow', label: 'เหลือง', swatch: 'linear-gradient(#ebe150, #968214)' },
+      { id: 'pink', label: 'ชมพู', swatch: 'linear-gradient(#ff96c8, #be2878)' },
+      { id: 'purple', label: 'ม่วง', swatch: 'linear-gradient(#be82ff, #551ea0)' },
+      { id: 'black', label: 'ดำ', swatch: 'linear-gradient(#372d50, #08050f)' },
+    ];
+
+    // Exact 17 Vehicles from tik59.com/jar-gift-v2
+    const JAR_V2_VEHICLES = [
+      { id: 'plane', label: 'เครื่องบิน', emoji: '✈️', defSize: 130, defSpeed: 5 },
+      { id: 'rocket', label: 'จรวด', emoji: '🚀', defSize: 140, defSpeed: 5 },
+      { id: 'ship', label: 'เรือ', emoji: '⛵', defSize: 150, defSpeed: 5 },
+      { id: 'motorcycle', label: 'มอเตอร์ไซค์', emoji: '🏍️', defSize: 200, defSpeed: 5 },
+      { id: 'paramotor', label: 'ร่มชูชีพ', emoji: '🪂', defSize: 250, defSpeed: 5 },
+      { id: 'superman', label: 'ซูเปอร์แมน', emoji: '🦸', defSize: 200, defSpeed: 5 },
+      { id: 'tuktuk', label: 'ตุ๊กตุ๊ก', emoji: '🛺', defSize: 200, defSpeed: 5 },
+      { id: 'aladin', label: 'อาลาดิน', emoji: '🧞', defSize: 200, defSpeed: 5 },
+      { id: 'ufo', label: 'ยูเอฟโอ', emoji: '🛸', defSize: 180, defSpeed: 5 },
+      { id: 'tesla', label: 'เทสลา', emoji: '🚗', defSize: 200, defSpeed: 5 },
+      { id: 'frankenstein', label: 'แฟรงเกนสไตน์', emoji: '🧟', defSize: 200, defSpeed: 5 },
+      { id: 'bat', label: 'ค้างคาว', emoji: '🦇', defSize: 200, defSpeed: 5 },
+      { id: 'witch', label: 'แม่มดเกาคาง', emoji: '🧙‍♀️', defSize: 200, defSpeed: 5 },
+      { id: 'santa', label: 'ซานต้ากับกวางเรนเดียร์', emoji: '🎅', defSize: 150, defSpeed: 5, isNew: true },
+      { id: 'gingerbread', label: 'คุกกี้ขิง', emoji: '🍪', defSize: 200, defSpeed: 5, isNew: true },
+      { id: 'snowman', label: 'มนุษย์หิมะเลื่อนหิมะ', emoji: '⛄', defSize: 200, defSpeed: 5, isNew: true },
+      { id: 'elf', label: 'เอลฟ์ขี่ไม้เท้าลูกกวาด', emoji: '🧝', defSize: 200, defSpeed: 5, isNew: true },
+    ];
+
+    // Built-in VJ Sticker Packs for Jar Stickers
+    const STICKER_PACKS = [
+      { id: 'cute', label: 'โบว์ & หัวใจ', items: [
+        { id: 'cute-bow', emoji: '🎀', label: 'โบว์ชมพู' },
+        { id: 'cute-heart', emoji: '💖', label: 'หัวใจวิ้ง' },
+        { id: 'cute-ribbon', emoji: '💝', label: 'กล่องหัวใจ' },
+        { id: 'cute-star', emoji: '🌟', label: 'ดาวทอง' },
+        { id: 'cute-cherry', emoji: '🍒', label: 'เชอร์รี่' },
+        { id: 'cute-sparkle', emoji: '✨', label: 'ประกายเพชร' },
+      ]},
+      { id: 'vip', label: 'มงกุฎ & VIP', items: [
+        { id: 'vip-crown', emoji: '👑', label: 'มงกุฎทอง' },
+        { id: 'vip-gem', emoji: '💎', label: 'เพชร VIP' },
+        { id: 'vip-trophy', emoji: '🏆', label: 'ถ้วยแชมป์' },
+        { id: 'vip-fire', emoji: '🔥', label: 'ไฟลุก' },
+        { id: 'vip-money', emoji: '💸', label: 'แบงก์ปลิว' },
+        { id: 'vip-unicorn', emoji: '🦄', label: 'ยูนิคอร์น' },
+      ]},
+      { id: 'pet', label: 'สัตว์เลี้ยง', items: [
+        { id: 'pet-cat', emoji: '🐱', label: 'เหมียวน้อย' },
+        { id: 'pet-bunny', emoji: '🐰', label: 'กระต่าย' },
+        { id: 'pet-bear', emoji: '🧸', label: 'น้องหมี' },
+        { id: 'pet-panda', emoji: '🐼', label: 'แพนด้า' },
+        { id: 'pet-paw', emoji: '🐾', label: 'อุ้งเท้า' },
+        { id: 'pet-duck', emoji: '🐥', label: 'ลูกเจี๊ยบ' },
+      ]},
+    ];
+
+    function stickerPreviewSvgDataUrl(emoji, bg = 'transparent') {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">${bg !== 'transparent' ? `<rect width="128" height="128" rx="22" fill="${bg}"/>` : ''}<text x="64" y="76" font-size="78" text-anchor="middle" dominant-baseline="middle">${emoji}</text></svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    function resolveStickerUrl(st) {
+      if (!st) return '';
+      if (st.url) return st.url;
+      const custom = myUploadedStickers.find((u) => u.id === st.id);
+      if (custom) return custom.url;
+      for (const p of STICKER_PACKS) {
+        const found = p.items.find((it) => it.id === st.id);
+        if (found) return stickerPreviewSvgDataUrl(found.emoji);
+      }
+      return stickerPreviewSvgDataUrl('🎀');
+    }
 
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -615,12 +769,24 @@
       `;
     }
 
-    function selectPage(id) {
+    function selectPage(id, pushUrl = true) {
       activePage = id;
+      selectedStickerIdx = -1;
+      stickerPickerSlot = null;
+      if (pushUrl) {
+        const targetPath = id === 'home' ? '/tik59' : `/${id}`;
+        if (window.location.pathname !== targetPath) {
+          window.history.pushState({ page: id }, '', targetPath);
+        }
+      }
       renderSidebar();
       renderWorkspace();
       updatePreviewTarget();
     }
+
+    window.addEventListener('popstate', () => {
+      selectPage(pageFromPath(), false);
+    });
 
     function togglePreview(open) {
       document.body.classList.toggle('preview-closed', !open);
@@ -926,6 +1092,12 @@
         return;
       }
 
+      // Complete FivePoint9 Jar Series Workspace (jar-gift-v2, jar-gift-v1, jar-gift-v0, jar-gift-v3)
+      if (['jar-gift-v2', 'jar-gift-v1', 'jar-gift-v0', 'jar-gift-v3'].includes(activePage)) {
+        renderJarGiftWorkspace(ws, activePage, meta);
+        return;
+      }
+
       // Standard Visual Overlay / Game Configuration Workspace
       const gCfg = appState.gameSettings?.[activePage] || {};
       const gameUrl = `/tik59-game/${activePage}`;
@@ -1013,6 +1185,666 @@
           </div>
 
           ${customControls}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 100% Faithful FivePoint9 JarGiftV2 (/jar-gift-v2) + Jar Series Panel
+    // =========================================================================
+    function getJarCfg(gameId) {
+      const raw = appState.gameSettings?.[gameId] || {};
+      const defSkin = gameId === 'jar-gift-v2' ? 'jar-songkran' : (gameId === 'jar-gift-v0' ? 'jar-classic-v0' : 'jar-classic');
+      const defVeh = JAR_V2_VEHICLES.map((v) => v.id);
+      const defSizes = {};
+      const defSpeeds = {};
+      JAR_V2_VEHICLES.forEach((v) => { defSizes[v.id] = v.defSize; defSpeeds[v.id] = v.defSpeed; });
+      return {
+        giftSizeLevel: Number(raw.giftSizeLevel) || 6,
+        giftShape: raw.giftShape || 'image',
+        jarSkin: raw.jarSkin || defSkin,
+        waterEnabled: raw.waterEnabled !== false,
+        waterColor: raw.waterColor || 'auto',
+        mergeCoinLimit: Number(raw.mergeCoinLimit ?? 30),
+        autoShakeEnabled: raw.autoShakeEnabled !== false,
+        shakeGesture: raw.shakeGesture || '',
+        jarStickers: raw.jarStickers && typeof raw.jarStickers === 'object' ? raw.jarStickers : {},
+        enabledVehicles: Array.isArray(raw.enabledVehicles) && raw.enabledVehicles.length ? raw.enabledVehicles : defVeh,
+        vehicleSizes: { ...defSizes, ...(raw.vehicleSizes || {}) },
+        vehicleSpeeds: { ...defSpeeds, ...(raw.vehicleSpeeds || {}) },
+        vehicleTGap: Number(raw.vehicleTGap ?? 1) || 1,
+        diveChance: Number(raw.diveChance ?? 25),
+        teamSize: Number(raw.teamSize ?? 5),
+      };
+    }
+
+    async function patchJarCfg(gameId, partial, reRender = true, statusMsg = '✓ บันทึกและซิงก์แล้ว', statusColor = '#4ade80') {
+      const cur = appState.gameSettings?.[gameId] || {};
+      appState.gameSettings = { ...appState.gameSettings, [gameId]: { ...cur, ...partial } };
+      syncNotice = { text: statusMsg, color: statusColor };
+      if (reRender) {
+        const scrollY = document.getElementById('workspace')?.scrollTop || 0;
+        renderWorkspace();
+        const wsEl = document.getElementById('workspace');
+        if (wsEl) wsEl.scrollTop = scrollY;
+      } else {
+        const syncEl = document.getElementById('jarSyncStatus');
+        if (syncEl) { syncEl.textContent = syncNotice.text; syncEl.style.color = syncNotice.color; }
+      }
+      await api(`/api/tik59/settings/${gameId}`, 'PUT', partial);
+    }
+
+    async function copyJarOverlayUrl(fullUrl, btnEl) {
+      try { await navigator.clipboard.writeText(fullUrl); } catch (_) {}
+      if (btnEl) {
+        btnEl.textContent = '✓ Copied!';
+        btnEl.style.background = 'linear-gradient(135deg,#16a34a,#22c55e)';
+        setTimeout(() => {
+          btnEl.textContent = 'Copy';
+          btnEl.style.background = 'linear-gradient(135deg,#c62a78,#e83e96)';
+        }, 2000);
+      }
+      showToast('คัดลอก Overlay URL แล้ว!');
+    }
+
+    async function refreshJarOverlay(gameId) {
+      syncNotice = { text: '🔄 ส่ง refresh แล้ว', color: '#a78bfa' };
+      const syncEl = document.getElementById('jarSyncStatus');
+      if (syncEl) { syncEl.textContent = syncNotice.text; syncEl.style.color = syncNotice.color; }
+      reloadPreview();
+      await api(`/api/tik59/action/${gameId}`, 'POST', { action: 'refresh' });
+      showToast('🔄 รีเฟรช Overlay เรียบร้อย!');
+    }
+
+    async function triggerJarMerge(gameId) {
+      const s = getJarCfg(gameId);
+      syncNotice = { text: '✨ รวมของขวัญแล้ว', color: '#a78bfa' };
+      const syncEl = document.getElementById('jarSyncStatus');
+      if (syncEl) { syncEl.textContent = syncNotice.text; syncEl.style.color = syncNotice.color; }
+      await api(`/api/tik59/action/${gameId}`, 'POST', { action: 'merge', payload: { mergeCoinLimit: s.mergeCoinLimit } });
+      showToast(`✨ รวมของขวัญ ≤ ${s.mergeCoinLimit} เหรียญแล้ว!`);
+    }
+
+    async function triggerJarShake(gameId) {
+      await api(`/api/tik59/action/${gameId}`, 'POST', { action: 'shake' });
+      showToast('⚡ เขย่าโหลแล้ว!');
+    }
+
+    async function triggerJarReset(gameId) {
+      if (!window.confirm('ล้างเกม? ของขวัญทั้งหมดจะหายออกจากขวด')) return;
+      syncNotice = { text: '✓ ล้างเกมแล้ว', color: '#4ade80' };
+      const syncEl = document.getElementById('jarSyncStatus');
+      if (syncEl) { syncEl.textContent = syncNotice.text; syncEl.style.color = syncNotice.color; }
+      await api(`/api/tik59/action/${gameId}`, 'POST', { action: 'reset' });
+      showToast('✓ ล้างของขวัญในโหลเรียบร้อย');
+    }
+
+    function toggleJarVehicle(vId, checked) {
+      const s = getJarCfg('jar-gift-v2');
+      let next = checked
+        ? [...new Set([...s.enabledVehicles, vId])]
+        : s.enabledVehicles.filter((x) => x !== vId);
+      if (next.length === 0) next = ['rocket'];
+      patchJarCfg('jar-gift-v2', { enabledVehicles: next }, true);
+    }
+
+    function updateJarVehicleMetric(field, vId, val) {
+      const s = getJarCfg('jar-gift-v2');
+      const nextMap = { ...(s[field] || {}), [vId]: val };
+      patchJarCfg('jar-gift-v2', { [field]: nextMap }, false);
+    }
+
+    // Sticker Editor Helpers (3 slots per jarSkin, 320x320 interactive stage)
+    function getSkinStickers(gameId) {
+      const s = getJarCfg(gameId);
+      const list = s.jarStickers?.[s.jarSkin];
+      return Array.isArray(list) ? list.slice(0, 3) : [];
+    }
+
+    async function saveSkinStickers(gameId, nextList, reRender = true) {
+      const s = getJarCfg(gameId);
+      const jarStickers = { ...(s.jarStickers || {}), [s.jarSkin]: nextList.slice(0, 3) };
+      await patchJarCfg(gameId, { jarStickers }, reRender);
+    }
+
+    function cycleStickerLayer(gameId) {
+      const list = getSkinStickers(gameId);
+      if (selectedStickerIdx < 0 || !list[selectedStickerIdx]) return;
+      const order = ['front', 'body', 'back'];
+      const curL = list[selectedStickerIdx].l || 'front';
+      const nextL = order[(order.indexOf(curL) + 1) % order.length];
+      const next = list.map((it, idx) => idx === selectedStickerIdx ? { ...it, l: nextL } : it);
+      saveSkinStickers(gameId, next, true);
+    }
+
+    function updateSelectedStickerProp(gameId, prop, numVal, commit = false) {
+      const list = getSkinStickers(gameId);
+      if (selectedStickerIdx < 0 || !list[selectedStickerIdx]) return;
+      const next = list.map((it, idx) => idx === selectedStickerIdx ? { ...it, [prop]: numVal } : it);
+      if (commit) {
+        saveSkinStickers(gameId, next, true);
+      } else {
+        const s = getJarCfg(gameId);
+        appState.gameSettings[gameId] = { ...(appState.gameSettings[gameId] || {}), jarStickers: { ...(s.jarStickers || {}), [s.jarSkin]: next } };
+        const el = document.getElementById(`stItem_${selectedStickerIdx}`);
+        if (el) {
+          const item = next[selectedStickerIdx];
+          el.style.left = `${(item.x / 1024) * 100}%`;
+          el.style.top = `${(item.y / 1024) * 100}%`;
+          el.style.width = `${(item.s / 1024) * 100}%`;
+          el.style.transform = `translate(-50%, -50%) rotate(${item.r || 0}deg)`;
+        }
+        const lbl = document.getElementById(prop === 'r' ? 'stRotVal' : 'stSizeVal');
+        if (lbl) lbl.textContent = prop === 'r' ? `${numVal}°` : `${numVal}`;
+      }
+    }
+
+    function removeSkinSticker(gameId, idx) {
+      const list = getSkinStickers(gameId).filter((_, i) => i !== idx);
+      selectedStickerIdx = -1;
+      saveSkinStickers(gameId, list, true);
+    }
+
+    function openStickerPicker(slotIdx) {
+      stickerPickerSlot = slotIdx;
+      renderWorkspace();
+    }
+
+    function pickStickerForSlot(gameId, stickerId, customUrl = '') {
+      const slot = stickerPickerSlot;
+      stickerPickerSlot = null;
+      if (!stickerId) {
+        if (slot !== null) removeSkinSticker(gameId, slot);
+        else renderWorkspace();
+        return;
+      }
+      recentStickerIds = [stickerId, ...recentStickerIds.filter((x) => x !== stickerId)].slice(0, 12);
+      localStorage.setItem('fp9_recent_stickers', JSON.stringify(recentStickerIds));
+
+      const list = getSkinStickers(gameId);
+      const spots = [{ x: 360, y: 560 }, { x: 660, y: 560 }, { x: 512, y: 420 }];
+      const newObj = { id: stickerId, url: customUrl || resolveStickerUrl({ id: stickerId }), ...(spots[list.length] || { x: 512, y: 512 }), s: 150, r: 0, l: 'front' };
+
+      let next;
+      if (slot !== null && slot < list.length) {
+        next = list.map((it, i) => i === slot ? { ...it, id: stickerId, url: newObj.url } : it);
+        selectedStickerIdx = slot;
+      } else {
+        next = [...list, newObj].slice(0, 3);
+        selectedStickerIdx = next.length - 1;
+      }
+      saveSkinStickers(gameId, next, true);
+    }
+
+    function uploadMySticker(e, gameId) {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      if (f.size > 1024 * 1024) return showToast('ไฟล์ใหญ่เกิน 1MB');
+      const reader = new FileReader();
+      reader.onload = () => {
+        const id = `u-${Date.now()}`;
+        const url = String(reader.result);
+        myUploadedStickers = [{ id, name: f.name, url }, ...myUploadedStickers].slice(0, 30);
+        try { localStorage.setItem('fp9_my_stickers', JSON.stringify(myUploadedStickers)); } catch (_) {}
+        pickStickerForSlot(gameId, id, url);
+        showToast('อัปโหลดสติ๊กเกอร์สำเร็จ!');
+      };
+      reader.readAsDataURL(f);
+    }
+
+    let stickerDrag = null;
+    function startStickerDrag(ev, gameId, idx, mode = 'move') {
+      ev.preventDefault();
+      ev.stopPropagation();
+      selectedStickerIdx = idx;
+      const stage = document.getElementById('jarStickerStage');
+      if (!stage) return;
+      const rect = stage.getBoundingClientRect();
+      const list = getSkinStickers(gameId);
+      const start = { ...(list[idx] || { x: 512, y: 512, s: 150, r: 0, l: 'front' }) };
+      const cx = rect.left + (start.x / 1024) * rect.width;
+      const cy = rect.top + (start.y / 1024) * rect.height;
+      stickerDrag = {
+        gameId, idx, mode, rect, start,
+        px: ev.clientX, py: ev.clientY,
+        dist0: Math.max(8, Math.hypot(ev.clientX - cx, ev.clientY - cy)),
+      };
+      const onMove = (me) => {
+        if (!stickerDrag) return;
+        const d = stickerDrag;
+        const curList = getSkinStickers(d.gameId);
+        const item = { ...d.start };
+        if (d.mode === 'move') {
+          item.x = Math.round(Math.max(80, Math.min(944, d.start.x + ((me.clientX - d.px) / d.rect.width) * 1024)));
+          item.y = Math.round(Math.max(80, Math.min(944, d.start.y + ((me.clientY - d.py) / d.rect.height) * 1024)));
+        } else if (d.mode === 'resize') {
+          const dist = Math.hypot(me.clientX - (d.rect.left + (d.start.x / 1024) * d.rect.width), me.clientY - (d.rect.top + (d.start.y / 1024) * d.rect.height));
+          item.s = Math.round(Math.max(40, Math.min(320, (d.start.s * dist) / d.dist0)));
+        } else if (d.mode === 'rotate') {
+          const sx = d.rect.left + (d.start.x / 1024) * d.rect.width;
+          const sy = d.rect.top + (d.start.y / 1024) * d.rect.height;
+          let ang = (Math.atan2(me.clientY - sy, me.clientX - sx) * 180) / Math.PI + 90;
+          if (ang > 180) ang -= 360;
+          item.r = Math.round(ang);
+        }
+        const next = curList.map((x, i) => i === d.idx ? item : x);
+        const s = getJarCfg(d.gameId);
+        appState.gameSettings[d.gameId] = { ...(appState.gameSettings[d.gameId] || {}), jarStickers: { ...(s.jarStickers || {}), [s.jarSkin]: next } };
+        const el = document.getElementById(`stItem_${d.idx}`);
+        if (el) {
+          el.style.left = `${(item.x / 1024) * 100}%`;
+          el.style.top = `${(item.y / 1024) * 100}%`;
+          el.style.width = `${(item.s / 1024) * 100}%`;
+          el.style.transform = `translate(-50%, -50%) rotate(${item.r || 0}deg)`;
+        }
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        if (stickerDrag) {
+          const finalList = getSkinStickers(stickerDrag.gameId);
+          const gId = stickerDrag.gameId;
+          stickerDrag = null;
+          saveSkinStickers(gId, finalList, true);
+        }
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    }
+
+    function renderJarGiftWorkspace(ws, gameId, meta) {
+      const s = getJarCfg(gameId);
+      const overlayUrl = `${window.location.origin}/tik59-game/${gameId}`;
+      const skinObj = JAR_SKINS.find((k) => k.id === s.jarSkin) || JAR_SKINS[3];
+      const stickers = getSkinStickers(gameId);
+      const selSt = stickers[selectedStickerIdx] || null;
+      const layerNames = { front: 'ชั้นหน้า', body: 'ชั้นกลาง', back: 'ชั้นหลัง' };
+      const layerDescs = {
+        front: 'อยู่บนสุด ทับทุกอย่าง',
+        body: 'อยู่บนตัวโหล/ตัวเครื่อง ใต้ชั้นหน้า',
+        back: 'อยู่หลังสุด หลังรูปสกินทุกชั้น',
+      };
+      const gestureEmojiMap = { thumb_up: '👍', victory: '✌️', open_palm: '🖐️', mini_heart: '🫶', ok_sign: '👌' };
+
+      ws.innerHTML = `
+        <div style="max-width:620px;margin:0 auto;">
+          <!-- Header matching JarGiftV2Panel -->
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
+            <span style="font-size:26px;">${meta?.icon || '🚀'}</span>
+            <div style="min-width:0;">
+              <h2 style="font-size:17px;font-weight:700;color:#fce7f3;margin:0;">${esc(meta?.label || 'โหลจรวด')}</h2>
+              <p style="font-size:12px;color:#9d6080;margin:2px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                Overlay: <span style="font-family:ui-monospace,monospace;">${esc(overlayUrl)}</span>
+              </p>
+            </div>
+          </div>
+
+          <!-- 1. Overlay URL Section (#jar-gift-v2-overlay-url-section) -->
+          <div id="${gameId}-overlay-url-section" class="card card-glow" style="padding:16px;margin-bottom:14px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+              <span>🔗</span>
+              <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#f472b6;">Overlay URL</span>
+              <span style="font-size:12px;color:#9d6080;">(วางใน TT Live Studio / OBS)</span>
+              <button class="btn-ghost" style="margin-left:auto;padding:4px 10px;font-size:11.5px;" onclick="quickSimGift('Doughnut', 30, 2)">🧪 ยิงของขวัญทดสอบ</button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input readonly value="${esc(overlayUrl)}" style="flex:1;min-width:180px;font-family:ui-monospace,monospace;font-size:12px;border-radius:12px;padding:8px 12px;background:rgba(0,0,0,0.3);border:1px solid rgba(232,62,150,0.2);color:#fce7f3;outline:none;" />
+              <button onclick="copyJarOverlayUrl('${esc(overlayUrl)}', this)" style="padding:8px 16px;border-radius:12px;font-size:13.5px;font-weight:700;color:#fff;border:none;cursor:pointer;background:linear-gradient(135deg,#c62a78,#e83e96);box-shadow:0 2px 12px rgba(232,62,150,0.3);">Copy</button>
+              <button onclick="refreshJarOverlay('${gameId}')" style="padding:8px 16px;border-radius:12px;font-size:13.5px;font-weight:700;color:#fff;border:none;cursor:pointer;background:linear-gradient(135deg,#7c3aed,#6d28d9);box-shadow:0 2px 12px rgba(124,58,237,0.3);">รีเฟรช overlay</button>
+            </div>
+            <div id="jarSyncStatus" style="font-size:12px;margin-top:8px;min-height:16px;color:${syncNotice.color};">${esc(syncNotice.text)}</div>
+          </div>
+
+          <!-- 2. Merge Gifts & Shake Jar Side-by-Side Cards (#jar-gift-v2-actions-section) -->
+          <div id="${gameId}-actions-section" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:12px;">
+            <div class="card card-glow" style="padding:14px;margin-bottom:0;">
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
+                <span>✨</span>
+                <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#f472b6;">รวมของขวัญ</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+                <span style="font-size:12px;color:#9d6080;white-space:nowrap;">≤ เหรียญ</span>
+                <input type="number" min="0" max="99999" value="${s.mergeCoinLimit}" onchange="patchJarCfg('${gameId}', { mergeCoinLimit: parseInt(this.value)||30 }, true)" style="flex:1;min-width:0;text-align:center;font-size:13.5px;border-radius:8px;padding:5px 8px;background:rgba(0,0,0,0.35);border:1px solid rgba(232,62,150,0.25);color:#fce7f3;outline:none;" />
+              </div>
+              <button onclick="triggerJarMerge('${gameId}')" style="width:100%;padding:9px;border-radius:12px;font-size:13.5px;font-weight:700;color:#fff;border:none;cursor:pointer;background:linear-gradient(135deg,#7c3aed,#a855f7);box-shadow:0 2px 12px rgba(168,85,247,0.3);">
+                ✨ รวมของขวัญ ≤ ${s.mergeCoinLimit} เหรียญ
+              </button>
+            </div>
+
+            <div class="card card-glow" style="padding:14px;margin-bottom:0;display:flex;flex-direction:column;">
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
+                <span>⚡</span>
+                <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#f472b6;">เขย่า</span>
+                <button onclick="patchJarCfg('${gameId}', { autoShakeEnabled: ${!s.autoShakeEnabled} }, true)" title="ออโต้เขย่า (ทุก 30 ชิ้น): ${s.autoShakeEnabled ? 'เปิด' : 'ปิด'}" style="width:13px;height:13px;border-radius:50%;cursor:pointer;background:${s.autoShakeEnabled ? '#4ade80' : 'transparent'};border:1.5px solid ${s.autoShakeEnabled ? '#4ade80' : 'rgba(232,62,150,0.35)'};box-shadow:${s.autoShakeEnabled ? '0 0 6px rgba(74,222,128,0.75)' : 'none'};"></button>
+                <span style="font-size:11px;color:#9d6080;">ออโต้ทุก 30 ชิ้น</span>
+                <button onclick="gestureModalGame='${gameId}';renderWorkspace();" style="margin-left:auto;border-radius:8px;padding:2px 8px;font-size:11.5px;cursor:pointer;background:${s.shakeGesture ? 'rgba(244,114,182,0.15)' : 'rgba(0,0,0,0.25)'};border:1px solid ${s.shakeGesture ? '#f472b6' : 'rgba(232,62,150,0.2)'};color:${s.shakeGesture ? '#f472b6' : '#9d6080'};">
+                  ${s.shakeGesture ? `✋ ${gestureEmojiMap[s.shakeGesture] || ''}` : '✋ ตั้ง'}
+                </button>
+              </div>
+              <button onclick="triggerJarShake('${gameId}')" style="width:100%;flex:1;padding:10px;border-radius:12px;font-size:14px;font-weight:700;color:#fff;border:none;cursor:pointer;background:linear-gradient(135deg,#d97706,#f59e0b);box-shadow:0 2px 12px rgba(245,158,11,0.3);">
+                เขย่าโหล
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. Gift Size Section (#jar-gift-v2-gift-size-section) -->
+          <div id="${gameId}-gift-size-section" class="card card-glow" style="padding:16px;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+              <span>🎁</span>
+              <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#f472b6;">ของขวัญ</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+              <div>
+                <div style="font-size:14px;color:#fce7f3;">ขนาดของขวัญ</div>
+                <div style="font-size:12px;color:#6b3a58;margin-top:2px;">ระดับขนาดของขวัญที่ตกลงในขวด (1=เล็กสุด / 20=ใหญ่สุด)</div>
+              </div>
+              <select onchange="patchJarCfg('${gameId}', { giftSizeLevel: parseInt(this.value)||6 }, false)" style="width:175px;font-size:13.5px;border-radius:8px;padding:6px 10px;background:rgba(0,0,0,0.35);border:1px solid rgba(232,62,150,0.25);color:#fce7f3;outline:none;">
+                ${GIFT_SIZE_LEVELS.map((lv) => `<option value="${lv.value}" ${s.giftSizeLevel === lv.value ? 'selected' : ''}>${esc(lv.label)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <!-- 4. Gift Shape Section (#jar-gift-v2-gift-shape-section) -->
+          <div id="${gameId}-gift-shape-section" class="card card-glow" style="padding:16px;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+              <span>🔮</span>
+              <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#f472b6;">รูปทรงของขวัญ</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;">
+              ${[
+                { id: 'image', label: 'รูปของขวัญ', desc: 'แสดงรูปของขวัญ TikTok', emoji: '🎁' },
+                { id: 'marble', label: 'ลูกแก้ว', desc: 'ของขวัญอยู่ในลูกแก้ว', emoji: '🔮' },
+              ].map((sh) => {
+                const active = s.giftShape === sh.id;
+                return `
+                  <button onclick="patchJarCfg('${gameId}', { giftShape: '${sh.id}' }, true)" style="border-radius:12px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;background:${active ? 'rgba(244,114,182,0.15)' : 'rgba(0,0,0,0.2)'};border:2px solid ${active ? '#f472b6' : 'rgba(232,62,150,0.15)'};">
+                    <span style="font-size:26px;">${sh.emoji}</span>
+                    <span style="font-size:12.5px;font-weight:700;color:${active ? '#f472b6' : '#c084a8'};">${sh.label}</span>
+                    <span style="font-size:11.5px;color:#6b3a58;text-align:center;">${sh.desc}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- 5. Choose Jar Skin Section (#jar-gift-v2-skins-section) -->
+          <div id="${gameId}-skins-section" class="card card-glow" style="padding:16px;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+              <span>🫙</span>
+              <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#f472b6;">เลือกขวด</span>
+              <span style="font-size:11.5px;color:#9d6080;">(${JAR_SKINS.length} สกิน)</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;">
+              ${JAR_SKINS.map((sk) => {
+                const active = s.jarSkin === sk.id;
+                return `
+                  <button onclick="selectedStickerIdx=-1;patchJarCfg('${gameId}', { jarSkin: '${sk.id}' }, true)" style="position:relative;border-radius:12px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;background:${active ? 'rgba(244,114,182,0.15)' : 'rgba(0,0,0,0.2)'};border:2px solid ${active ? '#f472b6' : 'rgba(232,62,150,0.15)'};">
+                    ${sk.isNewSkin ? `<span class="badge-tag badge-skin" style="position:absolute;top:4px;right:4px;font-size:8.5px;padding:0 5px;">สกินใหม่</span>` : ''}
+                    <div style="width:52px;height:52px;border-radius:8px;background:${sk.bg};border:2px solid ${sk.accent};display:grid;place-items:center;font-size:28px;box-shadow:inset 0 -6px 10px rgba(0,0,0,0.08);">${sk.icon}</div>
+                    <span style="font-size:11.5px;line-height:1.25;text-align:center;color:${active ? '#f472b6' : '#c084a8'};">${esc(sk.label)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- 6. Jar Stickers Section (#jar-gift-v2-stickers-section) -->
+          <div id="${gameId}-stickers-section" class="card card-glow" style="padding:16px;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+              <span>🎀</span>
+              <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#f472b6;">ติดสติ๊กเกอร์บนโหล</span>
+              ${badgeHtml('new')}
+            </div>
+            <div style="font-size:12px;color:#9d6080;margin-bottom:10px;">
+              ลากสติ๊กเกอร์เพื่อย้าย · ลากปุ่ม ↻ เพื่อหมุน · ลากมุม □ เพื่อย่อ/ขยาย (สูงสุด 3 ชิ้น · จำแยกตามสกิน: <b style="color:#f472b6;">${esc(skinObj.label)}</b>)
+            </div>
+
+            <!-- 320x320 Interactive Sticker Stage -->
+            <div id="jarStickerStage" onpointerdown="if(event.target===this){selectedStickerIdx=-1;renderWorkspace();}" style="position:relative;width:320px;height:320px;max-width:100%;margin:0 auto;border-radius:14px;overflow:hidden;touch-action:none;background:linear-gradient(160deg,#f3f5f9,#cfd6e2);">
+              ${stickers.filter((st) => st.l === 'back').map((st) => {
+                const idx = stickers.indexOf(st);
+                return `<img src="${esc(resolveStickerUrl(st))}" style="position:absolute;left:${(st.x/1024)*100}%;top:${(st.y/1024)*100}%;width:${(st.s/1024)*100}%;transform:translate(-50%,-50%) rotate(${st.r||0}deg);z-index:5;pointer-events:none;opacity:0.85;" />`;
+              }).join('')}
+
+              <!-- Skin Visual Body inside Stage -->
+              <div style="position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);width:176px;height:212px;border-radius:26px 26px 46px 46px;background:linear-gradient(145deg,rgba(255,255,255,0.75),${skinObj.bg});border:4px solid ${skinObj.accent};box-shadow:0 10px 24px rgba(0,0,0,0.14);display:grid;place-items:center;z-index:20;pointer-events:none;">
+                <div style="position:absolute;top:-18px;width:128px;height:18px;border-radius:7px;background:${skinObj.accent};"></div>
+                <span style="font-size:58px;opacity:0.45;">${skinObj.icon}</span>
+              </div>
+
+              ${stickers.map((st, idx) => {
+                const isSel = idx === selectedStickerIdx;
+                const zMap = { back: 12, body: 30, front: 50 };
+                return `
+                  <div id="stItem_${idx}" onpointerdown="startStickerDrag(event,'${gameId}',${idx},'move')" style="position:absolute;left:${(st.x/1024)*100}%;top:${(st.y/1024)*100}%;width:${(st.s/1024)*100}%;transform:translate(-50%,-50%) rotate(${st.r||0}deg);z-index:${isSel ? 80 : (zMap[st.l] || 50)};cursor:move;${isSel ? 'outline:2px dashed #f472b6;box-shadow:0 0 0 1px rgba(255,255,255,0.8);' : ''}">
+                    <img src="${esc(resolveStickerUrl(st))}" draggable="false" style="width:100%;display:block;pointer-events:none;" />
+                    ${isSel ? `
+                      <span title="ลากเพื่อหมุน" onpointerdown="startStickerDrag(event,'${gameId}',${idx},'rotate')" style="position:absolute;left:50%;top:-26px;width:20px;height:20px;transform:translateX(-50%);border-radius:999px;cursor:grab;background:#f472b6;border:2px solid #fff;color:#fff;font-size:11px;line-height:16px;text-align:center;">↻</span>
+                      <span title="ลากเพื่อย่อ/ขยาย" onpointerdown="startStickerDrag(event,'${gameId}',${idx},'resize')" style="position:absolute;right:-9px;bottom:-9px;width:14px;height:14px;cursor:nwse-resize;border-radius:3px;background:#fff;border:2px solid #f472b6;"></span>
+                      <span style="position:absolute;left:50%;bottom:-20px;transform:translateX(-50%);padding:0 6px;border-radius:6px;font-size:10px;font-weight:700;background:#f472b6;color:#fff;white-space:nowrap;">${layerNames[st.l] || 'ชั้นหน้า'}</span>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Rotate / Size / Layer Controls -->
+            <div style="display:flex;align-items:center;gap:8px;margin-top:12px;opacity:${selSt ? 1 : 0.4};">
+              <span style="font-size:12px;color:#9d6080;width:36px;">หมุน</span>
+              <input type="range" min="-180" max="180" step="1" ${selSt ? '' : 'disabled'} value="${selSt ? (selSt.r || 0) : 0}" oninput="updateSelectedStickerProp('${gameId}','r',Number(this.value),false)" onchange="updateSelectedStickerProp('${gameId}','r',Number(this.value),true)" style="flex:1;accent-color:#ec4899;" />
+              <span id="stRotVal" style="font-size:12px;color:#f472b6;width:42px;text-align:right;">${selSt ? `${selSt.r || 0}°` : '–'}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:8px;opacity:${selSt ? 1 : 0.4};">
+              <span style="font-size:12px;color:#9d6080;width:36px;">ขนาด</span>
+              <input type="range" min="40" max="320" step="1" ${selSt ? '' : 'disabled'} value="${selSt ? (selSt.s || 150) : 150}" oninput="updateSelectedStickerProp('${gameId}','s',Number(this.value),false)" onchange="updateSelectedStickerProp('${gameId}','s',Number(this.value),true)" style="flex:1;accent-color:#ec4899;" />
+              <span id="stSizeVal" style="font-size:12px;color:#f472b6;width:42px;text-align:right;">${selSt ? (selSt.s || 150) : '–'}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;margin:8px 0 12px;opacity:${selSt ? 1 : 0.4};">
+              <span style="font-size:12px;color:#9d6080;width:36px;">ชั้น</span>
+              <button type="button" ${selSt ? '' : 'disabled'} onclick="cycleStickerLayer('${gameId}')" style="padding:4px 12px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;background:rgba(244,114,182,0.15);border:1px solid #f472b6;color:#f472b6;">
+                ⇅ ${selSt ? (layerNames[selSt.l] || 'ชั้นหน้า') : 'สลับชั้น'}
+              </button>
+              <span style="font-size:12px;color:#9d6080;">${selSt ? (layerDescs[selSt.l] || layerDescs.front) : 'เลือกสติ๊กเกอร์ก่อน'}</span>
+            </div>
+
+            <!-- 3 Sticker Slots -->
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+              ${[0, 1, 2].map((slotIdx) => {
+                const st = stickers[slotIdx] || null;
+                const enabledSlot = Boolean(st) || slotIdx === stickers.length;
+                const isSel = slotIdx === selectedStickerIdx;
+                return `
+                  <div style="display:flex;align-items:center;gap:6px;border-radius:12px;padding:6px 8px;background:${isSel ? 'rgba(244,114,182,0.15)' : 'rgba(0,0,0,0.2)'};border:1px solid ${isSel ? '#f472b6' : 'rgba(232,62,150,0.15)'};opacity:${enabledSlot ? 1 : 0.4};">
+                    <button type="button" ${enabledSlot ? '' : 'disabled'} onclick="${st ? `selectedStickerIdx=${slotIdx};renderWorkspace();` : `openStickerPicker(${slotIdx})`}" style="display:flex;align-items:center;gap:6px;flex:1;min-width:0;background:none;border:none;cursor:pointer;text-align:left;color:#c084a8;">
+                      <span style="width:32px;height:32px;border-radius:8px;background:rgba(0,0,0,0.3);display:grid;place-items:center;flex-shrink:0;">
+                        ${st ? `<img src="${esc(resolveStickerUrl(st))}" style="width:26px;height:26px;object-fit:contain;" />` : `<span style="color:#9d6080;font-size:16px;">+</span>`}
+                      </span>
+                      <span style="font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">ชิ้นที่ ${slotIdx + 1}</span>
+                    </button>
+                    ${st ? `
+                      <div style="display:flex;flex-direction:column;gap:2px;">
+                        <button type="button" title="เปลี่ยนรูป" onclick="selectedStickerIdx=${slotIdx};openStickerPicker(${slotIdx})" style="background:none;border:none;color:#c084a8;cursor:pointer;font-size:11px;">⇄</button>
+                        <button type="button" title="เอาออก" onclick="removeSkinSticker('${gameId}',${slotIdx})" style="background:none;border:none;color:#9d6080;cursor:pointer;font-size:11px;">✕</button>
+                      </div>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- 7. Water in Jar Section (#jar-gift-v2-water-section) -->
+          <div id="${gameId}-water-section" class="card card-glow" style="padding:16px;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+              <span>💧</span>
+              <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#f472b6;">น้ำในขวด</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,150px));gap:8px;">
+              <button onclick="patchJarCfg('${gameId}', { waterEnabled: true }, true)" style="border-radius:12px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;background:${s.waterEnabled ? 'rgba(244,114,182,0.15)' : 'rgba(0,0,0,0.2)'};border:2px solid ${s.waterEnabled ? '#f472b6' : 'rgba(232,62,150,0.15)'};">
+                <div style="width:52px;height:52px;border-radius:8px;background:linear-gradient(180deg,#fff 40%,#38bdf8 40%);display:grid;place-items:center;font-size:24px;">🫙</div>
+                <span style="font-size:12px;color:${s.waterEnabled ? '#f472b6' : '#c084a8'};">มีน้ำในโหล</span>
+              </button>
+              <button onclick="patchJarCfg('${gameId}', { waterEnabled: false }, true)" style="border-radius:12px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;background:${!s.waterEnabled ? 'rgba(244,114,182,0.15)' : 'rgba(0,0,0,0.2)'};border:2px solid ${!s.waterEnabled ? '#f472b6' : 'rgba(232,62,150,0.15)'};">
+                <div style="width:52px;height:52px;border-radius:8px;background:#f8fafc;display:grid;place-items:center;font-size:24px;">🫙</div>
+                <span style="font-size:12px;color:${!s.waterEnabled ? '#f472b6' : '#c084a8'};">โหลเปล่า</span>
+              </button>
+            </div>
+            <div style="margin-top:12px;opacity:${s.waterEnabled ? 1 : 0.4};pointer-events:${s.waterEnabled ? 'auto' : 'none'};">
+              <div style="font-size:12px;color:#c084a8;margin-bottom:8px;">สีน้ำ</div>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+                ${WATER_COLORS.map((wc) => {
+                  const active = (s.waterColor || 'auto') === wc.id;
+                  return `
+                    <button onclick="patchJarCfg('${gameId}', { waterColor: '${wc.id}' }, true)" style="border-radius:12px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;background:${active ? 'rgba(244,114,182,0.15)' : 'rgba(0,0,0,0.2)'};border:2px solid ${active ? '#f472b6' : 'rgba(232,62,150,0.15)'};">
+                      <span style="width:28px;height:28px;border-radius:50%;background:${wc.swatch};border:1px solid rgba(255,255,255,0.35);"></span>
+                      <span style="font-size:12px;color:${active ? '#f472b6' : '#c084a8'};">${wc.label}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+
+          ${gameId === 'jar-gift-v2' ? `
+          <!-- 8. Vehicles Section (#jar-gift-v2-vehicles-section — 17 Vehicles!) -->
+          <div id="jar-gift-v2-vehicles-section" class="card card-glow" style="padding:16px;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <span>🚗</span>
+              <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#f472b6;">ยานพาหนะ</span>
+            </div>
+            <p style="font-size:12px;color:#6b3a58;margin-bottom:12px;">เลือกยานพาหนะที่บินผ่านและปรับขนาด/ความเร็ว</p>
+            <div style="display:grid;grid-template-columns:1.5rem 2.5rem 1fr 4.8rem 4.8rem;gap:8px;padding:0 10px;margin-bottom:6px;align-items:center;">
+              <div></div><div></div><div></div>
+              <div style="font-size:11.5px;text-align:center;color:#9d6080;">ขนาด (px)</div>
+              <div style="font-size:11.5px;text-align:center;color:#9d6080;">ความเร็ว</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${JAR_V2_VEHICLES.map((v) => {
+                const checked = s.enabledVehicles.includes(v.id);
+                return `
+                  <div style="display:grid;grid-template-columns:1.5rem 2.5rem 1fr 4.8rem 4.8rem;gap:8px;align-items:center;padding:9px 10px;border-radius:12px;background:rgba(232,62,150,0.07);">
+                    <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleJarVehicle('${v.id}', this.checked)" style="transform:scale(1.2);cursor:pointer;" />
+                    <div style="width:36px;height:36px;border-radius:7px;background:#fff;display:grid;place-items:center;font-size:21px;">${v.emoji}</div>
+                    <span style="font-size:13.5px;color:#fce7f3;display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap;">
+                      ${esc(v.label)} ${v.isNew ? badgeHtml('new') : ''}
+                    </span>
+                    <input type="number" min="20" max="400" step="5" value="${s.vehicleSizes[v.id] ?? v.defSize}" onchange="updateJarVehicleMetric('vehicleSizes','${v.id}',parseInt(this.value)||${v.defSize})" style="width:100%;text-align:center;font-size:13px;border-radius:8px;padding:4px;background:rgba(0,0,0,0.35);border:1px solid rgba(232,62,150,0.25);color:#fce7f3;outline:none;" />
+                    <input type="number" min="1" max="10" step="1" value="${s.vehicleSpeeds[v.id] ?? v.defSpeed}" onchange="updateJarVehicleMetric('vehicleSpeeds','${v.id}',Math.max(1,Math.min(10,parseInt(this.value)||5)))" style="width:100%;text-align:center;font-size:13px;border-radius:8px;padding:4px;background:rgba(0,0,0,0.35);border:1px solid rgba(232,62,150,0.25);color:#fce7f3;outline:none;" />
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            <p style="font-size:12px;color:#6b3a58;margin-top:8px;">ความเร็ว 1=ช้า / 5=ปกติ / 10=เร็วมาก</p>
+          </div>
+
+          <!-- 9. Vehicle Queue T-Gap Section (#jar-gift-v2-queue-section) -->
+          <div id="jar-gift-v2-queue-section" class="card card-glow" style="padding:16px;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+              <span>👥</span>
+              <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#f472b6;">คิว</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+              <div>
+                <div style="font-size:14px;color:#fce7f3;">ระยะห่างระหว่างคิว</div>
+                <div style="font-size:12px;color:#6b3a58;margin-top:2px;">ระยะห่างระหว่างยานในคิว (1=ถี่ / 5=ปกติ)</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <input type="number" min="0.1" max="5" step="0.1" value="${s.vehicleTGap}" onchange="patchJarCfg('jar-gift-v2', { vehicleTGap: Math.max(0.1, parseFloat(this.value)||1) }, false)" style="width:80px;text-align:center;font-size:13.5px;border-radius:8px;padding:6px;background:rgba(0,0,0,0.35);border:1px solid rgba(232,62,150,0.25);color:#fce7f3;outline:none;" />
+                <span style="font-size:12px;color:#9d6080;">T-gap</span>
+              </div>
+            </div>
+          </div>
+          ` : ''}
+
+          <!-- 10. Danger Zone Reset Section (#jar-gift-v2-reset-section) -->
+          <div id="${gameId}-reset-section" class="card card-glow" style="padding:16px;margin-bottom:24px;border-color:rgba(239,68,68,0.3);background:rgba(239,68,68,0.05);">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+              <span>⚠️</span>
+              <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#f87171;">โซนอันตราย</span>
+            </div>
+            <button onclick="triggerJarReset('${gameId}')" style="width:100%;padding:10px;border-radius:12px;font-size:14px;font-weight:700;color:#fff;border:none;cursor:pointer;background:linear-gradient(135deg,#dc2626,#ef4444);box-shadow:0 2px 12px rgba(239,68,68,0.3);">
+              🔴 รีเซ็ต
+            </button>
+          </div>
+        </div>
+
+        ${stickerPickerSlot !== null ? renderStickerPickerModalHtml(gameId) : ''}
+        ${gestureModalGame === gameId ? renderShakeGestureModalHtml(gameId, s.shakeGesture) : ''}
+      `;
+    }
+
+    function renderStickerPickerModalHtml(gameId) {
+      const tabs = [{ id: 'mine', label: 'ล่าสุด / ของฉัน' }, ...STICKER_PACKS.map((p) => ({ id: p.id, label: p.label }))];
+      const activePack = STICKER_PACKS.find((p) => p.id === stickerPickerTab);
+      return `
+        <div onclick="stickerPickerSlot=null;renderWorkspace();" style="position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.75);display:grid;place-items:center;padding:16px;">
+          <div onclick="event.stopPropagation();" style="background:#1e0a16;border:1px solid rgba(232,62,150,0.35);border-radius:18px;padding:18px;width:460px;max-width:95vw;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 0 48px rgba(0,0,0,0.85);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <h3 style="font-size:14.5px;font-weight:700;color:#fce7f3;">🎀 เลือกสติ๊กเกอร์ — ชิ้นที่ ${stickerPickerSlot + 1}</h3>
+              <button onclick="stickerPickerSlot=null;renderWorkspace();" style="background:none;border:none;color:#9d6080;cursor:pointer;font-size:16px;">✕</button>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;">
+              ${tabs.map((tb) => {
+                const act = stickerPickerTab === tb.id;
+                return `<button onclick="stickerPickerTab='${tb.id}';renderWorkspace();" style="padding:6px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer;background:${act ? 'rgba(244,114,182,0.18)' : 'rgba(0,0,0,0.25)'};border:1px solid ${act ? '#f472b6' : 'rgba(232,62,150,0.15)'};color:${act ? '#f472b6' : '#c084a8'};">${esc(tb.label)}</button>`;
+              }).join('')}
+            </div>
+            <div style="overflow-y:auto;padding-right:4px;flex:1;">
+              ${stickerPickerTab === 'mine' ? `
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <span style="font-size:12px;font-weight:600;color:#c084a8;">สติ๊กเกอร์ของฉัน (${myUploadedStickers.length}/30)</span>
+                  <span style="font-size:10.5px;color:#9d6080;">jpg, png, gif, webp · ไม่เกิน 1MB</span>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;">
+                  <label style="aspect-ratio:1/1;border-radius:12px;border:2px dashed rgba(232,62,150,0.35);background:rgba(0,0,0,0.25);display:grid;place-items:center;cursor:pointer;color:#f472b6;font-size:11px;font-weight:700;text-align:center;">
+                    ＋<br/>อัปโหลด
+                    <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none;" onchange="uploadMySticker(event,'${gameId}')" />
+                  </label>
+                  ${myUploadedStickers.map((u) => `
+                    <button onclick="pickStickerForSlot('${gameId}','${u.id}')" style="aspect-ratio:1/1;border-radius:12px;padding:6px;background:rgba(0,0,0,0.25);border:2px solid rgba(232,62,150,0.15);cursor:pointer;">
+                      <img src="${esc(u.url)}" style="width:100%;height:100%;object-fit:contain;" />
+                    </button>
+                  `).join('')}
+                </div>
+              ` : `
+                <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+                  <button onclick="pickStickerForSlot('${gameId}','')" style="aspect-ratio:1/1;border-radius:12px;background:rgba(0,0,0,0.25);border:2px solid rgba(232,62,150,0.15);color:#f472b6;font-size:11.5px;font-weight:700;cursor:pointer;">ไม่มี</button>
+                  ${(activePack?.items || []).map((it) => `
+                    <button onclick="pickStickerForSlot('${gameId}','${it.id}')" style="aspect-ratio:1/1;border-radius:12px;background:rgba(0,0,0,0.25);border:2px solid rgba(232,62,150,0.15);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;">
+                      <span style="font-size:32px;">${it.emoji}</span>
+                      <span style="font-size:10.5px;color:#c084a8;">${esc(it.label)}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+            <button onclick="stickerPickerSlot=null;renderWorkspace();" class="btn-pink" style="margin-top:12px;width:100%;">เสร็จสิ้น</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderShakeGestureModalHtml(gameId, curGesture) {
+      const opts = [
+        { id: '', emoji: '🚫', label: 'ไม่ใช้สัญญาณมือ' },
+        { id: 'open_palm', emoji: '🖐️', label: 'แบมือ (Open Palm)' },
+        { id: 'thumb_up', emoji: '👍', label: 'ยกนิ้วโป้ง (Thumb Up)' },
+        { id: 'victory', emoji: '✌️', label: 'ชูสองนิ้ว (Victory)' },
+        { id: 'mini_heart', emoji: '🫶', label: 'มินิฮาร์ท (Heart)' },
+      ];
+      return `
+        <div onclick="gestureModalGame=null;renderWorkspace();" style="position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.75);display:grid;place-items:center;padding:16px;">
+          <div onclick="event.stopPropagation();" style="background:#1e0a16;border:1px solid rgba(232,62,150,0.35);border-radius:18px;padding:18px;width:380px;max-width:95vw;">
+            <h3 style="font-size:15px;font-weight:700;color:#fce7f3;margin-bottom:12px;">✋ ตั้งสัญญาณมือสำหรับ "เขย่าโหล"</h3>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${opts.map((o) => `
+                <button onclick="gestureModalGame=null;patchJarCfg('${gameId}', { shakeGesture: '${o.id}' }, true);" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;cursor:pointer;background:${curGesture === o.id ? 'rgba(244,114,182,0.18)' : 'rgba(0,0,0,0.25)'};border:1px solid ${curGesture === o.id ? '#f472b6' : 'rgba(232,62,150,0.18)'};color:#fce7f3;font-size:13.5px;">
+                  <span style="font-size:22px;">${o.emoji}</span>
+                  <span>${o.label}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
         </div>
       `;
     }
@@ -1212,9 +2044,17 @@
     };
 
     // Socket Events
+    let initialSynced = false;
     socket.on('tik59:state', (st) => {
       appState = st;
-      if (['overlay-master', 'gift-sound'].includes(activePage)) renderWorkspace();
+      const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+      if (!initialSynced || ['overlay-master', 'gift-sound'].includes(activePage) || (!isTyping && !stickerDrag && ['jar-gift-v2', 'jar-gift-v1', 'jar-gift-v0', 'jar-gift-v3'].includes(activePage))) {
+        initialSynced = true;
+        const scrollY = document.getElementById('workspace')?.scrollTop || 0;
+        renderWorkspace();
+        const wsEl = document.getElementById('workspace');
+        if (wsEl) wsEl.scrollTop = scrollY;
+      }
     });
 
     socket.on('tik59:sound', (qItem) => {
@@ -1222,6 +2062,15 @@
     });
 
     socket.on('tik59:event', (evt) => {
+      if (evt?.type === 'admin_action' && evt.gameId === 'hand-tracker' && evt.action === 'gesture') {
+        // Trigger bound jar shake gesture if matched!
+        ['jar-gift-v2', 'jar-gift-v1', 'jar-gift-v0', 'jar-gift-v3'].forEach((jId) => {
+          const gBind = appState.gameSettings?.[jId]?.shakeGesture;
+          if (gBind && String(evt.payload?.id || evt.payload?.label || '').includes(gBind)) {
+            triggerJarShake(jId);
+          }
+        });
+      }
       const s = appState.gameSettings?.siri;
       if (!s?.enabled) return;
       if (evt.type === 'chat' && s.readChat !== false) {
@@ -1249,6 +2098,7 @@
 
     renderSidebar();
     renderWorkspace();
+    updatePreviewTarget();
   </script>
 </body>
 </html>

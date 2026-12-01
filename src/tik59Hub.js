@@ -12,10 +12,74 @@ const DEFAULT_MASTER_LAYERS = [
 
 const DEFAULT_GAME_SETTINGS = {
   'jar-v1': { bladeScale: 1, likePower: 2, chatPower: 5, giftPowerMultiplier: 15 },
-  'jar-gift-v0': { jarScale: 1, bounce: 0.45, soundOutput: 'panel' },
-  'jar-gift-v1': { queueDistance: 45, diveChance: 25, soundOutput: 'panel' },
-  'jar-gift-v2': { enabledVehicles: ['rocket', 'sailboat', 'ufo', 'helicopter'], soundOutput: 'panel' },
-  'jar-gift-v3': { teamSize: 5, passSpeed: 1, soundOutput: 'panel' },
+  'jar-gift-v0': {
+    giftSizeLevel: 6,
+    giftShape: 'image',
+    jarSkin: 'jar-classic-v0',
+    waterEnabled: true,
+    waterColor: 'auto',
+    mergeCoinLimit: 30,
+    autoShakeEnabled: true,
+    jarStickers: {},
+    soundOutput: 'panel',
+  },
+  'jar-gift-v1': {
+    giftSizeLevel: 6,
+    giftShape: 'image',
+    jarSkin: 'jar-classic',
+    waterEnabled: true,
+    waterColor: 'auto',
+    mergeCoinLimit: 30,
+    autoShakeEnabled: true,
+    jarStickers: {},
+    queueDistance: 45,
+    diveChance: 25,
+    soundOutput: 'panel',
+  },
+  'jar-gift-v2': {
+    giftSizeLevel: 6,
+    enabledVehicles: [
+      'plane', 'rocket', 'ship', 'motorcycle', 'paramotor',
+      'superman', 'tuktuk', 'aladin', 'ufo', 'tesla',
+      'frankenstein', 'witch', 'bat', 'santa', 'gingerbread',
+      'snowman', 'elf',
+    ],
+    vehicleTGap: 1,
+    vehicleSizes: {
+      plane: 130, rocket: 140, ship: 150, motorcycle: 200, paramotor: 250,
+      superman: 200, tuktuk: 200, aladin: 200, ufo: 180, tesla: 200,
+      frankenstein: 200, bat: 200, witch: 200, santa: 150, gingerbread: 200,
+      snowman: 200, elf: 200,
+    },
+    vehicleSpeeds: {
+      plane: 5, rocket: 5, ship: 5, motorcycle: 5, paramotor: 5,
+      superman: 5, tuktuk: 5, aladin: 5, ufo: 5, tesla: 5,
+      frankenstein: 5, bat: 5, witch: 5, santa: 5, gingerbread: 5,
+      snowman: 5, elf: 5,
+    },
+    waterEnabled: true,
+    waterColor: 'auto',
+    jarSkin: 'jar-songkran',
+    mergeCoinLimit: 30,
+    giftShape: 'image',
+    autoShakeEnabled: true,
+    shakeGesture: '',
+    jarStickers: {},
+    soundOutput: 'panel',
+  },
+  'jar-gift-v3': {
+    giftSizeLevel: 6,
+    giftShape: 'image',
+    jarSkin: 'jar-classic',
+    waterEnabled: true,
+    waterColor: 'auto',
+    mergeCoinLimit: 30,
+    autoShakeEnabled: true,
+    jarStickers: {},
+    teamSize: 5,
+    passSpeed: 1,
+    soundOutput: 'panel',
+  },
   'crane-game': { winRate: 40, minCoins: 1, triggerGift: '', prizeText: 'ได้รางวัลพิเศษ! 🎁', soundOutput: 'panel' },
   'hit-the-box': { character: 'plumber', minCoins: 1 },
   'gifts-show': { maxShelves: 3, growthPerRepeat: 8 },
@@ -128,7 +192,20 @@ class Tik59Hub {
       if (Array.isArray(parsed.masterLayers)) this.state.masterLayers = parsed.masterLayers;
       if (parsed.gameSettings && typeof parsed.gameSettings === 'object') {
         for (const [k, defVal] of Object.entries(DEFAULT_GAME_SETTINGS)) {
-          this.state.gameSettings[k] = { ...defVal, ...(parsed.gameSettings[k] || {}) };
+          const saved = parsed.gameSettings[k] || {};
+          this.state.gameSettings[k] = { ...defVal, ...saved };
+        }
+        // Migrate legacy jar-gift-v2 vehicle list ('sailboat' / 'helicopter') to full 17 vehicles
+        const v2Def = DEFAULT_GAME_SETTINGS['jar-gift-v2'];
+        const v2Cur = this.state.gameSettings['jar-gift-v2'];
+        if (v2Cur) {
+          v2Cur.vehicleSizes = { ...v2Def.vehicleSizes, ...(v2Cur.vehicleSizes || {}) };
+          v2Cur.vehicleSpeeds = { ...v2Def.vehicleSpeeds, ...(v2Cur.vehicleSpeeds || {}) };
+          const validSet = new Set(v2Def.enabledVehicles);
+          const hasLegacy = Array.isArray(v2Cur.enabledVehicles) && v2Cur.enabledVehicles.some((v) => !validSet.has(v));
+          if (!Array.isArray(v2Cur.enabledVehicles) || v2Cur.enabledVehicles.length === 0 || hasLegacy) {
+            v2Cur.enabledVehicles = [...v2Def.enabledVehicles];
+          }
         }
       }
     } catch (err) {
