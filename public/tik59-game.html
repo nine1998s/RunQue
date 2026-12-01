@@ -438,10 +438,10 @@
       frankenstein: { h: 180, arc: 120, gift: [-66, 27],   spd: 0.0030, dropT: 0.63, p: [[-200, 700], [820, 700], [1400, 700]], rider: [0, -32], rr: 0.7 },
       witch:        { h: 180, arc: 90,  gift: [-97, 63],   spd: 0.0032, dropT: 0.63, p: [[-200, 526], [820, 170], [1400, 300]], rider: [0, -46], rr: 0.7, rot: 0.5, bob: 5 },
       bat:          { h: 180, arc: 120, gift: [12, 86],    spd: 0.0040, dropT: 0.63, p: [[-200, 52], [820, 452], [1400, 30]], rider: [0, 0], rr: 0.62, rot: 0.3, bob: 8 },
-      santa:        { h: 150, arc: 140, gift: [-70, 20],   spd: 0.0034, dropT: 0.62, p: [[-200, 160], [800, 60], [1800, 180]], rider: [-24, -14], rr: 0.7, bob: 6 },
-      gingerbread:  { h: 200, arc: 300, gift: [-60, 30],   spd: 0.0034, dropT: 0.60, p: [[-200, 700], [800, 700], [1800, 700]], rider: [0, -30], rr: 0.7 },
-      snowman:      { h: 200, arc: 300, gift: [-70, 28],   spd: 0.0034, dropT: 0.60, p: [[1800, 700], [800, 700], [-200, 700]], rider: [0, -50], rr: 0.6, hop: 2, flip: true },
-      elf:          { h: 200, arc: 140, gift: [-80, 24],   spd: 0.0036, dropT: 0.62, p: [[-200, 520], [800, 200], [1800, 480]], rider: [-14, -12], rr: 0.7, rot: 0.5, bob: 5 },
+      santa:        { h: 150, arc: 120, gift: [-215, -49], spd: 0.0030, dropT: 0.63, p: [[-300, 250], [820, -20], [1500, 200]], rider: [-24, -14], rr: 0.7, bob: 8, bobSpd: 0.05, tilt: 0.02 },
+      gingerbread:  { h: 200, arc: 120, gift: [-32, -16], spd: 0.0030, dropT: 0.63, p: [[-200, 690], [820, 690], [1400, 690]], rider: [0, -30], rr: 0.7 },
+      snowman:      { h: 200, arc: 120, gift: [-60, 50], spd: 0.0036, dropT: 0.63, p: [[-200, 690], [820, 690], [1400, 690]], rider: [0, -50], rr: 0.6, bob: 3, bobSpd: 0.15, tilt: 0.04 },
+      elf:          { h: 200, arc: 90, gift: [-42, 61], spd: 0.0035, dropT: 0.63, p: [[-200, 150], [820, 520], [1400, 80]], rider: [-14, -12], rr: 0.7, bob: 10, bobSpd: 0.06, tilt: 0.06 },
     };
 
     function v2Circle(x, y, r, fill, stroke) {
@@ -729,7 +729,8 @@
       const f = this.frame;
       const flip = d.flip === true;
       ctx.save();
-      ctx.translate(p.x, p.y + (d.bob ? Math.sin(f * 0.07) * d.bob : 0) - (d.hop ? Math.abs(Math.sin(f * 0.22)) * d.hop : 0));
+      ctx.translate(p.x, p.y + (d.bob ? Math.sin(f * (d.bobSpd || 0.07)) * d.bob : 0) - (d.hop ? Math.abs(Math.sin(f * 0.22)) * d.hop : 0));
+      if (d.tilt) ctx.rotate(Math.sin(f * (d.bobSpd || 0.07) + 1) * d.tilt);
       if (d.rot) ctx.rotate((flip ? ang - Math.PI : ang) * d.rot);
       ctx.scale(flip ? -k : k, k);
       ctx.lineJoin = 'round';
