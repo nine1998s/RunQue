@@ -106,8 +106,15 @@
       background: linear-gradient(135deg, rgba(254, 44, 85, 0.25), rgba(37, 244, 238, 0.18));
       border: 1px solid rgba(37, 244, 238, 0.5);
       border-radius: 12px;
-      padding: clamp(10px, 2vw, 13px);
+      padding: clamp(10px, 2vw, 12px);
       margin-bottom: 10px;
+      height: 142px;
+      min-height: 142px;
+      max-height: 142px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
     }
 
     .current-top {
@@ -115,7 +122,8 @@
       justify-content: space-between;
       align-items: center;
       gap: 6px;
-      margin-bottom: 4px;
+      margin-bottom: 2px;
+      flex-shrink: 0;
     }
 
     .current-label {
@@ -132,43 +140,50 @@
     }
 
     .current-user {
-      font-size: clamp(19px, 3.2vw, 24px);
+      font-size: clamp(17px, 2.8vw, 20px);
       font-weight: 800;
-      line-height: 1.25;
-      word-break: break-word;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex-shrink: 0;
     }
 
     .current-gift {
-      font-size: clamp(14px, 2.3vw, 16px);
+      font-size: clamp(13px, 2vw, 15px);
       font-weight: 700;
       color: #fde68a;
-      margin-top: 6px;
-      word-break: break-word;
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex-shrink: 0;
     }
 
     .current-gift .gift-img {
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
     }
 
     .current-note {
       font-family: 'Mitr', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: clamp(13px, 1.9vw, 15px);
+      font-size: clamp(12.5px, 1.8vw, 14px);
       font-weight: 500;
-      line-height: 1.3;
+      line-height: 1.25;
       letter-spacing: 0.1px;
       color: #ffffff;
-      margin-top: 6px;
+      margin-top: 5px;
       background: rgba(15, 23, 42, 0.85);
       border: 2px solid rgba(37, 244, 238, 0.65);
-      padding: 5px 10px;
+      padding: 4px 10px;
       border-radius: 9px;
       word-break: break-word;
       display: flex;
       flex-direction: column;
-      gap: 2px;
-      max-height: 50px;
+      gap: 1px;
+      max-height: 44px;
       overflow: hidden;
+      flex-shrink: 0;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
     }
 
@@ -210,66 +225,98 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
+      height: 464px;
+      min-height: 464px;
+      max-height: 464px;
+      overflow: hidden;
+    }
+
+    .wait-empty-box {
+      grid-column: 1 / -1;
+      font-size: 13px;
+      color: #9ca3af;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      min-height: 80px;
     }
 
     .wait-row {
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 10px;
-      padding: clamp(8px, 1.6vw, 11px) 12px;
-      font-size: clamp(14px, 2.2vw, 16px);
+      padding: 6px 11px;
+      font-size: clamp(13px, 2vw, 15px);
+      height: 88px;
+      min-height: 88px;
+      max-height: 88px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
     }
 
     .wait-top {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .wait-left {
       display: flex;
       align-items: baseline;
-      gap: 7px;
+      gap: 6px;
       min-width: 0;
+      overflow: hidden;
     }
 
     .wait-idx {
       font-weight: 800;
       color: #fe2c55;
-      font-size: clamp(13px, 2vw, 15px);
+      font-size: 13px;
       flex-shrink: 0;
     }
 
     .wait-name {
       font-weight: 800;
-      font-size: clamp(14.5px, 2.3vw, 16.5px);
-      word-break: break-word;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .wait-sub {
-      margin-top: 4px;
-      font-size: clamp(13px, 2vw, 14.5px);
+      margin-top: 3px;
+      font-size: 12.5px;
       font-weight: 600;
       color: #fde68a;
       display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
+      flex-wrap: nowrap;
+      gap: 5px;
       align-items: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex-shrink: 0;
     }
 
     .wait-note {
       font-family: 'Mitr', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 500;
-      line-height: 1.25;
+      line-height: 1.2;
       color: #ffffff;
       background: rgba(15, 23, 42, 0.65);
-      padding: 3px 7px;
-      border-radius: 7px;
+      padding: 2px 7px;
+      border-radius: 6px;
       margin-top: 3px;
-      max-height: 24px;
+      height: 20px;
+      max-height: 20px;
       overflow: hidden;
+      flex-shrink: 0;
     }
 
     .wait-note .note-line {
@@ -283,6 +330,9 @@
       font-size: 11px;
       color: #9ca3af;
       margin-top: 6px;
+      height: 18px;
+      line-height: 18px;
+    }
     }
 
     /* Extra compact adjustments for small Mobile Phones */
@@ -306,7 +356,7 @@
     }
 
     .jar-panel {
-      width: auto;
+      width: min(100%, 480px);
       min-width: 240px;
       max-width: 480px;
       flex-shrink: 0;
@@ -323,7 +373,20 @@
       display: flex;
       align-items: stretch;
       gap: 14px;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      height: 276px;
+      min-height: 276px;
+      max-height: 276px;
+      overflow: hidden;
+    }
+
+    @media (max-width: 500px) {
+      .jar-content-grid {
+        flex-wrap: wrap;
+        height: auto;
+        min-height: 0;
+        max-height: none;
+      }
     }
 
     .jar-visual-col {
@@ -652,18 +715,36 @@
     }
 
     body[data-layout="horizontal"] .widget {
-      flex: 1 1 520px;
+      width: min(100%, 760px);
+      flex: 0 0 min(100%, 760px);
       max-width: 760px;
     }
 
     body[data-layout="horizontal"] .widget.two-col {
+      width: min(100%, 980px);
+      flex: 0 0 min(100%, 980px);
       max-width: 980px;
     }
 
     body[data-layout="horizontal"] .waiting-list {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-auto-rows: 88px;
+      align-content: start;
       gap: 8px;
+      height: 184px;
+      min-height: 184px;
+      max-height: 184px;
+      overflow: hidden;
+    }
+
+    @media (max-width: 600px) {
+      body[data-layout="horizontal"] .waiting-list {
+        grid-template-columns: 1fr;
+        height: auto;
+        min-height: 184px;
+        max-height: none;
+      }
     }
 
     body[data-layout="vertical"] .overlay-layout {
@@ -1898,19 +1979,25 @@
     .mm-jar-companion-row { display: none; }
 
     body[data-theme="marmot"] .jar-panel {
-      max-width: 520px;
+      width: min(100%, 500px);
+      max-width: 500px;
     }
 
     body[data-theme="marmot"] .jar-top-col {
-      padding-bottom: 4px;
+      padding-bottom: 0;
       position: relative;
       z-index: 4;
       justify-content: space-between;
+      height: 276px;
+      min-height: 276px;
+      max-height: 276px;
+      overflow: hidden;
     }
 
     body[data-theme="marmot"] .jar-top-list {
-      height: 114px;
-      max-height: 114px;
+      height: 118px;
+      min-height: 118px;
+      max-height: 118px;
       overflow: hidden;
     }
 
@@ -1920,9 +2007,10 @@
       justify-content: space-between;
       gap: 4px;
       margin-top: auto;
-      padding-top: 2px;
-      height: 108px;
-      min-height: 108px;
+      padding-top: 0;
+      height: 106px;
+      min-height: 106px;
+      max-height: 106px;
       flex-shrink: 0;
       position: relative;
     }
@@ -2197,9 +2285,12 @@
         inset 0 0 0 4.5px rgba(182, 138, 98, 0.55),
         0 5px 12px rgba(105, 67, 44, 0.16);
       color: var(--mm-ink);
-      padding: 14px 44px 14px 102px;
+      padding: 12px 44px 12px 102px;
       margin-bottom: 14px;
-      min-height: 86px;
+      height: 142px;
+      min-height: 142px;
+      max-height: 142px;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -2372,7 +2463,7 @@
     body[data-theme="marmot"] .jar-top-title {
       width: 100%;
       max-width: 224px;
-      height: 54px;
+      height: 46px;
       background: url('/assets/marmot/sign-top.png') left center / contain no-repeat;
       color: transparent;
       font-size: 0;
@@ -2385,7 +2476,9 @@
       background: rgba(255, 255, 255, 0.92);
       border: 2px solid var(--mm-cocoa);
       color: var(--mm-ink);
-      box-shadow: 0 3px 0 var(--mm-ice);
+      box-shadow: 0 2px 0 var(--mm-ice);
+      height: 26px;
+      padding: 2px 8px;
     }
     body[data-theme="marmot"] .jar-top-coins { color: #9A5B13; }
     body[data-theme="marmot"] .jar-top-empty {
@@ -2520,7 +2613,7 @@
           <div class="waiting-title"><span class="tx-d">คิวถัดไป</span><span class="tx-sc">✏️ NEXT KIDS IN LINE</span>
           </div>
           <div class="waiting-list" id="waitingBox"></div>
-          <div class="more-text" id="moreBox" style="display:none;"></div>
+          <div class="more-text" id="moreBox" style="visibility:hidden;"></div>
 
           <img class="mm-only mm-burrow-marmot" id="mmBurrowImg" src="/assets/marmot/burrow.png" alt="" />
         </div>
@@ -2537,7 +2630,7 @@
           <div class="waiting-title"><span class="tx-d">คิวฟรีถัดไป</span><span class="tx-sc">✏️ NEXT FREE KIDS</span>
           </div>
           <div class="waiting-list" id="freeWaitingBox"></div>
-          <div class="more-text" id="freeMoreBox" style="display:none;"></div>
+          <div class="more-text" id="freeMoreBox" style="visibility:hidden;"></div>
         </div>
       </div>
     </div>
@@ -2718,7 +2811,7 @@
       const waitBox = document.getElementById('waitingBox');
       const shown = waiting.slice(0, maxDisplay);
       if (shown.length === 0) {
-        waitBox.innerHTML = `<div style="font-size:12px; color:#9ca3af; padding:4px 0;">ยังไม่มีคิวรอ</div>`;
+        waitBox.innerHTML = `<div class="wait-empty-box">ยังไม่มีคิวรอ</div>`;
       } else {
         waitBox.innerHTML = shown.map((item, idx) => {
           const until = newUntil.get(item.id) || 0;
@@ -2741,11 +2834,13 @@
       }
 
       const moreBox = document.getElementById('moreBox');
+      moreBox.style.display = 'block';
       if (waiting.length > maxDisplay) {
-        moreBox.style.display = 'block';
+        moreBox.style.visibility = 'visible';
         moreBox.textContent = `และอีก ${waiting.length - maxDisplay} คิวที่รออยู่...`;
       } else {
-        moreBox.style.display = 'none';
+        moreBox.style.visibility = 'hidden';
+        moreBox.textContent = '';
       }
 
       // Free Queue section
@@ -2788,7 +2883,7 @@
         const fWaitBox = document.getElementById('freeWaitingBox');
         const fShown = fWait.slice(0, maxDisplay);
         fWaitBox.innerHTML = fShown.length === 0
-          ? `<div style="font-size:12px; color:#9ca3af; padding:2px 0;">ยังไม่มีคิวฟรีรอ</div>`
+          ? `<div class="wait-empty-box">ยังไม่มีคิวฟรีรอ</div>`
           : fShown.map((item, idx) => `
             <div class="wait-row">
               <div class="wait-top">
@@ -2803,11 +2898,13 @@
           `).join('');
 
         const fMoreBox = document.getElementById('freeMoreBox');
+        fMoreBox.style.display = 'block';
         if (fWait.length > maxDisplay) {
-          fMoreBox.style.display = 'block';
+          fMoreBox.style.visibility = 'visible';
           fMoreBox.textContent = `และอีก ${fWait.length - maxDisplay} คิวฟรีที่รออยู่...`;
         } else {
-          fMoreBox.style.display = 'none';
+          fMoreBox.style.visibility = 'hidden';
+          fMoreBox.textContent = '';
         }
       }
     });
