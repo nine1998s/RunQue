@@ -103,24 +103,24 @@
     }
 
     body {
-      --note-cur-size: 30px;
-      --note-wait-size: 22px;
+      --note-cur-size: 36px;
+      --note-wait-size: 24px;
     }
     body[data-note-size="normal"] {
-      --note-cur-size: 20px;
-      --note-wait-size: 16px;
+      --note-cur-size: 24px;
+      --note-wait-size: 18px;
     }
     body[data-note-size="large"] {
-      --note-cur-size: 26px;
-      --note-wait-size: 20px;
+      --note-cur-size: 30px;
+      --note-wait-size: 21px;
     }
     body[data-note-size="xlarge"] {
-      --note-cur-size: 30px;
-      --note-wait-size: 22px;
+      --note-cur-size: 36px;
+      --note-wait-size: 24px;
     }
     body[data-note-size="xxlarge"] {
-      --note-cur-size: 36px;
-      --note-wait-size: 25px;
+      --note-cur-size: 44px;
+      --note-wait-size: 28px;
     }
 
     .current-card {
@@ -129,9 +129,9 @@
       border-radius: 12px;
       padding: clamp(10px, 2vw, 12px);
       margin-bottom: 10px;
-      height: 246px;
-      min-height: 246px;
-      max-height: 246px;
+      height: auto;
+      min-height: 118px;
+      max-height: 290px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -161,7 +161,7 @@
     }
 
     .current-user {
-      font-size: clamp(17px, 2.8vw, 20px);
+      font-size: clamp(24px, 4.5vw, 28px);
       font-weight: 800;
       line-height: 1.2;
       white-space: nowrap;
@@ -171,7 +171,7 @@
     }
 
     .current-gift {
-      font-size: clamp(13px, 2vw, 15px);
+      font-size: clamp(17px, 3vw, 20px);
       font-weight: 700;
       color: #fde68a;
       margin-top: 4px;
@@ -182,15 +182,15 @@
     }
 
     .current-gift .gift-img {
-      width: 22px;
-      height: 22px;
+      width: 26px;
+      height: 26px;
     }
 
     .current-note {
       font-family: 'Prompt', 'Mitr', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
-      font-size: var(--note-cur-size, 30px) !important;
+      font-size: var(--note-cur-size, 36px) !important;
       font-weight: 700 !important;
-      line-height: 1.28 !important;
+      line-height: 1.25 !important;
       letter-spacing: 0.2px;
       color: #ffffff;
       margin-top: 8px;
@@ -202,7 +202,7 @@
       display: flex;
       flex-direction: column;
       gap: 3px;
-      max-height: 148px;
+      max-height: 168px;
       overflow: hidden;
       flex-shrink: 0;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
@@ -246,8 +246,8 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      height: 584px;
-      min-height: 584px;
+      height: auto;
+      min-height: 0;
       max-height: 584px;
       overflow: hidden;
     }
@@ -297,13 +297,13 @@
     .wait-idx {
       font-weight: 800;
       color: #fe2c55;
-      font-size: 13px;
+      font-size: 16px;
       flex-shrink: 0;
     }
 
     .wait-name {
       font-weight: 800;
-      font-size: 14px;
+      font-size: 18px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -311,7 +311,7 @@
 
     .wait-sub {
       margin-top: 3px;
-      font-size: 12.5px;
+      font-size: 15.5px;
       font-weight: 600;
       color: #fde68a;
       display: flex;
@@ -2309,10 +2309,10 @@
         0 5px 12px rgba(105, 67, 44, 0.16);
       color: var(--mm-ink);
       padding: 12px 48px 12px 102px;
-      margin-bottom: 14px;
-      height: 246px;
-      min-height: 246px;
-      max-height: 246px;
+      margin-bottom: 10px;
+      height: auto;
+      min-height: 118px;
+      max-height: 290px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -2846,10 +2846,15 @@
       }
 
       const waitBox = document.getElementById('waitingBox');
+      const waitTitleEl = document.querySelector('#paidSection .waiting-title');
       const shown = waiting.slice(0, maxDisplay);
       if (shown.length === 0) {
-        waitBox.innerHTML = `<div class="wait-empty-box">ยังไม่มีคิวรอ</div>`;
+        if (waitTitleEl) waitTitleEl.style.display = 'none';
+        waitBox.style.display = 'none';
+        waitBox.innerHTML = '';
       } else {
+        if (waitTitleEl) waitTitleEl.style.display = '';
+        waitBox.style.display = '';
         waitBox.innerHTML = shown.map((item, idx) => {
           const until = newUntil.get(item.id) || 0;
           const isNew = until > now;
@@ -2871,12 +2876,12 @@
       }
 
       const moreBox = document.getElementById('moreBox');
-      moreBox.style.display = 'block';
       if (waiting.length > maxDisplay) {
+        moreBox.style.display = 'block';
         moreBox.style.visibility = 'visible';
         moreBox.textContent = `และอีก ${waiting.length - maxDisplay} คิวที่รออยู่...`;
       } else {
-        moreBox.style.visibility = 'hidden';
+        moreBox.style.display = 'none';
         moreBox.textContent = '';
       }
 
