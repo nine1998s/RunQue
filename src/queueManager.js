@@ -28,12 +28,14 @@ const DEFAULT_SETTINGS = {
   sortMode: 'transfer_price', // 'gift_price' | 'transfer_price' | 'time'
   captureChatQuestions: true,
   showGiftJarAnimation: true,
-  overlayTheme: 'default', // 'default' | 'pixar' | 'shinchan'
+  overlayTheme: 'default', // 'default' | 'pixar' | 'shinchan' | 'royal_arcane' | 'marmot'
   overlayLayout: 'horizontal', // 'horizontal' | 'vertical'
+  overlayNoteSize: 'xlarge', // 'normal' | 'large' | 'xlarge' | 'xxlarge'
 };
 
 const VALID_OVERLAY_THEMES = ['default', 'pixar', 'shinchan', 'royal_arcane', 'marmot'];
 const VALID_OVERLAY_LAYOUTS = ['horizontal', 'vertical'];
+const VALID_OVERLAY_NOTE_SIZES = ['normal', 'large', 'xlarge', 'xxlarge'];
 
 const DEFAULT_PAYMENT_SETTINGS = {
   bankName: 'ธนาคารกสิกรไทย',
@@ -776,6 +778,9 @@ class QueueManager {
     }
     if (VALID_OVERLAY_LAYOUTS.includes(partial.overlayLayout)) {
       next.overlayLayout = partial.overlayLayout;
+    }
+    if (VALID_OVERLAY_NOTE_SIZES.includes(partial.overlayNoteSize)) {
+      next.overlayNoteSize = partial.overlayNoteSize;
     }
 
     this.state.settings = next;

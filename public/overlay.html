@@ -7,7 +7,7 @@
   <title>TikTok Live Studio Queue Overlay</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Mali:wght@500;700&family=Mitr:wght@400;500;600&family=Noto+Serif+Thai:wght@500;700&display=swap"
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Mali:wght@500;700&family=Mitr:wght@400;500;600;700&family=Noto+Serif+Thai:wght@500;700&family=Prompt:wght@600;700;800&display=swap"
     rel="stylesheet" />
   <script src="/socket.io/socket.io.js"></script>
   <style>
@@ -102,15 +102,36 @@
       white-space: nowrap;
     }
 
+    body {
+      --note-cur-size: 30px;
+      --note-wait-size: 22px;
+    }
+    body[data-note-size="normal"] {
+      --note-cur-size: 20px;
+      --note-wait-size: 16px;
+    }
+    body[data-note-size="large"] {
+      --note-cur-size: 26px;
+      --note-wait-size: 20px;
+    }
+    body[data-note-size="xlarge"] {
+      --note-cur-size: 30px;
+      --note-wait-size: 22px;
+    }
+    body[data-note-size="xxlarge"] {
+      --note-cur-size: 36px;
+      --note-wait-size: 25px;
+    }
+
     .current-card {
       background: linear-gradient(135deg, rgba(254, 44, 85, 0.25), rgba(37, 244, 238, 0.18));
       border: 1px solid rgba(37, 244, 238, 0.5);
       border-radius: 12px;
       padding: clamp(10px, 2vw, 12px);
       margin-bottom: 10px;
-      height: 142px;
-      min-height: 142px;
-      max-height: 142px;
+      height: 246px;
+      min-height: 246px;
+      max-height: 246px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -166,22 +187,22 @@
     }
 
     .current-note {
-      font-family: 'Mitr', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: clamp(12.5px, 1.8vw, 14px);
-      font-weight: 500;
-      line-height: 1.25;
-      letter-spacing: 0.1px;
+      font-family: 'Prompt', 'Mitr', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+      font-size: var(--note-cur-size, 30px) !important;
+      font-weight: 700 !important;
+      line-height: 1.28 !important;
+      letter-spacing: 0.2px;
       color: #ffffff;
-      margin-top: 5px;
-      background: rgba(15, 23, 42, 0.85);
-      border: 2px solid rgba(37, 244, 238, 0.65);
-      padding: 4px 10px;
-      border-radius: 9px;
+      margin-top: 8px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 2.5px solid rgba(37, 244, 238, 0.72);
+      padding: 8px 12px;
+      border-radius: 10px;
       word-break: break-word;
       display: flex;
       flex-direction: column;
-      gap: 1px;
-      max-height: 44px;
+      gap: 3px;
+      max-height: 148px;
       overflow: hidden;
       flex-shrink: 0;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
@@ -225,9 +246,9 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      height: 464px;
-      min-height: 464px;
-      max-height: 464px;
+      height: 584px;
+      min-height: 584px;
+      max-height: 584px;
       overflow: hidden;
     }
 
@@ -248,9 +269,9 @@
       border-radius: 10px;
       padding: 6px 11px;
       font-size: clamp(13px, 2vw, 15px);
-      height: 88px;
-      min-height: 88px;
-      max-height: 88px;
+      height: 112px;
+      min-height: 112px;
+      max-height: 112px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -304,19 +325,21 @@
     }
 
     .wait-note {
-      font-family: 'Mitr', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: 11px;
-      font-weight: 500;
-      line-height: 1.2;
+      font-family: 'Prompt', 'Mitr', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+      font-size: var(--note-wait-size, 22px) !important;
+      font-weight: 700 !important;
+      line-height: 1.3 !important;
       color: #ffffff;
-      background: rgba(15, 23, 42, 0.65);
-      padding: 2px 7px;
-      border-radius: 6px;
-      margin-top: 3px;
-      height: 20px;
-      max-height: 20px;
+      background: rgba(15, 23, 42, 0.75);
+      padding: 4px 10px;
+      border-radius: 8px;
+      margin-top: 4px;
+      height: 38px;
+      max-height: 38px;
       overflow: hidden;
       flex-shrink: 0;
+      display: flex;
+      align-items: center;
     }
 
     .wait-note .note-line {
@@ -332,7 +355,6 @@
       margin-top: 6px;
       height: 18px;
       line-height: 18px;
-    }
     }
 
     /* Extra compact adjustments for small Mobile Phones */
@@ -729,12 +751,12 @@
     body[data-layout="horizontal"] .waiting-list {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      grid-auto-rows: 88px;
+      grid-auto-rows: 112px;
       align-content: start;
       gap: 8px;
-      height: 184px;
-      min-height: 184px;
-      max-height: 184px;
+      height: 232px;
+      min-height: 232px;
+      max-height: 232px;
       overflow: hidden;
     }
 
@@ -1930,12 +1952,13 @@
       animation: mmPeekLook 3.6s ease-in-out infinite;
     }
 
-    /* 2. Current Queue Sitting Marmot (inside Current Card left) */
+    /* 2. Current Queue Sitting Marmot (inside Current Card top-left) */
     body[data-theme="marmot"] .mm-card-marmot {
       width: 92px;
       height: auto;
       left: 6px;
-      bottom: -2px;
+      top: 6px;
+      bottom: auto;
       z-index: 5;
       transform-origin: 50% 96%;
       animation: mmSitCurious 3.8s ease-in-out infinite;
@@ -2285,11 +2308,11 @@
         inset 0 0 0 4.5px rgba(182, 138, 98, 0.55),
         0 5px 12px rgba(105, 67, 44, 0.16);
       color: var(--mm-ink);
-      padding: 12px 44px 12px 102px;
+      padding: 12px 48px 12px 102px;
       margin-bottom: 14px;
-      height: 142px;
-      min-height: 142px;
-      max-height: 142px;
+      height: 246px;
+      min-height: 246px;
+      max-height: 246px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -2300,7 +2323,7 @@
       content: '❄️';
       position: absolute;
       right: 14px;
-      top: 50%;
+      top: 28px;
       transform: translateY(-50%);
       font-size: 24px;
       opacity: 0.92;
@@ -2329,12 +2352,19 @@
 
     body[data-theme="marmot"] .current-note,
     body[data-theme="marmot"] .wait-note {
-      font-family: 'Mitr', 'Noto Sans Thai', sans-serif !important;
+      font-family: 'Prompt', 'Mitr', 'Noto Sans Thai', sans-serif !important;
       background: #FFFFFF !important;
-      color: #3B261B !important;
+      color: #261409 !important;
       border: 2.5px solid var(--mm-cocoa) !important;
       box-shadow: 0 3px 0 var(--mm-ice);
       text-shadow: none;
+    }
+    body[data-theme="marmot"] .current-note {
+      margin-left: -86px;
+      margin-right: -32px;
+      margin-top: 10px;
+      position: relative;
+      z-index: 6;
     }
 
     body[data-theme="marmot"] .time-text { color: #795744; font-weight: 600; }
@@ -2572,6 +2602,9 @@
     body[data-view="jar"] #giftJarPanel { display: block !important; width: 100%; max-width: 480px; }
     body[data-view="jar"][data-theme="marmot"] #giftJarPanel { max-width: 500px; }
     body[data-view="queue"] #giftJarPanel { display: none !important; }
+    body[data-view="queue"][data-layout="vertical"] .overlay-layout {
+      max-width: 540px;
+    }
 
     /* --- Reduced motion --- */
     @media (prefers-reduced-motion: reduce) {
@@ -2748,12 +2781,16 @@
     socket.on('state:update', (state) => {
       const VALID_THEMES = ['default', 'pixar', 'shinchan', 'royal_arcane', 'marmot'];
       const VALID_LAYOUTS = ['horizontal', 'vertical'];
+      const VALID_NOTE_SIZES = ['normal', 'large', 'xlarge', 'xxlarge'];
       const qTheme = params.get('theme');
       const qLayout = params.get('layout');
+      const qNoteSize = params.get('noteSize');
       const theme = VALID_THEMES.includes(qTheme) ? qTheme : (state?.settings?.overlayTheme || 'default');
       const layout = VALID_LAYOUTS.includes(qLayout) ? qLayout : (state?.settings?.overlayLayout || 'horizontal');
+      const noteSize = VALID_NOTE_SIZES.includes(qNoteSize) ? qNoteSize : (state?.settings?.overlayNoteSize || 'xlarge');
       document.body.dataset.theme = VALID_THEMES.includes(theme) ? theme : 'default';
       document.body.dataset.layout = VALID_LAYOUTS.includes(layout) ? layout : 'horizontal';
+      document.body.dataset.noteSize = noteSize;
       const jarPanel = document.getElementById('giftJarPanel');
       if (jarPanel) {
         if (viewPart === 'jar') jarPanel.style.display = 'block';

@@ -507,6 +507,15 @@
                   <option value="vertical">↕️ แนวตั้ง (Vertical)</option>
                 </select>
               </label>
+              <label class="field form-full">
+                ขนาดตัวอักษรคำถามใน Overlay (สำหรับ TikTok Live Studio)
+                <select id="setOverlayNoteSize">
+                  <option value="normal">ปกติ (20px)</option>
+                  <option value="large">ใหญ่ (26px)</option>
+                  <option value="xlarge">ใหญ่มาก — แนะนำสำหรับ TikTok Live Studio (30px)</option>
+                  <option value="xxlarge">ใหญ่พิเศษ จัมโบ้ (36px)</option>
+                </select>
+              </label>
             </div>
             <div style="font-size:12px; color:var(--muted); margin:2px 0 6px;">
               ทางลัดใน OBS: เติม <code>?theme=pixar&amp;layout=vertical</code> ท้ายลิงก์ /overlay เพื่อบังคับธีม/แนวเฉพาะแหล่งภาพนั้น
@@ -753,6 +762,7 @@
       document.getElementById('setShowGiftJar').checked = s.showGiftJarAnimation !== false;
       document.getElementById('setOverlayTheme').value = s.overlayTheme || 'default';
       document.getElementById('setOverlayLayout').value = s.overlayLayout || 'horizontal';
+      document.getElementById('setOverlayNoteSize').value = s.overlayNoteSize || 'xlarge';
 
       // History
       document.getElementById('historyCount').textContent = appState.history.length;
@@ -983,6 +993,7 @@
         showGiftJarAnimation: document.getElementById('setShowGiftJar').checked,
         overlayTheme: document.getElementById('setOverlayTheme').value,
         overlayLayout: document.getElementById('setOverlayLayout').value,
+        overlayNoteSize: document.getElementById('setOverlayNoteSize').value,
       });
       showToast('บันทึกการตั้งค่าแล้ว');
     });
