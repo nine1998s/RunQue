@@ -30,6 +30,7 @@
     .widget {
       width: 100%;
       max-width: 480px;
+      min-width: 0;
       background: rgba(15, 17, 23, 0.88);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
@@ -46,13 +47,21 @@
 
     .sections-grid {
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 14px;
+      min-width: 0;
+      width: 100%;
+    }
+
+    #paidSection,
+    #freeSection {
+      min-width: 0;
+      max-width: 100%;
     }
 
     @media (min-width: 768px) {
       .widget.two-col .sections-grid {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         gap: 18px;
         align-items: start;
       }
@@ -129,9 +138,11 @@
       border-radius: 12px;
       padding: clamp(10px, 2vw, 12px);
       margin-bottom: 10px;
+      width: 100%;
+      min-width: 0;
       height: auto;
       min-height: 118px;
-      max-height: 290px;
+      max-height: 360px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -202,7 +213,7 @@
       display: flex;
       flex-direction: column;
       gap: 3px;
-      max-height: 168px;
+      max-height: 220px;
       overflow: hidden;
       flex-shrink: 0;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
@@ -269,6 +280,8 @@
       border-radius: 10px;
       padding: 6px 11px;
       font-size: clamp(13px, 2vw, 15px);
+      width: 100%;
+      min-width: 0;
       height: 112px;
       min-height: 112px;
       max-height: 112px;
@@ -773,13 +786,15 @@
       flex-direction: column;
       flex-wrap: nowrap;
       align-items: stretch;
-      max-width: 440px;
+      width: 100%;
+      max-width: 480px;
     }
 
     body[data-layout="vertical"] .widget,
     body[data-layout="vertical"] .widget.two-col {
-      max-width: none;
+      max-width: 480px;
       width: 100%;
+      min-width: 0;
     }
 
     body[data-layout="vertical"] .jar-panel {
@@ -2312,7 +2327,7 @@
       margin-bottom: 10px;
       height: auto;
       min-height: 118px;
-      max-height: 290px;
+      max-height: 360px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -2602,8 +2617,10 @@
     body[data-view="jar"] #giftJarPanel { display: block !important; width: 100%; max-width: 480px; }
     body[data-view="jar"][data-theme="marmot"] #giftJarPanel { max-width: 500px; }
     body[data-view="queue"] #giftJarPanel { display: none !important; }
-    body[data-view="queue"][data-layout="vertical"] .overlay-layout {
-      max-width: 540px;
+    body[data-view="queue"][data-layout="vertical"] .overlay-layout,
+    body[data-view="queue"][data-layout="vertical"] .widget {
+      max-width: 480px;
+      width: 100%;
     }
 
     /* --- Reduced motion --- */
