@@ -254,12 +254,37 @@ class TikTokService {
       connectedAt: null,
     });
 
-    const {
-      TikTokLiveConnection,
-      WebcastEvent,
-      ControlEvent,
-    } = await loadTikTokModule();
+    const tiktokMod = await loadTikTokModule();
+    const maxAttempts = 3;
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      try {
+        return await this._connectAttempt(username, tiktokMod);
+      } catch (err) {
+        const rawMsg = String(err?.message || '');
+        if (rawMsg.includes('DEVICE_BLOCKED') && attempt < maxAttempts) {
+          console.warn(`[TikTokService] DEVICE_BLOCKED on attempt ${attempt}/${maxAttempts}, retrying with fresh device preset...`);
+          await new Promise((r) => setTimeout(r, 600));
+          continue;
+        }
+        let msg = rawMsg || 'ไม่สามารถเชื่อมต่อกับไลฟ์สดได้';
+        if (msg.includes('DEVICE_BLOCKED')) {
+          msg = 'TikTok ปฏิเสธการเชื่อมต่ออุปกรณ์จำลองชั่วคราว (DEVICE_BLOCKED) กรุณากดเชื่อมต่อใหม่อีกครั้ง';
+        } else if (msg.includes('Failed to retrieve Room ID') || msg.includes('offline')) {
+          msg = 'ไม่พบห้องไลฟ์สด (ตรวจสอบว่าช่องกำลังไลฟ์อยู่จริง หรือรอสักครู่แล้วลองเชื่อมต่อใหม่อีกครั้ง)';
+        } else if (msg.includes('rate limit') || msg.includes('429')) {
+          msg = 'ถูกจำกัดการเชื่อมต่อชั่วคราว (Rate Limit) กรุณารอ 1-2 นาทีแล้วลองใหม่';
+        }
+        this._updateStatus({
+          state: 'error',
+          error: msg,
+          connectedAt: null,
+        });
+        throw new Error(msg);
+      }
+    }
+  }
 
+  async _connectAttempt(username, { TikTokLiveConnection, WebcastEvent, ControlEvent }) {
     const conn = new TikTokLiveConnection(username, {
       processInitialData: false,
       enableExtendedGiftInfo: false,
@@ -418,18 +443,11 @@ class TikTokService {
       });
       return this.getStatus();
     } catch (err) {
-      let msg = err?.message || 'ไม่สามารถเชื่อมต่อกับไลฟ์สดได้';
-      if (msg.includes('Failed to retrieve Room ID') || msg.includes('offline')) {
-        msg = 'ไม่พบห้องไลฟ์สด (ตรวจสอบว่าช่องกำลังไลฟ์อยู่จริง หรือรอสักครู่แล้วลองเชื่อมต่อใหม่อีกครั้ง)';
-      } else if (msg.includes('rate limit') || msg.includes('429')) {
-        msg = 'ถูกจำกัดการเชื่อมต่อชั่วคราว (Rate Limit) กรุณารอ 1-2 นาทีแล้วลองใหม่';
+      if (this.connection === conn) {
+        this.connection = null;
       }
-      this._updateStatus({
-        state: 'error',
-        error: msg,
-        connectedAt: null,
-      });
-      throw new Error(msg);
+      try { conn.disconnect(); } catch (_) {}
+      throw err;
     }
   }
 
