@@ -140,9 +140,9 @@
       margin-bottom: 10px;
       width: 100%;
       min-width: 0;
-      height: auto;
-      min-height: 118px;
-      max-height: 360px;
+      height: 210px;
+      min-height: 210px;
+      max-height: 210px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -257,9 +257,9 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      height: auto;
-      min-height: 0;
-      max-height: 584px;
+      height: 202px;
+      min-height: 202px;
+      max-height: 202px;
       overflow: hidden;
     }
 
@@ -282,9 +282,9 @@
       font-size: clamp(13px, 2vw, 15px);
       width: 100%;
       min-width: 0;
-      height: 112px;
-      min-height: 112px;
-      max-height: 112px;
+      height: 98px;
+      min-height: 98px;
+      max-height: 98px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -786,15 +786,16 @@
       flex-direction: column;
       flex-wrap: nowrap;
       align-items: stretch;
-      width: 100%;
-      max-width: 480px;
+      width: 460px;
+      min-width: 460px;
+      max-width: 460px;
     }
 
     body[data-layout="vertical"] .widget,
     body[data-layout="vertical"] .widget.two-col {
-      max-width: 480px;
-      width: 100%;
-      min-width: 0;
+      width: 460px;
+      min-width: 460px;
+      max-width: 460px;
     }
 
     body[data-layout="vertical"] .jar-panel {
@@ -2325,9 +2326,9 @@
       color: var(--mm-ink);
       padding: 12px 48px 12px 102px;
       margin-bottom: 10px;
-      height: auto;
-      min-height: 118px;
-      max-height: 360px;
+      height: 210px;
+      min-height: 210px;
+      max-height: 210px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -2619,8 +2620,9 @@
     body[data-view="queue"] #giftJarPanel { display: none !important; }
     body[data-view="queue"][data-layout="vertical"] .overlay-layout,
     body[data-view="queue"][data-layout="vertical"] .widget {
-      max-width: 480px;
-      width: 100%;
+      width: 460px;
+      min-width: 460px;
+      max-width: 460px;
     }
 
     /* --- Reduced motion --- */
@@ -2744,7 +2746,7 @@
     let seenReady = false;
     let lastCurrentId;
     const params = new URLSearchParams(window.location.search);
-    const maxDisplay = Math.max(1, Math.min(20, Number(params.get('limit')) || 5));
+    const maxDisplay = Math.max(1, Math.min(20, Number(params.get('limit')) || 2));
     const mode = params.get('mode') || 'all'; // 'all' | 'paid' | 'free' | 'jar' | 'queue'
     const cleanPath = window.location.pathname.replace(/\/+$/, '');
     const viewPart = params.get('view') || (cleanPath === '/overlay-jar' || mode === 'jar' ? 'jar' : cleanPath === '/overlay-queue' || mode === 'queue' ? 'queue' : 'both');
@@ -2864,14 +2866,12 @@
 
       const waitBox = document.getElementById('waitingBox');
       const waitTitleEl = document.querySelector('#paidSection .waiting-title');
+      if (waitTitleEl) waitTitleEl.style.display = '';
+      waitBox.style.display = '';
       const shown = waiting.slice(0, maxDisplay);
       if (shown.length === 0) {
-        if (waitTitleEl) waitTitleEl.style.display = 'none';
-        waitBox.style.display = 'none';
-        waitBox.innerHTML = '';
+        waitBox.innerHTML = `<div class="wait-empty-box">ยังไม่มีคิวรอ</div>`;
       } else {
-        if (waitTitleEl) waitTitleEl.style.display = '';
-        waitBox.style.display = '';
         waitBox.innerHTML = shown.map((item, idx) => {
           const until = newUntil.get(item.id) || 0;
           const isNew = until > now;
@@ -2893,12 +2893,12 @@
       }
 
       const moreBox = document.getElementById('moreBox');
+      moreBox.style.display = 'block';
       if (waiting.length > maxDisplay) {
-        moreBox.style.display = 'block';
         moreBox.style.visibility = 'visible';
         moreBox.textContent = `และอีก ${waiting.length - maxDisplay} คิวที่รออยู่...`;
       } else {
-        moreBox.style.display = 'none';
+        moreBox.style.visibility = 'hidden';
         moreBox.textContent = '';
       }
 
