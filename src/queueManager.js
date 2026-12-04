@@ -652,25 +652,21 @@ class QueueManager {
   }
 
   skipCurrent() {
-    if (this.state.current) {
-      const skipped = {
-        ...this.state.current,
-        status: 'skipped',
-        finishedAt: new Date().toISOString(),
-      };
-      this.state.history.unshift(skipped);
-      if (this.state.history.length > MAX_HISTORY) {
-        this.state.history = this.state.history.slice(0, MAX_HISTORY);
-      }
-      this.state.current = null;
+    if (!this.state.current || this.state.waiting.length === 0) {
+      return this.getState();
     }
 
-    if (this.state.waiting.length > 0) {
-      const next = this.state.waiting.shift();
-      next.status = 'active';
-      next.startedAt = new Date().toISOString();
-      this.state.current = next;
-    }
+    const skippedItem = {
+      ...this.state.current,
+      status: 'waiting',
+      startedAt: null,
+    };
+
+    const next = this.state.waiting.shift();
+    next.status = 'active';
+    next.startedAt = new Date().toISOString();
+    this.state.current = next;
+    this.state.waiting.unshift(skippedItem);
 
     this._emit();
     return this.getState();

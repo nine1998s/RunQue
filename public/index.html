@@ -675,7 +675,7 @@
               <button class="btn-green btn-next-big" onclick="nextQueue()">
                 ✓ จบคิว &amp; รันคิวถัดไป ${appState.waiting.length > 0 ? `(${appState.waiting.length} รออยู่)` : ''}
               </button>
-              <button class="btn-amber" onclick="skipCurrent()">⏭ ข้าม</button>
+              <button class="btn-amber" onclick="skipCurrent()" ${appState.waiting.length === 0 ? 'disabled' : ''} title="สลับคิวนี้ไปต่อหลังคิวถัดไป">⏭ ข้าม</button>
               <button class="btn-ghost" onclick="finishCurrentOnly()">จบคิวนี้ (พักก่อน)</button>
             </div>
           </div>
@@ -849,7 +849,7 @@
 
     // Actions
     async function nextQueue() { await api('/api/queue/next'); showToast('เลื่อนคิวถัดไปเรียบร้อย'); }
-    async function skipCurrent() { await api('/api/queue/skip'); showToast('ข้ามคิวปัจจุบันแล้ว'); }
+    async function skipCurrent() { await api('/api/queue/skip'); showToast('ข้ามคิวแล้ว (สลับไปต่อหลังคิวถัดไป)'); }
     async function finishCurrentOnly() { await api('/api/queue/finish-current'); showToast('จบคิวปัจจุบันแล้ว'); }
     async function removeItem(id) { await api(`/api/queue/waiting/${id}`, 'DELETE'); }
     async function moveItem(id, direction) { await api(`/api/queue/waiting/${id}/move`, 'POST', { direction }); }
