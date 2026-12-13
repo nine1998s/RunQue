@@ -7,7 +7,7 @@
   <title>Queue Source List Overlay</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Mali:wght@500;700&family=Mitr:wght@400;500;600;700&family=Noto+Serif+Thai:wght@500;700&family=Nunito:wght@600;700;800&family=Prompt:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <script src="/socket.io/socket.io.js"></script>
   <style>
     * {
@@ -29,7 +29,8 @@
     }
 
     .board {
-      width: 520px;
+      position: relative;
+      width: 540px;
       max-width: 100%;
       background: rgba(14, 17, 24, 0.9);
       backdrop-filter: blur(12px);
@@ -40,6 +41,13 @@
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
     }
 
+    .mm-only {
+      display: none;
+      position: absolute;
+      pointer-events: none;
+      user-select: none;
+    }
+
     .header {
       display: flex;
       align-items: center;
@@ -48,6 +56,8 @@
       padding-bottom: 10px;
       margin-bottom: 10px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      position: relative;
+      z-index: 4;
     }
 
     .title {
@@ -91,11 +101,13 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
+      position: relative;
+      z-index: 4;
     }
 
     .row {
       display: grid;
-      grid-template-columns: 58px minmax(0, 1fr) auto;
+      grid-template-columns: 62px minmax(0, 1fr) auto;
       align-items: center;
       gap: 10px;
       padding: 9px 11px;
@@ -214,13 +226,324 @@
       border: 1px dashed rgba(255, 255, 255, 0.15);
       border-radius: 12px;
     }
+
+    /* ==========================================================
+       THEME: MARMOT (Storybook Cream · Wood · Snowy Peaks)
+       ========================================================== */
+    body[data-theme="marmot"] {
+      font-family: 'Mitr', 'Nunito', 'Noto Sans Thai', sans-serif;
+      padding-top: 54px;
+    }
+
+    body[data-theme="marmot"] .mm-only {
+      display: block;
+    }
+
+    body[data-theme="marmot"] .mm-mountains {
+      top: -42px;
+      left: 8px;
+      width: 62%;
+      max-width: 280px;
+      height: auto;
+      z-index: 2;
+    }
+
+    body[data-theme="marmot"] .mm-peeker {
+      width: 112px;
+      height: auto;
+      top: -44px;
+      right: 16px;
+      z-index: 7;
+      animation: mmPeek 3.6s ease-in-out infinite;
+    }
+
+    @keyframes mmPeek {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-2px) rotate(-1.5deg); }
+    }
+
+    body[data-theme="marmot"] .board {
+      color: #472B1A;
+      background:
+        radial-gradient(ellipse 48px 13px at 12% 0%, #FFFFFF 84%, transparent 87%),
+        radial-gradient(ellipse 62px 15px at 36% 0%, #FFFFFF 84%, transparent 87%),
+        radial-gradient(ellipse 56px 12px at 14% 100%, #FFFFFF 82%, transparent 86%),
+        radial-gradient(ellipse 64px 12px at 56% 100%, #FFFFFF 82%, transparent 86%),
+        linear-gradient(180deg, #FBF5E9 0%, #FDF2DF 52%, #FAEBD2 100%);
+      border: 3.5px solid #69432C;
+      border-radius: 26px;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      box-shadow:
+        inset 0 0 0 2px rgba(255, 255, 255, 0.75),
+        0 6px 0 #9AD2F2,
+        0 14px 28px rgba(59, 38, 27, 0.25);
+      padding: 18px 16px 20px;
+    }
+
+    body[data-theme="marmot"] .header {
+      border-bottom: 2.5px dashed #7BC2EC;
+    }
+
+    body[data-theme="marmot"] .title {
+      background: none !important;
+      -webkit-text-fill-color: #472B1A !important;
+      color: #472B1A;
+      text-shadow: 0 2px 0 #FFFFFF;
+    }
+
+    body[data-theme="marmot"] .title::before {
+      content: '🏔️ ';
+      -webkit-text-fill-color: initial;
+    }
+
+    body[data-theme="marmot"] .pill {
+      background: linear-gradient(180deg, #F5DEC0 0%, #DFAC74 52%, #B87B45 100%) !important;
+      color: #3E2211 !important;
+      border: 2.5px solid #5C361E !important;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.65), 0 2px 0 rgba(71, 43, 26, 0.28);
+    }
+
+    body[data-theme="marmot"] .page-pill {
+      background: #EFE2CC;
+      color: #5C361E;
+      border: 1.5px solid #C69A66;
+    }
+
+    body[data-theme="marmot"] .row {
+      background: #FFFBF2;
+      border: 2px solid #C69A66;
+      border-radius: 16px;
+      box-shadow: 0 3px 0 rgba(166, 106, 56, 0.22);
+    }
+
+    body[data-theme="marmot"] .row.is-current {
+      background: linear-gradient(180deg, #FDF4E4 0%, #FCE7C8 100%) !important;
+      border: 2.5px solid #7A5236 !important;
+      box-shadow: inset 0 0 0 2px #FFFFFF, 0 4px 10px rgba(105, 67, 44, 0.18);
+    }
+
+    body[data-theme="marmot"] .rank-badge {
+      background: #EAD4B4;
+      color: #472B1A;
+      border: 1.5px solid #B87B45;
+    }
+
+    body[data-theme="marmot"] .row.is-current .rank-badge {
+      background: linear-gradient(180deg, #FF6464 0%, #E02424 100%);
+      color: #FFFFFF;
+      border-color: #9B1C1C;
+    }
+
+    body[data-theme="marmot"] .sender-name { color: #3E2211; }
+    body[data-theme="marmot"] .gift-name { color: #69432C; }
+    body[data-theme="marmot"] .qty-badge {
+      background: #FEF3C7;
+      color: #92400E;
+      border-color: #F59E0B;
+    }
+    body[data-theme="marmot"] .source-tiktok {
+      background: #E0F2FE;
+      color: #0369A1;
+      border-color: #7DD3FC;
+    }
+    body[data-theme="marmot"] .source-transfer {
+      background: #DCFCE7;
+      color: #15803D;
+      border-color: #86EFAC;
+    }
+    body[data-theme="marmot"] .empty-box {
+      color: #7A5236;
+      border-color: #C69A66;
+      background: rgba(255, 255, 255, 0.55);
+    }
+
+    /* ==========================================================
+       THEME: PIXAR (Sky Blue · Clouds · Warm Gold)
+       ========================================================== */
+    body[data-theme="pixar"] {
+      font-family: 'Mitr', 'Noto Sans Thai', sans-serif;
+    }
+
+    body[data-theme="pixar"] .board {
+      color: #16345c;
+      background:
+        radial-gradient(circle at 12% 6%, rgba(255, 255, 255, .95) 0 22px, transparent 23px),
+        radial-gradient(circle at 19% 5%, rgba(255, 255, 255, .95) 0 16px, transparent 17px),
+        radial-gradient(circle at 88% 10%, rgba(255, 255, 255, .8) 0 18px, transparent 19px),
+        linear-gradient(180deg, #a9dcff 0%, #dff2ff 55%, #fff4c9 100%);
+      border: 4px solid #ffffff;
+      border-radius: 28px;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      box-shadow: 0 8px 0 rgba(36, 110, 190, .30), 0 18px 34px rgba(18, 70, 130, .38);
+    }
+
+    body[data-theme="pixar"] .header { border-bottom: 3px dashed #8fcbf5; }
+    body[data-theme="pixar"] .title {
+      background: none !important;
+      -webkit-text-fill-color: #1b6fd1 !important;
+      color: #1b6fd1;
+      text-shadow: 0 2px 0 #fff, 0 4px 0 rgba(27, 111, 209, .18);
+    }
+    body[data-theme="pixar"] .title::before { content: '⭐ '; -webkit-text-fill-color: initial; }
+    body[data-theme="pixar"] .pill {
+      background: linear-gradient(180deg, #ffe680, #ffc933) !important;
+      color: #7a4600 !important;
+      border: 2px solid #fff !important;
+      box-shadow: 0 3px 0 #e0a200;
+    }
+    body[data-theme="pixar"] .page-pill { background: #ffffff; color: #1b6fd1; border: 1.5px solid #8fcbf5; }
+    body[data-theme="pixar"] .row {
+      background: #ffffff;
+      border: 2px solid #bfe2fb;
+      border-radius: 18px;
+      box-shadow: 0 4px 0 #a6d3f3;
+    }
+    body[data-theme="pixar"] .row.is-current {
+      background: linear-gradient(145deg, #ffe987, #ffb84d) !important;
+      border: 3px solid #ffffff !important;
+      box-shadow: 0 5px 0 #e08a00;
+    }
+    body[data-theme="pixar"] .rank-badge { background: #e0f2fe; color: #1b6fd1; }
+    body[data-theme="pixar"] .row.is-current .rank-badge { background: #d1380f; color: #fff; }
+    body[data-theme="pixar"] .sender-name { color: #1b2a4a; }
+    body[data-theme="pixar"] .gift-name { color: #3b5984; }
+    body[data-theme="pixar"] .qty-badge { background: #fef3c7; color: #9a3412; border-color: #f59e0b; }
+    body[data-theme="pixar"] .source-tiktok { background: #e0f2fe; color: #0284c7; border-color: #7dd3fc; }
+    body[data-theme="pixar"] .source-transfer { background: #dcfce7; color: #15803d; border-color: #86efac; }
+    body[data-theme="pixar"] .empty-box { color: #4e78a6; border-color: #8fcbf5; background: rgba(255,255,255,0.6); }
+
+    /* ==========================================================
+       THEME: SHINCHAN (Comic Ruled Notebook)
+       ========================================================== */
+    body[data-theme="shinchan"] {
+      font-family: 'Mali', 'Nunito', 'Noto Sans Thai', cursive;
+    }
+
+    body[data-theme="shinchan"] .board {
+      color: #49352A;
+      padding: 26px 16px 18px;
+      background:
+        radial-gradient(circle at 11px 9px, #49352A 0 2.6px, transparent 3.2px) 0 0 / 24px 18px repeat-x,
+        repeating-linear-gradient(0deg, transparent 0 27px, rgba(112, 201, 245, .38) 27px 28px),
+        #FFF8E7;
+      border: 3.5px solid #49352A;
+      border-radius: 22px 30px 24px 32px / 30px 22px 32px 24px;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      box-shadow: 6px 6px 0 #FF9D35, 6px 6px 0 3px #49352A;
+    }
+
+    body[data-theme="shinchan"] .header { border-bottom: 2.5px dashed #FF9D35; }
+    body[data-theme="shinchan"] .title {
+      background: none !important;
+      -webkit-text-fill-color: #FF4B43 !important;
+      color: #FF4B43;
+      text-shadow: 2px 2px 0 #FFE34D;
+    }
+    body[data-theme="shinchan"] .pill {
+      background: #FFE34D !important;
+      color: #49352A !important;
+      border: 2px solid #49352A !important;
+      box-shadow: 2px 2px 0 #49352A;
+    }
+    body[data-theme="shinchan"] .page-pill { background: #FFB6C8; color: #49352A; border: 2px solid #49352A; }
+    body[data-theme="shinchan"] .row {
+      background: #FFFFFF;
+      border: 2.5px solid #49352A;
+      border-radius: 14px;
+      box-shadow: 3px 3px 0 #70C9F5;
+    }
+    body[data-theme="shinchan"] .row.is-current {
+      background: #FFE34D !important;
+      border: 3px solid #49352A !important;
+      box-shadow: 4px 4px 0 #FF4B43;
+    }
+    body[data-theme="shinchan"] .rank-badge { background: #70C9F5; color: #49352A; border: 1.5px solid #49352A; }
+    body[data-theme="shinchan"] .row.is-current .rank-badge { background: #FF4B43; color: #fff; }
+    body[data-theme="shinchan"] .sender-name { color: #49352A; }
+    body[data-theme="shinchan"] .gift-name { color: #6b5040; }
+    body[data-theme="shinchan"] .qty-badge { background: #FF9D35; color: #fff; border-color: #49352A; }
+    body[data-theme="shinchan"] .source-tiktok { background: #70C9F5; color: #1e293b; border-color: #49352A; }
+    body[data-theme="shinchan"] .source-transfer { background: #83D475; color: #14532d; border-color: #49352A; }
+    body[data-theme="shinchan"] .empty-box { color: #6b5040; border-color: #49352A; background: rgba(255,255,255,0.65); }
+
+    /* ==========================================================
+       THEME: ROYAL ARCANE (Gold · Burgundy · Velvet)
+       ========================================================== */
+    body[data-theme="royal_arcane"] {
+      font-family: 'Cinzel', 'Noto Serif Thai', 'Mitr', serif;
+      padding-top: 22px;
+    }
+
+    body[data-theme="royal_arcane"] .board {
+      color: #F4E5C6;
+      background:
+        linear-gradient(165deg, rgba(74, 23, 39, 0.94) 0%, rgba(48, 33, 63, 0.96) 55%, rgba(58, 36, 27, 0.96) 100%);
+      border: 2.5px solid #B88A45;
+      border-radius: 14px;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      box-shadow:
+        inset 0 0 0 2px #5B3927,
+        inset 0 0 0 4px rgba(214, 179, 106, 0.35),
+        inset 0 0 28px rgba(0, 0, 0, 0.65),
+        0 14px 34px rgba(0, 0, 0, 0.7);
+      padding: 20px 18px 18px;
+    }
+
+    body[data-theme="royal_arcane"] .board::before {
+      content: '⚜️';
+      position: absolute;
+      top: -15px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 16px;
+      line-height: 1;
+      padding: 3px 12px;
+      background: linear-gradient(180deg, #5B3927, #3A241B);
+      border: 2px solid #D6B36A;
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+    }
+
+    body[data-theme="royal_arcane"] .header { border-bottom: 1.5px solid rgba(214, 179, 106, 0.45); }
+    body[data-theme="royal_arcane"] .title {
+      background: linear-gradient(180deg, #FFF3D1 0%, #D6B36A 55%, #B88A45 100%) !important;
+      -webkit-background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+    }
+    body[data-theme="royal_arcane"] .pill {
+      background: linear-gradient(180deg, #5B3927, #3A241B) !important;
+      color: #D6B36A !important;
+      border: 1.5px solid #D6B36A !important;
+    }
+    body[data-theme="royal_arcane"] .row {
+      background: rgba(25, 14, 22, 0.62);
+      border: 1px solid rgba(214, 179, 106, 0.32);
+    }
+    body[data-theme="royal_arcane"] .row.is-current {
+      background: linear-gradient(135deg, rgba(184, 138, 69, 0.28), rgba(107, 200, 255, 0.14)) !important;
+      border: 1.5px solid #D6B36A !important;
+    }
+    body[data-theme="royal_arcane"] .rank-badge { background: rgba(214, 179, 106, 0.18); color: #D6B36A; border: 1px solid rgba(214, 179, 106, 0.4); }
+    body[data-theme="royal_arcane"] .row.is-current .rank-badge { background: #D6B36A; color: #2b1810; }
+    body[data-theme="royal_arcane"] .sender-name { color: #FFF3D1; }
+    body[data-theme="royal_arcane"] .gift-name { color: #E2D2B5; }
+    body[data-theme="royal_arcane"] .source-tiktok { background: rgba(107, 200, 255, 0.16); color: #6BC8FF; border-color: rgba(107, 200, 255, 0.45); }
+    body[data-theme="royal_arcane"] .source-transfer { background: rgba(214, 179, 106, 0.18); color: #FDE68A; border-color: rgba(214, 179, 106, 0.5); }
   </style>
 </head>
 
-<body>
+<body data-theme="default">
   <div class="board">
+    <img class="mm-only mm-mountains" src="/assets/marmot/mountains.png" alt="" />
+    <img class="mm-only mm-peeker" src="/assets/marmot/peeker.png" alt="" />
+
     <div class="header">
-      <div class="title">📋 รายการคิว (แยกที่มาของขวัญ / โอน)</div>
+      <div class="title">📋 รายการคิว</div>
       <div class="header-meta">
         <span class="page-pill" id="pagePill"></span>
         <span class="pill" id="totalPill">ทั้งหมด 0 คิว</span>
@@ -233,8 +556,10 @@
 
   <script>
     const socket = io();
+    const params = new URLSearchParams(window.location.search);
+    const VALID_THEMES = ['default', 'pixar', 'shinchan', 'royal_arcane', 'marmot'];
     const PAGE_SIZE = 7;
-    let latestState = { current: null, waiting: [] };
+    let latestState = { current: null, waiting: [], settings: {} };
     let waitPage = 0;
 
     function esc(str) {
@@ -243,6 +568,14 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    function applyTheme(state) {
+      const qTheme = params.get('theme');
+      const theme = VALID_THEMES.includes(qTheme)
+        ? qTheme
+        : (state?.settings?.overlayTheme || 'default');
+      document.body.dataset.theme = VALID_THEMES.includes(theme) ? theme : 'default';
     }
 
     function renderRow(item, rankLabel, isCurrent) {
@@ -280,6 +613,7 @@
     }
 
     function render() {
+      applyTheme(latestState);
       const listEl = document.getElementById('queueList');
       const totalPill = document.getElementById('totalPill');
       const pagePill = document.getElementById('pagePill');
