@@ -1,326 +1,1145 @@
 <!DOCTYPE html>
 <html lang="th">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TikTok Live Gift &amp; Payment Queue — Admin Dashboard</title>
+  <title>RunQue Studio — TikTok Live Queue &amp; Payment Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="/socket.io/socket.io.js"></script>
   <style>
     :root {
-      --bg: #0f1117;
-      --surface: #181b24;
-      --surface-2: #212634;
-      --border: #2c3345;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --pink: #fe2c55;
-      --cyan: #25f4ee;
-      --green: #10b981;
+      --bg: #080a0f;
+      --bg-glow: radial-gradient(ellipse 75% 45% at 50% -10%, rgba(212, 175, 55, 0.11), transparent 70%);
+      --surface: #11141d;
+      --surface-2: #171b27;
+      --surface-3: #1e2433;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-gold: rgba(212, 175, 55, 0.28);
+      --text: #f5f5f7;
+      --text-soft: #cbd5e1;
+      --muted: #8b95a7;
+      --gold: #d4af37;
+      --gold-light: #f3d98b;
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
       --amber: #f59e0b;
-      --red: #ef4444;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.14);
+      --radius: 16px;
+      --radius-sm: 11px;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
-      background: var(--bg);
+      background-color: var(--bg);
+      background-image: var(--bg-glow);
       color: var(--text);
-      line-height: 1.5;
+      font-family: "Prompt", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
     }
 
-    .container {
-      max-width: 1320px;
+    .shell {
+      max-width: 1400px;
       margin: 0 auto;
-      padding: 20px;
+      padding: 18px 22px 48px;
     }
 
-    header {
+    /* ================= TOP HEADER ================= */
+    .topbar {
       display: flex;
-      flex-wrap: wrap;
-      gap: 16px;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 14px 20px;
+      background: rgba(17, 20, 29, 0.85);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-gold);
+      border-radius: 18px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+      margin-bottom: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f3d98b 0%, #c99a2e 55%, #8f6718 100%);
+      color: #141008;
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+      font-weight: 800;
+      box-shadow: 0 4px 16px rgba(212, 175, 55, 0.32);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      color: #ffffff;
+    }
+
+    .brand p {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .connect-cluster {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-soft);
+      font-weight: 500;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+
+    .dot.connected {
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+    }
+
+    .dot.connecting {
+      background: var(--amber);
+      box-shadow: 0 0 10px var(--amber);
+    }
+
+    .dot.error {
+      background: var(--rose);
+      box-shadow: 0 0 10px var(--rose);
+    }
+
+    /* ================= INPUTS & BUTTONS ================= */
+    input,
+    select,
+    textarea {
+      background: var(--surface-2);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13.5px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15);
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.12s, opacity 0.15s, background 0.15s, border-color 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #e8c97a 0%, #c5962c 100%);
+      color: #161106;
+      font-weight: 700;
+      box-shadow: 0 4px 16px rgba(212, 175, 55, 0.25);
+    }
+
+    .btn-gold:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-green {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #161004;
+      font-weight: 700;
+    }
+
+    .btn-cyan {
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .btn-cyan:hover {
+      background: rgba(56, 189, 248, 0.24);
+    }
+
+    .btn-red {
+      background: rgba(244, 63, 94, 0.16);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.35);
+    }
+
+    .btn-red:hover {
+      background: rgba(244, 63, 94, 0.26);
+    }
+
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text-soft);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-3);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .btn-studio {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.16), rgba(212, 175, 55, 0.05));
+      color: var(--gold-light);
+      border: 1px solid var(--border-gold);
+    }
+
+    .btn-studio:hover {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.26), rgba(212, 175, 55, 0.1));
+    }
+
+    /* ================= KPI STRIP & TABS ================= */
+    .nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 5px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 16px 20px;
-      margin-bottom: 20px;
     }
 
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-logo {
-      width: 40px; height: 40px; border-radius: 10px;
-      background: linear-gradient(135deg, var(--pink), var(--cyan));
-      display: grid; place-items: center; font-weight: 800; font-size: 18px; color: #000;
+    .tab-btn {
+      padding: 9px 16px;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 600;
     }
-    .brand h1 { font-size: 18px; font-weight: 700; }
-    .brand p { font-size: 12px; color: var(--muted); }
 
-    .connect-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-
-    input, select {
-      background: var(--bg);
-      border: 1px solid var(--border);
+    .tab-btn:hover {
       color: var(--text);
-      padding: 9px 12px;
-      border-radius: 8px;
-      font-size: 14px;
-      outline: none;
+      background: rgba(255, 255, 255, 0.04);
     }
-    input:focus, select:focus { border-color: var(--cyan); }
 
-    button {
-      cursor: pointer; border: none; border-radius: 8px; padding: 9px 14px;
-      font-size: 14px; font-weight: 600; transition: opacity 0.15s, transform 0.08s;
-      display: inline-flex; align-items: center; gap: 6px;
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.2), rgba(212, 175, 55, 0.08));
+      color: var(--gold-light);
+      border: 1px solid var(--border-gold);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
-    button:active { transform: scale(0.98); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    .btn-pink { background: var(--pink); color: #fff; }
-    .btn-cyan { background: var(--cyan); color: #090b10; }
-    .btn-green { background: var(--green); color: #041d15; }
-    .btn-amber { background: var(--amber); color: #1c1202; }
-    .btn-red { background: var(--red); color: #fff; }
-    .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
-
-    .status-pill {
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
-      background: var(--surface-2); border: 1px solid var(--border);
+    .tab-count {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--text);
     }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
-    .dot.connected { background: var(--green); box-shadow: 0 0 8px var(--green); }
-    .dot.connecting { background: var(--amber); }
-    .dot.error { background: var(--red); }
 
-    .grid {
+    .tab-btn.active .tab-count {
+      background: rgba(212, 175, 55, 0.25);
+      color: var(--gold-light);
+    }
+
+    .kpi-strip {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .kpi-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .kpi-chip b {
+      color: var(--text);
+      font-size: 13.5px;
+    }
+
+    .kpi-chip.gold b {
+      color: var(--gold-light);
+    }
+
+    /* ================= TAB PANELS & GRIDS ================= */
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .grid-monitor {
       display: grid;
-      grid-template-columns: 1.4fr 1fr;
-      gap: 20px;
+      grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.95fr);
+      gap: 18px;
+      align-items: start;
     }
-    @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
 
+    .grid-two {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .grid-monitor,
+      .grid-two {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ================= CARDS ================= */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
-      margin-bottom: 20px;
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    .card-gold {
+      border-color: var(--border-gold);
+      background: linear-gradient(180deg, rgba(212, 175, 55, 0.06) 0%, var(--surface) 38%);
     }
 
     .card-header {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 10px; margin-bottom: 14px; flex-wrap: wrap;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
     }
-    .card-title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
 
     .badge {
-      background: var(--surface-2); border: 1px solid var(--border);
-      color: var(--cyan); font-size: 12px; padding: 2px 8px; border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      color: var(--gold-light);
+      border: 1px solid var(--border);
     }
 
+    /* ================= ACTIVE QUEUE HERO ================= */
     .current-box {
-      background: linear-gradient(135deg, rgba(254, 44, 85, 0.12), rgba(37, 244, 238, 0.10));
-      border: 1px solid rgba(37, 244, 238, 0.35);
-      border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 16px;
+      background: linear-gradient(145deg, rgba(212, 175, 55, 0.1), rgba(17, 20, 29, 0.92) 55%);
+      border: 1.5px solid var(--border-gold);
+      border-radius: 15px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
-    .current-empty {
-      text-align: center; padding: 28px 12px; color: var(--muted);
-      background: var(--bg); border: 1px dashed var(--border); border-radius: 12px;
+
+    .current-box.is-free-active {
+      margin-top: 12px;
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.12), rgba(17, 20, 29, 0.92) 60%);
+      border-color: rgba(16, 185, 129, 0.4);
     }
-    .user-row { display: flex; align-items: center; gap: 14px; }
+
+    .current-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .user-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
     .avatar {
-      width: 52px; height: 52px; border-radius: 50%;
-      background: var(--surface-2); border: 2px solid var(--cyan);
-      display: grid; place-items: center; font-weight: 700; font-size: 20px;
-      overflow: hidden; flex-shrink: 0;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2b3245, #181c28);
+      border: 2px solid var(--gold);
+      display: grid;
+      place-items: center;
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--gold-light);
+      overflow: hidden;
+      flex-shrink: 0;
     }
-    .avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .user-meta h2 { font-size: 20px; font-weight: 700; }
-    .user-meta .sub { font-size: 13px; color: var(--muted); }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .user-meta h2 {
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.25;
+    }
+
+    .user-meta .sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
 
     .gift-chip {
-      display: inline-flex; align-items: center; gap: 8px;
-      background: var(--surface); border: 1px solid var(--border);
-      padding: 6px 12px; border-radius: 10px; font-size: 14px; font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
     }
-    .gift-chip img { width: 22px; height: 22px; object-fit: contain; }
 
-    .current-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-    .btn-next-big { flex: 1; min-width: 220px; justify-content: center; padding: 13px 18px; font-size: 16px; }
+    /* LARGE HIGH-CONTRAST QUESTION CALLOUT */
+    .question-hero {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.13), rgba(255, 255, 255, 0.03));
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      border-left: 4px solid var(--gold-light);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
 
-    .queue-list { display: flex; flex-direction: column; gap: 8px; max-height: 440px; overflow-y: auto; }
+    .question-hero-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--gold-light);
+      margin-bottom: 4px;
+    }
+
+    .question-hero-text {
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.45;
+      color: #fffdf5;
+      word-break: break-word;
+    }
+
+    .question-hero-empty {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .current-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-next-big {
+      flex: 1;
+      min-width: 210px;
+      padding: 12px 18px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .current-empty {
+      text-align: center;
+      padding: 32px 16px;
+      border-radius: 14px;
+      border: 1px dashed rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--muted);
+    }
+
+    /* ================= UNIFIED WAITING QUEUE ================= */
+    .filter-pills {
+      display: inline-flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .filter-pill.active {
+      background: rgba(212, 175, 55, 0.18);
+      color: var(--gold-light);
+      border-color: var(--border-gold);
+    }
+
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 620px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
     .queue-item {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 15px;
+      border-radius: 13px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s, background 0.15s;
     }
-    .queue-item.transfer { border-color: rgba(245, 158, 11, 0.45); }
-    .queue-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .q-num {
-      width: 28px; height: 28px; border-radius: 8px; background: var(--surface-2);
-      color: var(--cyan); display: grid; place-items: center; font-weight: 700; font-size: 13px; flex-shrink: 0;
-    }
-    .q-info { min-width: 0; }
-    .q-name { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .q-gift { font-size: 12px; color: var(--muted); }
-    .q-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-    .icon-btn {
-      padding: 5px 8px; font-size: 12px; background: var(--surface-2);
-      color: var(--text); border: 1px solid var(--border);
-    }
-    .icon-btn.danger:hover { background: var(--red); border-color: var(--red); }
 
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-    .form-full { grid-column: 1 / -1; }
-    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
-    .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 8px; cursor: pointer; }
+    .queue-item:hover {
+      border-color: rgba(255, 255, 255, 0.16);
+      background: #1a202e;
+    }
+
+    .queue-item.transfer {
+      border-left: 3px solid var(--gold);
+    }
+
+    .queue-item.free-item {
+      border-left: 3px solid var(--emerald);
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.07), var(--surface-2) 40%);
+    }
+
+    .queue-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .q-num {
+      min-width: 38px;
+      height: 34px;
+      padding: 0 7px;
+      border-radius: 9px;
+      background: var(--surface-3);
+      color: var(--gold-light);
+      font-weight: 800;
+      font-size: 13px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .queue-item.free-item .q-num {
+      background: var(--emerald-soft);
+      color: #34d399;
+    }
+
+    .q-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .q-head {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .q-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .q-handle {
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .src-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .src-tiktok {
+      background: var(--cyan-soft);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .src-transfer {
+      background: rgba(212, 175, 55, 0.16);
+      color: var(--gold-light);
+      border: 1px solid var(--border-gold);
+    }
+
+    .src-free {
+      background: var(--emerald-soft);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .q-meta {
+      font-size: 12.5px;
+      color: var(--text-soft);
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* LARGE READABLE QUESTION IN WAITING LIST */
+    .q-question-box {
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(212, 175, 55, 0.09);
+      border: 1px solid rgba(212, 175, 55, 0.24);
+      font-size: 17px;
+      font-weight: 600;
+      line-height: 1.45;
+      color: #fef3c7;
+      word-break: break-word;
+    }
+
+    .q-actions {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: var(--surface-3);
+      color: var(--text-soft);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+
+    .icon-btn:hover {
+      background: #283044;
+      color: #ffffff;
+    }
+
+    .icon-btn.danger:hover {
+      background: var(--rose-soft);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.4);
+    }
+
+    /* ================= SLIPS, LINKS, PACKAGES, FORMS ================= */
+    .slip-card {
+      display: flex;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      margin-bottom: 10px;
+      align-items: flex-start;
+    }
+
+    .slip-thumb {
+      width: 68px;
+      height: 86px;
+      object-fit: cover;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .overlay-row {
+      margin-bottom: 10px;
+    }
+
+    .overlay-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
 
     .overlay-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      background: var(--bg); border: 1px solid var(--border); padding: 10px 12px;
-      border-radius: 10px; font-size: 13px; margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
     }
-    .overlay-url { color: var(--cyan); font-family: monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    /* Package Manager */
+    .overlay-url {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      color: var(--gold-light);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .form-full {
+      grid-column: 1 / -1;
+    }
+
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12.5px;
+      color: var(--text-soft);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13.5px;
+      color: var(--text-soft);
+      margin-bottom: 9px;
+      cursor: pointer;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--gold);
+    }
+
     .pkg-row {
-      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
-      padding: 10px 12px; margin-bottom: 8px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
     }
-    .pkg-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-    .day-pills { display: flex; gap: 4px; flex-wrap: wrap; }
+
+    .pkg-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+
+    .day-pills {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
     .day-pill {
-      padding: 3px 8px; font-size: 11px; border-radius: 6px;
-      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
-    }
-    .day-pill.on { background: rgba(16, 185, 129, 0.2); color: var(--green); border-color: var(--green); }
-
-    /* Pending Slips */
-    .slip-card {
-      background: var(--bg); border: 1px solid var(--amber); border-radius: 10px;
-      padding: 12px; margin-bottom: 10px; display: flex; gap: 12px; align-items: flex-start;
-    }
-    .slip-thumb {
-      width: 72px; height: 96px; object-fit: cover; border-radius: 8px;
-      border: 1px solid var(--border); cursor: pointer; flex-shrink: 0;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      background: var(--surface-3);
+      color: var(--muted);
+      border: 1px solid var(--border);
     }
 
-    .log-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; font-size: 12px; }
+    .day-pill.on {
+      background: rgba(212, 175, 55, 0.2);
+      color: var(--gold-light);
+      border-color: var(--border-gold);
+    }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 420px;
+      overflow-y: auto;
+    }
+
     .log-item {
-      display: flex; justify-content: space-between; gap: 8px; padding: 7px 10px;
-      background: var(--bg); border-radius: 8px; border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .seg-switch {
+      display: inline-flex;
+      gap: 4px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+    }
+
+    .seg-btn {
+      padding: 5px 11px;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .seg-btn.active {
+      background: rgba(212, 175, 55, 0.2);
+      color: var(--gold-light);
     }
 
     .toast {
-      position: fixed; bottom: 20px; right: 20px; background: var(--surface-2);
-      border: 1px solid var(--cyan); color: var(--text); padding: 10px 16px;
-      border-radius: 10px; font-size: 13px; display: none; z-index: 999;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1a1f2e;
+      border: 1px solid var(--gold);
+      color: #fffdf5;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      display: none;
+      z-index: 999;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
     }
   </style>
 </head>
+
 <body>
-  <div class="container">
-    <header>
+  <div class="shell">
+    <!-- Top Luxury Bar -->
+    <header class="topbar">
       <div class="brand">
-        <div class="brand-logo">TT</div>
+        <div class="brand-mark">✦</div>
         <div>
-          <h1>TikTok Live Gift &amp; Payment Queue</h1>
-          <p>ระบบจัดคิวอัตโนมัติ (ของขวัญ TikTok + โอนเงิน QR Banking)</p>
+          <h1>RunQue Studio</h1>
+          <p>TikTok Live Gift, Transfer &amp; Free Queue Console</p>
         </div>
       </div>
 
-      <div class="connect-bar">
-        <a href="/tik59" style="text-decoration:none;">
-          <button type="button" class="btn-pink" style="background:linear-gradient(135deg,#c62a78,#e83e96);">🎀 FivePoint9 Studio</button>
-        </a>
-        <a href="/overlays" style="text-decoration:none;">
-          <button type="button" class="btn-cyan">✨ Overlay Gallery (25+ Widgets)</button>
-        </a>
+      <div class="connect-cluster">
+        <a href="/tik59" style="text-decoration:none;"><button type="button" class="btn-studio">🎀 FivePoint9</button></a>
+        <a href="/overlays" style="text-decoration:none;"><button type="button" class="btn-ghost">✨ Overlays</button></a>
         <div class="status-pill" id="tiktokStatusPill">
           <span class="dot" id="statusDot"></span>
           <span id="statusText">ยังไม่เชื่อมต่อ</span>
         </div>
-        <input id="usernameInput" type="text" placeholder="@username ช่องที่ไลฟ์" />
-        <button class="btn-pink" id="connectBtn">เชื่อมต่อไลฟ์</button>
+        <input id="usernameInput" type="text" placeholder="@username ช่องที่ไลฟ์" style="width:175px;" />
+        <button class="btn-gold" id="connectBtn">เชื่อมต่อไลฟ์</button>
         <button class="btn-ghost" id="disconnectBtn" disabled>ตัดการเชื่อมต่อ</button>
       </div>
     </header>
 
-    <div class="grid">
-      <!-- Left Column: Pending Slips, Current Queue, Waiting Queue, Package Manager -->
-      <div>
-        <div class="card" id="pendingSlipsCard" style="display:none; border-color: var(--amber);">
-          <div class="card-header">
-            <div class="card-title" style="color: var(--amber);">
-              🧾 สลิปโอนเงินรอตรวจสอบ <span class="badge" id="pendingCount" style="color:var(--amber);">0</span>
+    <!-- Navigation Tabs & Live KPI Strip -->
+    <div class="nav-row">
+      <nav class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="monitor" onclick="switchTab('monitor')">
+          📋 มอนิเตอร์คิว <span class="tab-count" id="tabQueueCount">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="payments" onclick="switchTab('payments')">
+          💳 แพคเกจ &amp; การรับเงิน
+        </button>
+        <button type="button" class="tab-btn" data-tab="settings" onclick="switchTab('settings')">
+          ⚙️ ตั้งค่าระบบ &amp; คิวฟรี
+        </button>
+        <button type="button" class="tab-btn" data-tab="history" onclick="switchTab('history')">
+          📜 ประวัติคิว <span class="tab-count" id="historyCount">0</span>
+        </button>
+      </nav>
+
+      <div class="kpi-strip">
+        <div class="kpi-chip gold">รอคิวรวม <b id="kpiTotalWaiting">0</b></div>
+        <div class="kpi-chip">สลิปรอตรวจ <b id="kpiPendingSlips">0</b></div>
+        <div class="kpi-chip">คิวฟรี <b id="kpiFreeStatus">ปิดอยู่</b></div>
+      </div>
+    </div>
+
+    <!-- ======================================================
+         TAB 1: LIVE QUEUE MONITOR (Unified Paid + Free Queue)
+         ====================================================== -->
+    <section class="tab-panel active" id="panel-monitor">
+      <div class="grid-monitor">
+        <!-- Main Left Column -->
+        <div>
+          <!-- Pending Slips Alert -->
+          <div class="card" id="pendingSlipsCard" style="display:none; border-color: rgba(245, 158, 11, 0.55); background: linear-gradient(180deg, rgba(245, 158, 11, 0.08), var(--surface) 45%);">
+            <div class="card-header">
+              <div class="card-title" style="color: var(--amber);">
+                🧾 สลิปโอนเงินรอตรวจสอบ <span class="badge" id="pendingCount" style="color:var(--amber);">0</span>
+              </div>
             </div>
+            <div id="pendingSlipsList"></div>
           </div>
-          <div id="pendingSlipsList"></div>
+
+          <!-- Active Queue Hero (Paid + Free Current unified) -->
+          <div class="card card-gold">
+            <div class="card-header">
+              <div class="card-title">✦ กำลังดำเนินการ (คิวปัจจุบัน)</div>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <span class="badge" id="pauseBadge" style="display:none; color:var(--amber); border-color:rgba(245,158,11,0.4);">พักรับคิวอยู่</span>
+              </div>
+            </div>
+            <div id="currentContainer"></div>
+          </div>
+
+          <!-- Unified Waiting Queue List (Paid + Transfer + Free) -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                รายการคิวที่รออยู่ <span class="badge" id="waitingCount">0</span>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <div class="filter-pills">
+                  <button type="button" class="filter-pill active" data-filter="all" onclick="setQueueFilter('all')">ทั้งหมด</button>
+                  <button type="button" class="filter-pill" data-filter="paid" onclick="setQueueFilter('paid')">🎁 ของขวัญ/โอน</button>
+                  <button type="button" class="filter-pill" data-filter="free" onclick="setQueueFilter('free')">🆓 คิวฟรี</button>
+                </div>
+                <button class="btn-amber" id="pauseBtn">⏸ พักรับคิว</button>
+                <button class="btn-ghost" id="clearWaitingBtn">ล้างคิวรอ</button>
+              </div>
+            </div>
+            <div class="queue-list" id="waitingList"></div>
+          </div>
         </div>
 
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">กำลังดำเนินการ (คิวปัจจุบัน)</div>
-            <div class="badge" id="pauseBadge" style="display:none; color: var(--amber);">พักรับคิวอยู่</div>
-          </div>
-          <div id="currentContainer"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">
-              คิวที่รออยู่ <span class="badge" id="waitingCount">0</span>
+        <!-- Right Quick Sidebar -->
+        <div>
+          <!-- Quick Add / Simulate Queue -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🧪 เพิ่มคิว / ทดสอบด่วน</div>
+              <div class="seg-switch">
+                <button type="button" class="seg-btn active" id="simModePaidBtn" onclick="setSimMode('paid')">🎁 ของขวัญ</button>
+                <button type="button" class="seg-btn" id="simModeFreeBtn" onclick="setSimMode('free')">🆓 คิวฟรี</button>
+              </div>
             </div>
-            <div style="display:flex; gap:8px;">
-              <button class="btn-amber" id="pauseBtn">พักรับคิว</button>
-              <button class="btn-ghost" id="clearWaitingBtn">ล้างคิวรอ</button>
+
+            <form id="simulateForm">
+              <div class="form-grid">
+                <label class="field">
+                  ชื่อผู้ใช้ (@username)
+                  <input id="simUser" type="text" placeholder="viewer_01" required />
+                </label>
+                <label class="field">
+                  ชื่อของขวัญ
+                  <input id="simGift" type="text" value="Rose" required />
+                </label>
+                <label class="field">
+                  มูลค่า (Coins/ชิ้น)
+                  <input id="simCoins" type="number" min="0" value="1" required />
+                </label>
+                <label class="field">
+                  จำนวน (ชิ้น)
+                  <input id="simCount" type="number" min="1" value="1" required />
+                </label>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="submit" class="btn-gold">+ เพิ่มเข้าคิว</button>
+                <button type="button" class="btn-ghost" id="quickRandomBtn">สุ่มคนดูส่งของขวัญ</button>
+              </div>
+            </form>
+
+            <form id="freeJoinForm" style="display:none;">
+              <div class="form-grid">
+                <label class="field form-full">
+                  ชื่อผู้ใช้ (@username)
+                  <input id="freeTestUser" type="text" placeholder="@username ทดสอบคิวฟรี" required />
+                </label>
+                <label class="field form-full">
+                  คำถาม (ไม่บังคับ)
+                  <input id="freeTestQuestion" type="text" placeholder="พิมพ์คำถามที่อยากดูดวง..." />
+                </label>
+              </div>
+              <button type="submit" class="btn-green">+ เพิ่มคิวฟรี</button>
+            </form>
+          </div>
+
+          <!-- Overlay & Viewer Links -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🔗 ลิงก์ใช้งาน (Live Studio &amp; คนดู)</div>
+            </div>
+
+            <div class="overlay-row">
+              <div class="overlay-label">หน้าชำระเงิน QR Code (ปักหมุดให้คนดู):</div>
+              <div class="overlay-bar">
+                <span class="overlay-url" id="payUrlText"></span>
+                <button class="btn-green" id="copyPayBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
+                <a href="/pay" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
+              </div>
+            </div>
+
+            <div class="overlay-row">
+              <div class="overlay-label">Overlay เฉพาะคิว (แสดงคำถาม):</div>
+              <div class="overlay-bar">
+                <span class="overlay-url" id="overlayQueueUrlText"></span>
+                <button class="btn-cyan" id="copyOverlayQueueBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
+                <a href="/overlay-queue" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
+              </div>
+            </div>
+
+            <div class="overlay-row">
+              <div class="overlay-label">Overlay ดูรายการคิว (ชื่อ + ของขวัญ + จำนวน + แยกที่มา):</div>
+              <div class="overlay-bar">
+                <span class="overlay-url" id="overlayQueueListUrlText"></span>
+                <button class="btn-cyan" id="copyOverlayQueueListBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
+                <a href="/overlay-queue-list" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
+              </div>
+            </div>
+
+            <div class="overlay-row">
+              <div class="overlay-label">Overlay เฉพาะโหลของขวัญ + Top คนให้ของขวัญ:</div>
+              <div class="overlay-bar">
+                <span class="overlay-url" id="overlayJarUrlText"></span>
+                <button class="btn-cyan" id="copyOverlayJarBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
+                <a href="/overlay-jar" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
+              </div>
+            </div>
+
+            <div class="overlay-row" style="margin-bottom:0;">
+              <div class="overlay-label">Overlay รวม (คิว + โหลในหน้าเดียว):</div>
+              <div class="overlay-bar">
+                <span class="overlay-url" id="overlayUrlText"></span>
+                <button class="btn-ghost" id="copyOverlayBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
+                <a href="/overlay" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
+              </div>
             </div>
           </div>
-          <div class="queue-list" id="waitingList"></div>
         </div>
+      </div>
+    </section>
 
-        <div class="card" id="freeQueueCard" style="border-color: rgba(37, 244, 238, 0.35);">
-          <div class="card-header">
-            <div class="card-title">
-              🆓 ระบบคิวฟรี (คนละ 1 ครั้ง/Live)
-              <span class="badge" id="freeStatusBadge">ปิดอยู่</span>
-            </div>
-            <button class="btn-green" id="toggleFreeBtn">เปิดคิวฟรี</button>
-          </div>
-
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px;">
-            <label class="field" style="flex:1; min-width:200px;">
-              คำสั่งแชทสำหรับจองคิวฟรี (คั่นด้วย ,)
-              <input id="freeKeywordInput" type="text" value="!คิว, ขอคิว, คิวฟรี" />
-            </label>
-            <button class="btn-ghost" id="saveFreeSettingsBtn" style="margin-top:16px;">บันทึกคำสั่ง</button>
-          </div>
-
-          <div id="freeCurrentBox" style="margin-bottom:12px;"></div>
-
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <b style="font-size:13px;">คิวฟรีที่รออยู่ (<span id="freeWaitingCount">0</span>)</b>
-            <button class="btn-ghost" id="clearFreeWaitingBtn" style="padding:4px 10px; font-size:12px;">ล้างคิวฟรีรอ</button>
-          </div>
-          <div class="queue-list" id="freeWaitingList" style="max-height:220px; margin-bottom:14px;"></div>
-
-          <form id="freeJoinForm" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
-            <input id="freeTestUser" type="text" placeholder="@username ทดสอบคิวฟรี" required style="flex:1; min-width:140px;" />
-            <input id="freeTestQuestion" type="text" placeholder="คำถาม (ไม่บังคับ)" style="flex:1; min-width:140px;" />
-            <button type="submit" class="btn-cyan">+ เพิ่มคิวฟรี</button>
-          </form>
-
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <b style="font-size:13px;">รายชื่อที่ใช้สิทธิ์คิวฟรีแล้วในไลฟ์นี้ (<span id="freeUsedCount">0</span> คน)</b>
-            <button class="btn-red" id="resetFreeUsedBtn" style="padding:4px 10px; font-size:12px;">เริ่ม Live ใหม่ (ล้างรายชื่อ)</button>
-          </div>
-          <div class="log-list" id="freeUsedList" style="max-height:160px;"></div>
-        </div>
-
+    <!-- ======================================================
+         TAB 2: PACKAGES & PAYMENT SETTINGS
+         ====================================================== -->
+    <section class="tab-panel" id="panel-payments">
+      <div class="grid-two">
         <div class="card">
           <div class="card-header">
             <div class="card-title">📦 จัดการแพคเกจ &amp; วันเปิดใช้งาน</div>
@@ -328,64 +1147,14 @@
           <form id="addPkgForm" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
             <input id="newPkgName" type="text" placeholder="ชื่อแพคเกจใหม่" required style="flex:1; min-width:160px;" />
             <input id="newPkgPrice" type="number" min="1" placeholder="ราคา (บาท)" required style="width:120px;" />
-            <button type="submit" class="btn-cyan">+ เพิ่มแพคเกจ</button>
+            <button type="submit" class="btn-gold">+ เพิ่มแพคเกจ</button>
           </form>
           <div id="packageList"></div>
         </div>
-      </div>
-
-      <!-- Right Column: Links, Payment Settings, Test, Queue Settings, History -->
-      <div>
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">🔗 ลิงก์สำหรับคนดู &amp; TikTok Live Studio</div>
-            <a href="/overlays" style="text-decoration:none;"><button type="button" class="btn-pink" style="padding:5px 11px;font-size:12px;">✨ เปิดคลัง Overlays ทั้งหมด</button></a>
-          </div>
-          <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">ลิงก์หน้าชำระเงิน QR Code (ปักหมุดให้คนดูคลิก):</div>
-          <div class="overlay-bar">
-            <span class="overlay-url" id="payUrlText"></span>
-            <div style="display:flex; gap:6px;">
-              <button class="btn-green" id="copyPayBtn">คัดลอก</button>
-              <a href="/pay" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button">เปิดดู</button></a>
-            </div>
-          </div>
-          <div style="font-size:12px; color:var(--muted); margin-bottom:4px; margin-top:10px;">ลิงก์ Overlay เฉพาะคิว (TikTok Live Studio → Add Source → Link):</div>
-          <div class="overlay-bar">
-            <span class="overlay-url" id="overlayQueueUrlText"></span>
-            <div style="display:flex; gap:6px;">
-              <button class="btn-cyan" id="copyOverlayQueueBtn">คัดลอก</button>
-              <a href="/overlay-queue" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button">เปิดดู</button></a>
-            </div>
-          </div>
-          <div style="font-size:12px; color:var(--muted); margin-bottom:4px; margin-top:10px;">ลิงก์ Overlay ดูรายการคิว (ชื่อ + ของขวัญ + จำนวน + แยกหน้าไลฟ์/แพคเกจโอน):</div>
-          <div class="overlay-bar">
-            <span class="overlay-url" id="overlayQueueListUrlText"></span>
-            <div style="display:flex; gap:6px;">
-              <button class="btn-cyan" id="copyOverlayQueueListBtn">คัดลอก</button>
-              <a href="/overlay-queue-list" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button">เปิดดู</button></a>
-            </div>
-          </div>
-          <div style="font-size:12px; color:var(--muted); margin-bottom:4px; margin-top:10px;">ลิงก์ Overlay เฉพาะโหลของขวัญ + Top คนให้ของขวัญ (แยกอีก Source):</div>
-          <div class="overlay-bar">
-            <span class="overlay-url" id="overlayJarUrlText"></span>
-            <div style="display:flex; gap:6px;">
-              <button class="btn-cyan" id="copyOverlayJarBtn">คัดลอก</button>
-              <a href="/overlay-jar" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button">เปิดดู</button></a>
-            </div>
-          </div>
-          <div style="font-size:12px; color:var(--muted); margin-bottom:4px; margin-top:10px;">ลิงก์ Overlay รวม (คิว + โหลในหน้าเดียว):</div>
-          <div class="overlay-bar">
-            <span class="overlay-url" id="overlayUrlText"></span>
-            <div style="display:flex; gap:6px;">
-              <button class="btn-ghost" id="copyOverlayBtn">คัดลอก</button>
-              <a href="/overlay" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button">เปิดดู</button></a>
-            </div>
-          </div>
-        </div>
 
         <div class="card">
           <div class="card-header">
-            <div class="card-title">💳 ตั้งค่าบัญชีรับเงิน &amp; ตรวจสลิป</div>
+            <div class="card-title">🏦 ตั้งค่าบัญชีรับเงิน &amp; ตรวจสลิป</div>
           </div>
           <form id="paymentSettingsForm">
             <div class="form-grid">
@@ -422,43 +1191,21 @@
                 <input id="paySlipApiKey" type="password" placeholder="API Key" />
               </label>
             </div>
-            <button type="submit" class="btn-cyan">บันทึกข้อมูลการรับเงิน</button>
+            <button type="submit" class="btn-gold">บันทึกข้อมูลการรับเงิน</button>
           </form>
         </div>
+      </div>
+    </section>
 
+    <!-- ======================================================
+         TAB 3: SYSTEM SETTINGS & FREE QUEUE SETTINGS (Settings-Only)
+         ====================================================== -->
+    <section class="tab-panel" id="panel-settings">
+      <div class="grid-two">
+        <!-- Main Queue & Overlay Settings -->
         <div class="card">
           <div class="card-header">
-            <div class="card-title">🎁 ทดสอบส่งของขวัญ / เพิ่มคิวเอง</div>
-          </div>
-          <form id="simulateForm">
-            <div class="form-grid">
-              <label class="field">
-                ชื่อผู้ใช้ (@username)
-                <input id="simUser" type="text" placeholder="viewer_01" required />
-              </label>
-              <label class="field">
-                ชื่อของขวัญ
-                <input id="simGift" type="text" value="Rose" required />
-              </label>
-              <label class="field">
-                มูลค่า (Coins/ชิ้น)
-                <input id="simCoins" type="number" min="0" value="1" required />
-              </label>
-              <label class="field">
-                จำนวน (ชิ้น)
-                <input id="simCount" type="number" min="1" value="1" required />
-              </label>
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="submit" class="btn-cyan">+ เพิ่มเข้าคิว</button>
-              <button type="button" class="btn-ghost" id="quickRandomBtn">สุ่มคนดูส่งของขวัญ</button>
-            </div>
-          </form>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">⚙️ ตั้งค่าเงื่อนไขคิว</div>
+            <div class="card-title">⚙️ ตั้งค่าเงื่อนไขคิว &amp; ธีม Overlay</div>
           </div>
           <form id="settingsForm">
             <div class="form-grid">
@@ -470,8 +1217,6 @@
                 เฉพาะของขวัญ (คั่นด้วย , หรือเว้นว่าง)
                 <input id="setAllowedGifts" type="text" placeholder="เช่น Rose, Galaxy" />
               </label>
-            </div>
-            <div class="form-grid" style="margin-top:8px;">
               <label class="field form-full">
                 การจัดลำดับคิว
                 <select id="setSortMode">
@@ -481,6 +1226,7 @@
                 </select>
               </label>
             </div>
+
             <label class="checkbox-row">
               <input id="setCaptureChat" type="checkbox" checked />
               ดึงคำถามจากแชทของคนส่งของขวัญอัตโนมัติ
@@ -497,7 +1243,8 @@
               <input id="setShowGiftJar" type="checkbox" checked />
               แสดง Animation โหลแก้วรับของขวัญใน Overlay
             </label>
-            <div class="form-grid" style="margin-top:8px;">
+
+            <div class="form-grid" style="margin-top:12px;">
               <label class="field">
                 ธีม Overlay
                 <select id="setOverlayTheme">
@@ -525,25 +1272,64 @@
                 </select>
               </label>
             </div>
-            <div style="font-size:12px; color:var(--muted); margin:2px 0 6px;">
-              ทางลัดใน OBS: เติม <code>?theme=pixar&amp;layout=vertical</code> ท้ายลิงก์ /overlay เพื่อบังคับธีม/แนวเฉพาะแหล่งภาพนั้น
+            <div style="font-size:12px; color:var(--muted); margin-bottom:12px;">
+              ทางลัดใน OBS: เติม <code>?theme=marmot&amp;layout=vertical</code> ท้ายลิงก์ Overlay เพื่อบังคับธีมเฉพาะแหล่งภาพนั้น
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
-              <button type="submit" class="btn-ghost">บันทึกการตั้งค่า</button>
-              <button type="button" class="btn-ghost" id="resetJarBtn" style="border-color:rgba(254,44,85,0.5); color:#fda4af;">🗑️ Reset ของขวัญในโหล</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="submit" class="btn-gold">บันทึกการตั้งค่า</button>
+              <button type="button" class="btn-red" id="resetJarBtn">🗑️ Reset ของขวัญในโหล</button>
             </div>
           </form>
         </div>
 
-        <div class="card">
+        <!-- Free Queue Settings ONLY (Items are monitored in Unified Queue tab!) -->
+        <div class="card" id="freeQueueCard" style="border-color: rgba(16, 185, 129, 0.35);">
           <div class="card-header">
-            <div class="card-title">ประวัติคิวที่จบแล้ว <span class="badge" id="historyCount">0</span></div>
-            <button class="btn-ghost" id="clearHistoryBtn" style="padding:5px 10px; font-size:12px;">ล้างประวัติ</button>
+            <div class="card-title">
+              🆓 ตั้งค่าระบบคิวฟรี (คนละ 1 ครั้ง/Live)
+              <span class="badge" id="freeStatusBadge">ปิดอยู่</span>
+            </div>
+            <button class="btn-green" id="toggleFreeBtn">▶ เปิดคิวฟรี</button>
           </div>
-          <div class="log-list" id="historyList"></div>
+
+          <p style="font-size:12.5px; color:var(--muted); margin-bottom:14px;">
+            รายการคิวฟรีทั้งหมดจะไปแสดงรวมอยู่ในแท็บ <b style="color:var(--gold-light);">📋 มอนิเตอร์คิว</b> เพื่อความสะดวกในการดูแลคิวทั้งหมดในหน้าเดียว
+          </p>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin-bottom:16px;">
+            <label class="field" style="flex:1; min-width:200px;">
+              คำสั่งแชทสำหรับจองคิวฟรี (คั่นด้วย ,)
+              <input id="freeKeywordInput" type="text" value="!คิว, ขอคิว, คิวฟรี" />
+            </label>
+            <button class="btn-gold" id="saveFreeSettingsBtn">บันทึกคำสั่ง</button>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); margin-bottom:16px;">
+            <span style="font-size:13px; color:var(--text-soft);">คิวฟรีที่กำลังรออยู่ตอนนี้: <b id="freeWaitingCount" style="color:#34d399;">0</b> คิว</span>
+            <button class="btn-ghost" id="clearFreeWaitingBtn" style="padding:5px 11px; font-size:12px;">ล้างเฉพาะคิวฟรีที่รอ</button>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <b style="font-size:13.5px; color:var(--text);">รายชื่อที่ใช้สิทธิ์คิวฟรีแล้วในไลฟ์นี้ (<span id="freeUsedCount">0</span> คน)</b>
+            <button class="btn-red" id="resetFreeUsedBtn" style="padding:5px 10px; font-size:12px;">เริ่ม Live ใหม่ (ล้างรายชื่อ)</button>
+          </div>
+          <div class="log-list" id="freeUsedList" style="max-height:240px;"></div>
         </div>
       </div>
-    </div>
+    </section>
+
+    <!-- ======================================================
+         TAB 4: QUEUE HISTORY
+         ====================================================== -->
+    <section class="tab-panel" id="panel-history">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📜 ประวัติคิวที่จบแล้ว</div>
+          <button class="btn-ghost" id="clearHistoryBtn" style="padding:6px 12px; font-size:12.5px;">ล้างประวัติ</button>
+        </div>
+        <div class="log-list" id="historyList"></div>
+      </div>
+    </section>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -554,7 +1340,9 @@
     let appState = {
       current: null, waiting: [], history: [], isPaused: false,
       settings: {}, packages: [], paymentSettings: {}, pendingSlips: [],
+      freeQueue: { enabled: false, keyword: '!คิว, ขอคิว, คิวฟรี', current: null, waiting: [], usedUsers: [] },
     };
+    let queueFilter = 'all'; // 'all' | 'paid' | 'free'
 
     const overlayUrl = `${window.location.origin}/overlay`;
     const overlayQueueUrl = `${window.location.origin}/overlay-queue`;
@@ -566,6 +1354,30 @@
     document.getElementById('overlayQueueListUrlText').textContent = overlayQueueListUrl;
     document.getElementById('overlayJarUrlText').textContent = overlayJarUrl;
     document.getElementById('payUrlText').textContent = payUrl;
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.tab === tabId);
+      });
+      document.querySelectorAll('.tab-panel').forEach((p) => {
+        p.classList.toggle('active', p.id === `panel-${tabId}`);
+      });
+    }
+
+    function setQueueFilter(f) {
+      queueFilter = f;
+      document.querySelectorAll('.filter-pill').forEach((p) => {
+        p.classList.toggle('active', p.dataset.filter === f);
+      });
+      renderState();
+    }
+
+    function setSimMode(mode) {
+      document.getElementById('simulateForm').style.display = mode === 'paid' ? 'block' : 'none';
+      document.getElementById('freeJoinForm').style.display = mode === 'free' ? 'block' : 'none';
+      document.getElementById('simModePaidBtn').classList.toggle('active', mode === 'paid');
+      document.getElementById('simModeFreeBtn').classList.toggle('active', mode === 'free');
+    }
 
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -596,12 +1408,12 @@
     function renderItemBadge(item) {
       if (item.source === 'transfer') {
         const price = Number(item.amountBaht || 0).toLocaleString();
-        return `💎 ${escapeHtml(item.packageName || item.giftName)} • <span style="color:var(--amber);">${price} บาท</span>`;
+        return `💳 ${escapeHtml(item.packageName || item.giftName)} • <span style="color:var(--gold-light);">${price} บาท</span>`;
       }
       const iconHtml = item.giftPictureUrl
-        ? `<img src="${escapeHtml(item.giftPictureUrl)}" alt="" style="width:20px;height:20px;object-fit:contain;vertical-align:middle;border-radius:4px;" onerror="this.outerHTML='🎁'" />`
+        ? `<img src="${escapeHtml(item.giftPictureUrl)}" alt="" style="width:18px;height:18px;object-fit:contain;vertical-align:middle;border-radius:4px;" onerror="this.outerHTML='🎁'" />`
         : '🎁';
-      return `<span style="display:inline-flex;align-items:center;gap:6px;">${iconHtml}<span>${escapeHtml(item.giftName)} x${item.repeatCount} (${item.totalCoins} 🪙)</span></span>`;
+      return `<span style="display:inline-flex;align-items:center;gap:5px;">${iconHtml}<span>${escapeHtml(item.giftName)} x${item.repeatCount} (${item.totalCoins} 🪙)</span></span>`;
     }
 
     function renderTikTokStatus(status) {
@@ -612,7 +1424,7 @@
 
       dot.className = 'dot ' + (status.state || '');
       if (status.state === 'connected') {
-        text.textContent = `เชื่อมต่อแล้ว: @${status.username} (คนดู ${status.viewerCount || 0})`;
+        text.textContent = `@${status.username} • คนดู ${status.viewerCount || 0}`;
         connectBtn.disabled = false; disconnectBtn.disabled = false;
       } else if (status.state === 'connecting') {
         text.textContent = `กำลังเชื่อมต่อ @${status.username}...`;
@@ -627,8 +1439,21 @@
     }
 
     function renderState() {
-      // Pending Slips
+      const fq = appState.freeQueue || { enabled: false, keyword: '!คิว, ขอคิว, คิวฟรี', current: null, waiting: [], usedUsers: [] };
       const pending = appState.pendingSlips || [];
+      const paidWaiting = appState.waiting || [];
+      const freeWaiting = fq.waiting || [];
+      const totalWaitingAll = paidWaiting.length + freeWaiting.length;
+
+      // KPI Strip & Tab Counters
+      document.getElementById('tabQueueCount').textContent = (appState.current ? 1 : 0) + (fq.current ? 1 : 0) + totalWaitingAll;
+      document.getElementById('kpiTotalWaiting').textContent = totalWaitingAll;
+      document.getElementById('kpiPendingSlips').textContent = pending.length;
+      document.getElementById('kpiPendingSlips').style.color = pending.length > 0 ? 'var(--amber)' : 'var(--text)';
+      document.getElementById('kpiFreeStatus').textContent = fq.enabled ? 'เปิดอยู่' : 'ปิดอยู่';
+      document.getElementById('kpiFreeStatus').style.color = fq.enabled ? '#34d399' : 'var(--muted)';
+
+      // Pending Slips
       const pendingCard = document.getElementById('pendingSlipsCard');
       document.getElementById('pendingCount').textContent = pending.length;
       if (pending.length > 0) {
@@ -637,12 +1462,12 @@
           <div class="slip-card">
             ${s.slipImageDataUrl ? `<img class="slip-thumb" src="${s.slipImageDataUrl}" onclick="window.open('${s.slipImageDataUrl}','_blank')" title="คลิกเพื่อดูภาพใหญ่" />` : ''}
             <div style="flex:1; min-width:0;">
-              <div style="font-weight:700; font-size:15px;">@${escapeHtml(s.uniqueId)} — <span style="color:var(--amber);">${escapeHtml(s.packageName)} (${Number(s.amountBaht).toLocaleString()} บาท)</span></div>
+              <div style="font-weight:700; font-size:15px;">@${escapeHtml(s.uniqueId)} — <span style="color:var(--gold-light);">${escapeHtml(s.packageName)} (${Number(s.amountBaht).toLocaleString()} บาท)</span></div>
               <div style="font-size:12px; color:var(--muted); margin-top:2px;">${escapeHtml(s.verifyMessage)} • ${formatTime(s.createdAt)}</div>
-              ${s.note ? `<div style="font-size:12px; color:var(--cyan); margin-top:2px;">หมายเหตุ: ${escapeHtml(s.note)}</div>` : ''}
-              <div style="display:flex; gap:8px; margin-top:8px;">
-                <button class="btn-green" style="padding:6px 12px; font-size:13px;" onclick="approveSlip('${s.id}')">✓ อนุมัติเข้าคิว</button>
-                <button class="btn-red" style="padding:6px 12px; font-size:13px;" onclick="rejectSlip('${s.id}')">✕ ปฏิเสธ</button>
+              ${s.note ? `<div class="q-question-box" style="margin-top:6px; font-size:15px;">📝 ${escapeHtml(s.note)}</div>` : ''}
+              <div style="display:flex; gap:8px; margin-top:10px;">
+                <button class="btn-green" style="padding:6px 14px; font-size:13px;" onclick="approveSlip('${s.id}')">✓ อนุมัติเข้าคิว</button>
+                <button class="btn-red" style="padding:6px 14px; font-size:13px;" onclick="rejectSlip('${s.id}')">✕ ปฏิเสธ</button>
               </div>
             </div>
           </div>
@@ -651,78 +1476,181 @@
         pendingCard.style.display = 'none';
       }
 
-      // Current
+      // Active Queue Hero (Unified Paid Current + Free Current)
       const curEl = document.getElementById('currentContainer');
       const c = appState.current;
-      if (!c) {
-        const hasWaiting = appState.waiting.length > 0;
-        curEl.innerHTML = `
+      const fc = fq.current;
+      let currentHtml = '';
+
+      if (!c && !fc) {
+        currentHtml = `
           <div class="current-empty">
-            <div style="font-size:15px; margin-bottom:10px;">ยังไม่มีคิวที่กำลังดำเนินการ</div>
-            ${hasWaiting ? `<button class="btn-green" onclick="nextQueue()">▶ เริ่มรันคิวถัดไป (#1)</button>` : `<div style="font-size:12px;">รอคนดูส่งของขวัญ หรือโอนจองคิวผ่านลิงก์ /pay</div>`}
+            <div style="font-size:15.5px; color:var(--text-soft); margin-bottom:10px;">ยังไม่มีคิวที่กำลังดำเนินการ</div>
+            <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+              ${paidWaiting.length > 0 ? `<button class="btn-green" onclick="nextQueue()">▶ เริ่มคิวเปย์/โอน (#1)</button>` : ''}
+              ${freeWaiting.length > 0 ? `<button class="btn-cyan" onclick="nextFreeQueue()">▶ เริ่มคิวฟรี (F1)</button>` : ''}
+              ${paidWaiting.length === 0 && freeWaiting.length === 0 ? `<div style="font-size:12.5px;">รอคนดูส่งของขวัญ โอนจองคิวผ่าน /pay หรือจองคิวฟรี</div>` : ''}
+            </div>
           </div>
         `;
       } else {
-        const initial = escapeHtml((c.nickname || c.uniqueId || '?')[0].toUpperCase());
-        const avatarHtml = c.profilePictureUrl ? `<img src="${escapeHtml(c.profilePictureUrl)}" alt="" />` : initial;
-        curEl.innerHTML = `
-          <div class="current-box">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
-              <div class="user-row">
-                <div class="avatar">${avatarHtml}</div>
-                <div class="user-meta">
-                  <h2>${escapeHtml(c.nickname)}</h2>
-                  <div class="sub">@${escapeHtml(c.uniqueId)} • เริ่มคิว ${formatTime(c.startedAt)}</div>
-                  <div class="sub" style="color:var(--cyan); margin-top:4px;">
-                    ${c.note ? `📝 คำถาม: ${escapeHtml(c.note)}` : '<span style="color:var(--muted);">ยังไม่มีคำถาม (รอพิมพ์ในแชท...)</span>'}
-                    <button class="icon-btn" style="padding:2px 6px; margin-left:6px; font-size:11px;" onclick="editNote('${c.id}')">✏️</button>
+        if (c) {
+          const initial = escapeHtml((c.nickname || c.uniqueId || '?')[0].toUpperCase());
+          const avatarHtml = c.profilePictureUrl ? `<img src="${escapeHtml(c.profilePictureUrl)}" alt="" />` : initial;
+          const srcPill = c.source === 'transfer'
+            ? `<span class="src-tag src-transfer">💳 แพคเกจโอน</span>`
+            : `<span class="src-tag src-tiktok">🎁 ของขวัญ TikTok</span>`;
+
+          currentHtml += `
+            <div class="current-box">
+              <div class="current-top">
+                <div class="user-row">
+                  <div class="avatar">${avatarHtml}</div>
+                  <div class="user-meta">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <h2>${escapeHtml(c.nickname)}</h2>
+                      ${srcPill}
+                    </div>
+                    <div class="sub">@${escapeHtml(c.uniqueId)} • เริ่มคิว ${formatTime(c.startedAt)}</div>
+                  </div>
+                </div>
+                <div class="gift-chip">${renderItemBadge(c)}</div>
+              </div>
+
+              <div class="question-hero">
+                <div style="min-width:0; flex:1;">
+                  <div class="question-hero-label">📝 คำถามจากผู้ชม</div>
+                  ${c.note
+                    ? `<div class="question-hero-text">${escapeHtml(c.note)}</div>`
+                    : `<div class="question-hero-empty">ยังไม่มีคำถาม (รอพิมพ์ในแชท...)</div>`}
+                </div>
+                <button class="icon-btn" onclick="editNote('${c.id}')" title="แก้ไขคำถาม">✏️ แก้ไข</button>
+              </div>
+
+              <div class="current-actions">
+                <button class="btn-green btn-next-big" onclick="nextQueue()">
+                  ✓ จบคิว &amp; รันคิวถัดไป ${paidWaiting.length > 0 ? `(${paidWaiting.length} รออยู่)` : ''}
+                </button>
+                <button class="btn-amber" onclick="skipCurrent()" ${paidWaiting.length === 0 ? 'disabled' : ''} title="สลับคิวนี้ไปต่อหลังคิวถัดไป">⏭ ข้าม</button>
+                <button class="btn-ghost" onclick="finishCurrentOnly()">จบคิวนี้ (พักก่อน)</button>
+              </div>
+            </div>
+          `;
+        }
+
+        if (fc) {
+          const fInit = escapeHtml((fc.nickname || fc.uniqueId || 'F')[0].toUpperCase());
+          currentHtml += `
+            <div class="current-box is-free-active">
+              <div class="current-top">
+                <div class="user-row">
+                  <div class="avatar" style="border-color:var(--emerald); color:#34d399;">${fInit}</div>
+                  <div class="user-meta">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <h2>${escapeHtml(fc.nickname)}</h2>
+                      <span class="src-tag src-free">🆓 คิวฟรี (กำลังดู)</span>
+                    </div>
+                    <div class="sub">@${escapeHtml(fc.uniqueId)} • เริ่มคิว ${formatTime(fc.startedAt)}</div>
                   </div>
                 </div>
               </div>
-              <div class="gift-chip">${renderItemBadge(c)}</div>
-            </div>
-            <div class="current-actions">
-              <button class="btn-green btn-next-big" onclick="nextQueue()">
-                ✓ จบคิว &amp; รันคิวถัดไป ${appState.waiting.length > 0 ? `(${appState.waiting.length} รออยู่)` : ''}
-              </button>
-              <button class="btn-amber" onclick="skipCurrent()" ${appState.waiting.length === 0 ? 'disabled' : ''} title="สลับคิวนี้ไปต่อหลังคิวถัดไป">⏭ ข้าม</button>
-              <button class="btn-ghost" onclick="finishCurrentOnly()">จบคิวนี้ (พักก่อน)</button>
-            </div>
-          </div>
-        `;
-      }
 
-      // Pause
+              <div class="question-hero" style="border-color:rgba(16,185,129,0.35); border-left-color:#34d399; background:rgba(16,185,129,0.08);">
+                <div style="min-width:0; flex:1;">
+                  <div class="question-hero-label" style="color:#34d399;">📝 คำถามคิวฟรี</div>
+                  ${fc.note
+                    ? `<div class="question-hero-text">${escapeHtml(fc.note)}</div>`
+                    : `<div class="question-hero-empty">ยังไม่มีคำถาม (รอพิมพ์ในแชท...)</div>`}
+                </div>
+                <button class="icon-btn" onclick="editFreeNote('${fc.id}')" title="แก้ไขคำถามคิวฟรี">✏️ แก้ไข</button>
+              </div>
+
+              <div class="current-actions">
+                <button class="btn-green btn-next-big" onclick="nextFreeQueue()">
+                  ✓ จบคิวฟรี &amp; รันคิวฟรีถัดไป ${freeWaiting.length > 0 ? `(${freeWaiting.length} รออยู่)` : ''}
+                </button>
+                <button class="btn-ghost" onclick="finishFreeCurrentOnly()">จบคิวฟรีนี้ (พักก่อน)</button>
+              </div>
+            </div>
+          `;
+        }
+      }
+      curEl.innerHTML = currentHtml;
+
+      // Pause Button
       document.getElementById('pauseBadge').style.display = appState.isPaused ? 'inline-block' : 'none';
       const pauseBtn = document.getElementById('pauseBtn');
       pauseBtn.textContent = appState.isPaused ? '▶ เปิดรับคิว' : '⏸ พักรับคิว';
       pauseBtn.className = appState.isPaused ? 'btn-green' : 'btn-amber';
 
-      // Waiting
-      document.getElementById('waitingCount').textContent = appState.waiting.length;
+      // Unified Waiting List (Paid + Transfer + Free Queue merged!)
+      document.getElementById('waitingCount').textContent = totalWaitingAll;
       const waitEl = document.getElementById('waitingList');
-      if (appState.waiting.length === 0) {
-        waitEl.innerHTML = `<div style="text-align:center; color:var(--muted); padding:20px; font-size:13px;">ไม่มีคิวที่รออยู่</div>`;
-      } else {
-        waitEl.innerHTML = appState.waiting.map((item, idx) => `
-          <div class="queue-item ${item.source === 'transfer' ? 'transfer' : ''}">
-            <div class="queue-left">
-              <div class="q-num">#${idx + 1}</div>
-              <div class="q-info">
-                <div class="q-name">${escapeHtml(item.nickname)} <span style="color:var(--muted); font-weight:400;">@${escapeHtml(item.uniqueId)}</span></div>
-                <div class="q-gift">${renderItemBadge(item)} • ${formatTime(item.createdAt)}</div>
-                ${item.note ? `<div class="q-gift" style="color:var(--cyan); margin-top:2px;">📝 ${escapeHtml(item.note)}</div>` : ''}
+      const showPaid = queueFilter === 'all' || queueFilter === 'paid';
+      const showFree = queueFilter === 'all' || queueFilter === 'free';
+
+      const rowsHtml = [];
+
+      if (showPaid) {
+        paidWaiting.forEach((item, idx) => {
+          const isTransfer = item.source === 'transfer';
+          const srcTag = isTransfer
+            ? `<span class="src-tag src-transfer">💳 แพคเกจโอน</span>`
+            : `<span class="src-tag src-tiktok">🎁 ของขวัญ TikTok</span>`;
+          rowsHtml.push(`
+            <div class="queue-item ${isTransfer ? 'transfer' : ''}">
+              <div class="queue-left">
+                <div class="q-num">#${idx + 1}</div>
+                <div class="q-info">
+                  <div class="q-head">
+                    <span class="q-name">${escapeHtml(item.nickname)}</span>
+                    <span class="q-handle">@${escapeHtml(item.uniqueId)}</span>
+                    ${srcTag}
+                  </div>
+                  <div class="q-meta">${renderItemBadge(item)} • ${formatTime(item.createdAt)}</div>
+                  ${item.note ? `<div class="q-question-box">📝 ${escapeHtml(item.note)}</div>` : ''}
+                </div>
+              </div>
+              <div class="q-actions">
+                <button class="icon-btn" title="แก้ไขคำถาม" onclick="editNote('${item.id}')">✏️</button>
+                <button class="icon-btn" title="เลื่อนขึ้น" onclick="moveItem('${item.id}', 'up')" ${idx === 0 ? 'disabled' : ''}>▲</button>
+                <button class="icon-btn" title="เลื่อนลง" onclick="moveItem('${item.id}', 'down')" ${idx === paidWaiting.length - 1 ? 'disabled' : ''}>▼</button>
+                <button class="icon-btn danger" title="ลบคิว" onclick="removeItem('${item.id}')">✕</button>
               </div>
             </div>
-            <div class="q-actions">
-              <button class="icon-btn" title="แก้ไขคำถาม" onclick="editNote('${item.id}')">✏️</button>
-              <button class="icon-btn" onclick="moveItem('${item.id}', 'up')" ${idx === 0 ? 'disabled' : ''}>▲</button>
-              <button class="icon-btn" onclick="moveItem('${item.id}', 'down')" ${idx === appState.waiting.length - 1 ? 'disabled' : ''}>▼</button>
-              <button class="icon-btn danger" onclick="removeItem('${item.id}')">✕</button>
-            </div>
-          </div>
-        `).join('');
+          `);
+        });
       }
+
+      if (showFree) {
+        freeWaiting.forEach((item, idx) => {
+          rowsHtml.push(`
+            <div class="queue-item free-item">
+              <div class="queue-left">
+                <div class="q-num">F${idx + 1}</div>
+                <div class="q-info">
+                  <div class="q-head">
+                    <span class="q-name">${escapeHtml(item.nickname)}</span>
+                    <span class="q-handle">@${escapeHtml(item.uniqueId)}</span>
+                    <span class="src-tag src-free">🆓 คิวฟรี</span>
+                  </div>
+                  <div class="q-meta">จองคิวฟรีผ่านแชท • ${formatTime(item.createdAt)}</div>
+                  ${item.note ? `<div class="q-question-box" style="border-color:rgba(16,185,129,0.35); background:rgba(16,185,129,0.09); color:#d1fae5;">📝 ${escapeHtml(item.note)}</div>` : ''}
+                </div>
+              </div>
+              <div class="q-actions">
+                ${idx === 0 && !fc ? `<button class="icon-btn" style="color:#34d399; border-color:rgba(16,185,129,0.4);" title="เริ่มคิวฟรีนี้" onclick="nextFreeQueue()">▶</button>` : ''}
+                <button class="icon-btn" title="แก้ไขคำถามคิวฟรี" onclick="editFreeNote('${item.id}')">✏️</button>
+                <button class="icon-btn danger" title="ลบคิวฟรี" onclick="removeFreeItem('${item.id}')">✕</button>
+              </div>
+            </div>
+          `);
+        });
+      }
+
+      waitEl.innerHTML = rowsHtml.length === 0
+        ? `<div style="text-align:center; color:var(--muted); padding:28px 12px; font-size:13.5px;">ไม่มีคิวที่รออยู่ในหมวดนี้</div>`
+        : rowsHtml.join('');
 
       // Packages
       const pkgList = document.getElementById('packageList');
@@ -733,10 +1661,10 @@
           <div class="pkg-row">
             <div class="pkg-top">
               <div>
-                <b>${escapeHtml(p.name)}</b> — <span style="color:var(--amber); font-weight:700;">${Number(p.price).toLocaleString()} บาท</span>
+                <b style="font-size:14.5px;">${escapeHtml(p.name)}</b> — <span style="color:var(--gold-light); font-weight:700;">${Number(p.price).toLocaleString()} บาท</span>
               </div>
               <div style="display:flex; gap:6px; align-items:center;">
-                <button class="icon-btn" style="${p.enabled ? 'color:var(--green); border-color:var(--green);' : 'color:var(--muted);'}" onclick="togglePkg('${p.id}', ${!p.enabled})">
+                <button class="icon-btn" style="${p.enabled ? 'color:#34d399; border-color:rgba(16,185,129,0.45);' : 'color:var(--muted);'}" onclick="togglePkg('${p.id}', ${!p.enabled})">
                   ${p.enabled ? 'เปิดอยู่' : 'ปิดอยู่'}
                 </button>
                 <button class="icon-btn danger" onclick="deletePkg('${p.id}')">ลบ</button>
@@ -775,84 +1703,38 @@
       document.getElementById('setOverlayNoteSize').value = s.overlayNoteSize || 'xlarge';
 
       // History
-      document.getElementById('historyCount').textContent = appState.history.length;
+      document.getElementById('historyCount').textContent = (appState.history || []).length;
       const histEl = document.getElementById('historyList');
-      histEl.innerHTML = appState.history.length === 0
-        ? `<div style="text-align:center; color:var(--muted); padding:12px;">ยังไม่มีประวัติ</div>`
-        : appState.history.slice(0, 30).map((h) => `
+      histEl.innerHTML = (appState.history || []).length === 0
+        ? `<div style="text-align:center; color:var(--muted); padding:20px;">ยังไม่มีประวัติ</div>`
+        : appState.history.slice(0, 50).map((h) => `
           <div class="log-item">
             <span>
-              <b style="color:${h.status === 'skipped' ? 'var(--amber)' : 'var(--green)'}">[${h.status === 'skipped' ? 'ข้าม' : 'เสร็จสิ้น'}]</b>
+              <b style="color:${h.status === 'skipped' ? 'var(--amber)' : '#34d399'}">[${h.status === 'skipped' ? 'ข้าม' : 'เสร็จสิ้น'}]</b>
               @${escapeHtml(h.uniqueId)} — ${h.source === 'transfer' ? `${escapeHtml(h.packageName)} (${h.amountBaht}฿)` : `${escapeHtml(h.giftName)} x${h.repeatCount}`}
             </span>
-            <span style="color:var(--muted);">${formatTime(h.finishedAt)}</span>
+            <span style="color:var(--muted); font-size:12px;">${formatTime(h.finishedAt)}</span>
           </div>
         `).join('');
 
-      // Free Queue
-      const fq = appState.freeQueue || { enabled: false, keyword: '!คิว, ขอคิว, คิวฟรี', current: null, waiting: [], usedUsers: [] };
+      // Free Queue Settings Section (Settings-Only)
       const freeBadge = document.getElementById('freeStatusBadge');
       const toggleFreeBtn = document.getElementById('toggleFreeBtn');
       freeBadge.textContent = fq.enabled ? 'เปิดรับคิวฟรีอยู่' : 'ปิดอยู่';
-      freeBadge.style.color = fq.enabled ? 'var(--green)' : 'var(--muted)';
+      freeBadge.style.color = fq.enabled ? '#34d399' : 'var(--muted)';
       toggleFreeBtn.textContent = fq.enabled ? '⏸ ปิดคิวฟรี' : '▶ เปิดคิวฟรี';
       toggleFreeBtn.className = fq.enabled ? 'btn-amber' : 'btn-green';
       document.getElementById('freeKeywordInput').value = fq.keyword || '!คิว, ขอคิว, คิวฟรี';
-
-      const freeCurBox = document.getElementById('freeCurrentBox');
-      if (!fq.current) {
-        freeCurBox.innerHTML = fq.waiting.length > 0
-          ? `<div class="current-empty" style="padding:14px;"><button class="btn-green" onclick="nextFreeQueue()">▶ เริ่มคิวฟรี #1</button></div>`
-          : `<div class="current-empty" style="padding:14px; font-size:13px;">ยังไม่มีคิวฟรีที่กำลังดำเนินการ</div>`;
-      } else {
-        const fc = fq.current;
-        freeCurBox.innerHTML = `
-          <div class="current-box" style="padding:12px; gap:10px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-              <div>
-                <b style="font-size:16px;">🆓 ${escapeHtml(fc.nickname)}</b> <span style="color:var(--muted); font-size:13px;">@${escapeHtml(fc.uniqueId)}</span>
-                <div style="font-size:12px; color:var(--cyan); margin-top:2px;">
-                  ${fc.note ? `📝 คำถาม: ${escapeHtml(fc.note)}` : '<span style="color:var(--muted);">ยังไม่มีคำถาม</span>'}
-                  <button class="icon-btn" style="padding:1px 6px; font-size:11px; margin-left:4px;" onclick="editFreeNote('${fc.id}')">✏️</button>
-                </div>
-              </div>
-              <div style="display:flex; gap:6px;">
-                <button class="btn-green" style="padding:7px 12px; font-size:13px;" onclick="nextFreeQueue()">✓ จบคิวฟรี &amp; ถัดไป</button>
-                <button class="btn-ghost" style="padding:7px 10px; font-size:13px;" onclick="finishFreeCurrentOnly()">พัก</button>
-              </div>
-            </div>
-          </div>
-        `;
-      }
-
-      document.getElementById('freeWaitingCount').textContent = fq.waiting.length;
-      const freeWaitEl = document.getElementById('freeWaitingList');
-      freeWaitEl.innerHTML = fq.waiting.length === 0
-        ? `<div style="text-align:center; color:var(--muted); padding:10px; font-size:12px;">ไม่มีคิวฟรีรอ</div>`
-        : fq.waiting.map((item, idx) => `
-          <div class="queue-item">
-            <div class="queue-left">
-              <div class="q-num">#${idx + 1}</div>
-              <div class="q-info">
-                <div class="q-name">${escapeHtml(item.nickname)} <span style="color:var(--muted); font-weight:400;">@${escapeHtml(item.uniqueId)}</span></div>
-                <div class="q-gift">${item.note ? `📝 ${escapeHtml(item.note)}` : 'คิวฟรี'} • ${formatTime(item.createdAt)}</div>
-              </div>
-            </div>
-            <div class="q-actions">
-              <button class="icon-btn" onclick="editFreeNote('${item.id}')">✏️</button>
-              <button class="icon-btn danger" onclick="removeFreeItem('${item.id}')">✕</button>
-            </div>
-          </div>
-        `).join('');
+      document.getElementById('freeWaitingCount').textContent = freeWaiting.length;
 
       const used = fq.usedUsers || [];
       document.getElementById('freeUsedCount').textContent = used.length;
       document.getElementById('freeUsedList').innerHTML = used.length === 0
-        ? `<div style="text-align:center; color:var(--muted); padding:10px;">ยังไม่มีคนใช้สิทธิ์คิวฟรีในไลฟ์นี้</div>`
+        ? `<div style="text-align:center; color:var(--muted); padding:14px; font-size:12.5px;">ยังไม่มีคนใช้สิทธิ์คิวฟรีในไลฟ์นี้</div>`
         : used.map((u) => `
           <div class="log-item">
-            <span>✅ <b>@${escapeHtml(u.uniqueId)}</b>${u.question ? ` — ${escapeHtml(u.question)}` : ''}</span>
-            <span style="color:var(--muted);">${formatTime(u.usedAt)}</span>
+            <span>✅ <b>@${escapeHtml(u.uniqueId)}</b>${u.question ? ` — <span style="color:#fef3c7;">${escapeHtml(u.question)}</span>` : ''}</span>
+            <span style="color:var(--muted); font-size:12px;">${formatTime(u.usedAt)}</span>
           </div>
         `).join('');
     }
@@ -873,12 +1755,8 @@
     async function approveSlip(id) { await api(`/api/slips/${id}/approve`); showToast('อนุมัติสลิปและนำเข้าคิวแล้ว'); }
     async function rejectSlip(id) { if (confirm('ปฏิเสธสลิปนี้?')) await api(`/api/slips/${id}/reject`); }
 
-    async function togglePkg(id, enabled) {
-      await api(`/api/packages/${id}`, 'PUT', { enabled });
-    }
-    async function deletePkg(id) {
-      if (confirm('ลบแพคเกจนี้ใช่หรือไม่?')) await api(`/api/packages/${id}`, 'DELETE');
-    }
+    async function togglePkg(id, enabled) { await api(`/api/packages/${id}`, 'PUT', { enabled }); }
+    async function deletePkg(id) { if (confirm('ลบแพคเกจนี้ใช่หรือไม่?')) await api(`/api/packages/${id}`, 'DELETE'); }
     async function togglePkgDay(id, dayIdx) {
       const pkg = (appState.packages || []).find((p) => p.id === id);
       if (!pkg) return;
@@ -930,9 +1808,12 @@
     });
 
     document.getElementById('clearWaitingBtn').addEventListener('click', async () => {
-      if (appState.waiting.length === 0) return;
+      const hasPaid = (appState.waiting || []).length > 0;
+      const hasFree = (appState.freeQueue?.waiting || []).length > 0;
+      if (!hasPaid && !hasFree) return;
       if (confirm('ต้องการล้างคิวที่รออยู่ทั้งหมดใช่หรือไม่?')) {
-        await api('/api/queue/clear');
+        if (hasPaid) await api('/api/queue/clear');
+        if (hasFree && queueFilter !== 'paid') await api('/api/free-queue/clear');
         showToast('ล้างคิวรอทั้งหมดแล้ว');
       }
     });
@@ -1026,7 +1907,7 @@
       else if (evt.reason) showToast(`⚠️ @${evt.gift.uniqueId} ส่ง ${evt.gift.giftName} แต่ไม่เข้าคิว: ${evt.reason}`);
     });
     socket.on('transfer:queued', (evt) => {
-      if (evt?.item) showToast(`💎 @${evt.item.uniqueId} โอน ${evt.item.packageName} (${evt.item.amountBaht}฿) เข้าคิวแล้ว!`);
+      if (evt?.item) showToast(`💳 @${evt.item.uniqueId} โอน ${evt.item.packageName} (${evt.item.amountBaht}฿) เข้าคิวแล้ว!`);
     });
     socket.on('slip:pending', (evt) => {
       if (evt?.pending) showToast(`🧾 มีสลิปใหม่รอตรวจสอบจาก @${evt.pending.uniqueId} (${evt.pending.amountBaht}฿)`);
@@ -1038,7 +1919,7 @@
 
     // Free Queue Actions
     async function nextFreeQueue() { await api('/api/free-queue/next'); showToast('เลื่อนคิวฟรีถัดไปแล้ว'); }
-    async function finishFreeCurrentOnly() { await api('/api/free-queue/finish-current'); }
+    async function finishFreeCurrentOnly() { await api('/api/free-queue/finish-current'); showToast('จบคิวฟรีปัจจุบันแล้ว'); }
     async function removeFreeItem(id) { await api(`/api/free-queue/waiting/${id}`, 'DELETE'); }
     async function editFreeNote(id) {
       const fq = appState.freeQueue || {};
@@ -1046,6 +1927,7 @@
       const val = prompt('แก้ไขคำถามคิวฟรี:', target?.note || '');
       if (val === null) return;
       await api(`/api/free-queue/item/${id}/note`, 'PUT', { note: val });
+      showToast('บันทึกคำถามคิวฟรีแล้ว');
     }
 
     document.getElementById('toggleFreeBtn').addEventListener('click', async () => {
@@ -1088,4 +1970,5 @@
     });
   </script>
 </body>
+
 </html>
