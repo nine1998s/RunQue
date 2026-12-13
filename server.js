@@ -3,11 +3,9 @@ const path = require('path');
 const express = require('express');
 const multer = require('multer');
 const { Server } = require('socket.io');
-const QueueManager = require('./src/queueManager');
-const TikTokService = require('./src/tiktokService');
-const OverlayHub = require('./src/overlayHub');
-const Tik59Hub = require('./src/tik59Hub');
 const { generatePromptPayQR, verifySlip } = require('./src/paymentService');
+const { SupabaseStore, isSupabaseConfigured, SUPABASE_URL } = require('./src/supabaseStore');
+const TenantManager = require('./src/tenantManager');
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -23,83 +21,84 @@ const upload = multer({
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-const queueManager = new QueueManager((queueState) => {
-  io.emit('state:update', queueState);
-});
+const supabaseStore = new SupabaseStore();
+const tenantManager = new TenantManager({ io, supabaseStore });
 
-const overlayHub = new OverlayHub({
-  onBroadcast: (event, payload) => {
-    io.emit(event, payload);
-  },
-});
+function parseCookies(cookieHeader) {
+  const out = {};
+  if (!cookieHeader) return out;
+  cookieHeader.split(';').forEach((part) => {
+    const idx = part.indexOf('=');
+    if (idx === -1) return;
+    const k = part.slice(0, idx).trim();
+    const v = part.slice(idx + 1).trim();
+    if (k) out[k] = decodeURIComponent(v);
+  });
+  return out;
+}
 
-const tik59Hub = new Tik59Hub({
-  onBroadcast: (event, payload) => {
-    io.emit(event, payload);
-  },
-});
+function extractToken(req) {
+  const auth = req.headers.authorization || '';
+  if (auth.startsWith('Bearer ')) return auth.slice(7).trim();
+  const cookies = parseCookies(req.headers.cookie);
+  return cookies.aqt_token || null;
+}
 
-const tiktokService = new TikTokService({
-  onGift: (gift) => {
-    const result = queueManager.enqueueGift(gift);
-    queueManager.recordJarGift(gift);
-    overlayHub.handleGift(gift);
-    tik59Hub.handleGift(gift);
-    io.emit('gift:received', {
-      gift,
-      added: result.added,
-      reason: result.reason || null,
-      item: result.item || null,
-      timestamp: new Date().toISOString(),
-    });
-  },
-  onGiftStreak: (gift) => {
-    overlayHub.handleGiftStreak(gift);
-  },
-  onChat: (chat) => {
-    queueManager.attachChatQuestion(chat);
-    overlayHub.handleChat(chat);
-    tik59Hub.handleChat(chat);
-    const freeRes = queueManager.handleFreeQueueChat(chat);
-    if (freeRes.matched) {
-      io.emit('free:joined', {
-        uniqueId: chat.uniqueId,
-        added: freeRes.added,
-        reason: freeRes.reason || null,
-        item: freeRes.item || null,
-      });
+function setAuthCookie(res, token) {
+  const maxAge = 7 * 24 * 60 * 60;
+  const secureFlag = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  res.setHeader(
+    'Set-Cookie',
+    `aqt_token=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secureFlag}`
+  );
+}
+
+function clearAuthCookie(res) {
+  res.setHeader('Set-Cookie', 'aqt_token=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
+}
+
+async function requireAuth(req, res, next) {
+  try {
+    const token = extractToken(req);
+    const user = await supabaseStore.verifyToken(token);
+    if (!user) {
+      return res.status(401).json({ ok: false, error: 'กรุณาเข้าสู่ระบบก่อนใช้งาน' });
     }
-  },
-  onLike: (like) => {
-    overlayHub.handleLike(like);
-    tik59Hub.handleLike(like);
-  },
-  onFollow: (follow) => {
-    overlayHub.handleFollow(follow);
-    tik59Hub.handleFollow(follow);
-  },
-  onShare: (share) => {
-    overlayHub.handleShare(share);
-    tik59Hub.handleShare(share);
-  },
-  onMember: (member) => {
-    overlayHub.handleMember(member);
-    tik59Hub.handleMember(member);
-  },
-  onSubscribe: (sub) => {
-    overlayHub.handleSubscribe(sub);
-  },
-  onStatus: (status) => {
-    overlayHub.handleStatus(status);
-    io.emit('tiktok:status', status);
-  },
+    const profile = await supabaseStore.getOrCreateProfile(user);
+    if (profile && profile.is_active === false) {
+      return res.status(403).json({ ok: false, error: 'บัญชีนี้ถูกระงับการใช้งาน' });
+    }
+    req.authUser = user;
+    req.authProfile = profile;
+    req.tenant = await tenantManager.getTenant(user.id);
+    next();
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+}
+
+async function resolvePublicTenant(req, res, next) {
+  try {
+    const key = req.query.key || req.body?.key || '';
+    const slug = req.query.u || req.params.slug || req.body?.u || '';
+    const token = extractToken(req);
+    const userId = await tenantManager.resolveUserIdFromRequest({ key, slug, token });
+    req.tenant = await tenantManager.getTenant(userId);
+    next();
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+}
+
+// ==========================================
+// Page Routes
+// ==========================================
+app.get('/health', (_req, res) => {
+  res.status(200).json({ ok: true, supabase: isSupabaseConfigured() });
 });
 
-tiktokService.loadGiftCatalog().catch(() => {});
-
-// Page Routes
-app.get('/health', (_req, res) => {
-  res.status(200).json({ ok: true });
+app.get('/login', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'login.html'));
 });
 
 app.get(['/overlay', '/overlay-jar', '/overlay-queue'], (_req, res) => {
@@ -142,17 +141,87 @@ app.get(['/tik59-game/:gameId', '/games/:gameId.html'], (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'tik59-game.html'));
 });
 
-app.get('/pay', (_req, res) => {
+app.get(['/pay', '/pay/:slug'], (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'pay.html'));
 });
 
-// Public Payment APIs (for viewers)
-app.get('/api/pay/info', (_req, res) => {
-  res.json(queueManager.getPublicPaymentInfo());
+// ==========================================
+// Authentication & Profile APIs (Supabase AQT_profiles + Local Fallback)
+// ==========================================
+app.get('/api/auth/config', (_req, res) => {
+  res.json({
+    ok: true,
+    supabaseEnabled: isSupabaseConfigured(),
+    supabaseUrl: SUPABASE_URL,
+  });
 });
 
-app.get('/api/pay/qr', async (req, res) => {
+app.post('/api/auth/register', async (req, res) => {
   try {
+    const { email, password, displayName } = req.body || {};
+    const out = await supabaseStore.signUp({ email, password, displayName });
+    if (out.token) setAuthCookie(res, out.token);
+    res.json({ ok: true, ...out });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+app.post('/api/auth/login', async (req, res) => {
+  try {
+    const { email, password } = req.body || {};
+    const out = await supabaseStore.signIn({ email, password });
+    setAuthCookie(res, out.token);
+    res.json({ ok: true, ...out });
+  } catch (err) {
+    res.status(401).json({ ok: false, error: err.message });
+  }
+});
+
+app.post('/api/auth/logout', async (req, res) => {
+  const token = extractToken(req);
+  await supabaseStore.revokeToken(token);
+  clearAuthCookie(res);
+  res.json({ ok: true });
+});
+
+app.get('/api/auth/me', requireAuth, (req, res) => {
+  res.json({
+    ok: true,
+    user: req.authUser,
+    profile: req.authProfile,
+    supabaseEnabled: isSupabaseConfigured(),
+  });
+});
+
+app.put('/api/auth/profile', requireAuth, async (req, res) => {
+  try {
+    const updated = await supabaseStore.updateProfile(req.authUser.id, req.body || {});
+    res.json({ ok: true, profile: updated });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+app.post('/api/auth/rotate-key', requireAuth, async (req, res) => {
+  try {
+    const updated = await supabaseStore.updateProfile(req.authUser.id, { rotateKey: true });
+    res.json({ ok: true, profile: updated });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+// ==========================================
+// Public Payment APIs (for viewers via ?u=<slug> or ?key=)
+// ==========================================
+app.get('/api/pay/info', resolvePublicTenant, (req, res) => {
+  res.json(req.tenant.queueManager.getPublicPaymentInfo());
+});
+
+app.get('/api/pay/qr', resolvePublicTenant, async (req, res) => {
+  try {
+    const { queueManager } = req.tenant;
     const info = queueManager.getPublicPaymentInfo();
     const { packageId, amount } = req.query;
     let targetAmount = Number(amount) || 0;
@@ -179,13 +248,13 @@ app.get('/api/pay/qr', async (req, res) => {
       });
     }
 
-    const qr = await generatePromptPayQR(paymentSettings.promptPayId, targetAmount);
+    const qrDataUrl = await generatePromptPayQR(paymentSettings.promptPayId, targetAmount);
     res.json({
       ok: true,
       hasPromptPay: true,
+      qrDataUrl,
       amount: targetAmount,
       package: pkg,
-      qrDataUrl: qr.qrDataUrl,
       bankName: paymentSettings.bankName,
       accountNumber: paymentSettings.accountNumber,
       accountName: paymentSettings.accountName,
@@ -195,24 +264,24 @@ app.get('/api/pay/qr', async (req, res) => {
   }
 });
 
-app.post('/api/pay/submit-slip', upload.single('slip'), async (req, res) => {
+app.post('/api/pay/submit-slip', resolvePublicTenant, upload.single('slip'), async (req, res) => {
   try {
-    const { uniqueId, packageId, note } = req.body || {};
-    if (!uniqueId || !String(uniqueId).trim()) {
-      return res.status(400).json({ ok: false, error: 'กรุณากรอกชื่อผู้ใช้ TikTok (@username) หรือชื่อเล่น' });
+    const { queueManager, emit } = req.tenant;
+    const uniqueId = String(req.body?.uniqueId || '').trim().replace(/^@+/, '');
+    const packageId = String(req.body?.packageId || '').trim();
+    const note = String(req.body?.note || '').trim();
+
+    if (!uniqueId) {
+      return res.status(400).json({ ok: false, error: 'กรุณากรอกชื่อผู้ใช้ TikTok (@username)' });
     }
-    if (!req.file || !req.file.buffer) {
-      return res.status(400).json({ ok: false, error: 'กรุณาแนบรูปสลิปการโอนเงิน' });
+    if (!req.file) {
+      return res.status(400).json({ ok: false, error: 'กรุณาอัปโหลดรูปสลิปโอนเงิน' });
     }
 
-    const publicInfo = queueManager.getPublicPaymentInfo();
-    if (publicInfo.isPaused) {
-      return res.status(400).json({ ok: false, error: 'ขณะนี้แอดมินพักรับคิวชั่วคราว กรุณารอสักครู่' });
-    }
-
-    const pkg = publicInfo.packages.find((p) => p.id === packageId);
+    const info = queueManager.getPublicPaymentInfo();
+    const pkg = info.packages.find((p) => p.id === packageId);
     if (!pkg) {
-      return res.status(400).json({ ok: false, error: 'แพคเกจที่เลือกไม่พร้อมใช้งานในวันนี้' });
+      return res.status(400).json({ ok: false, error: 'แพคเกจที่เลือกไม่ถูกต้องหรือปิดใช้งานวันนี้' });
     }
 
     const fullState = queueManager.getState();
@@ -249,7 +318,7 @@ app.post('/api/pay/submit-slip', upload.single('slip'), async (req, res) => {
         note,
       });
 
-      io.emit('transfer:queued', { item });
+      emit('transfer:queued', { item });
       return res.json({
         ok: true,
         autoApproved: true,
@@ -258,7 +327,6 @@ app.post('/api/pay/submit-slip', upload.single('slip'), async (req, res) => {
       });
     }
 
-    // Manual verification mode (when no Slip API key is configured)
     const mime = req.file.mimetype || 'image/jpeg';
     const slipImageDataUrl = `data:${mime};base64,${req.file.buffer.toString('base64')}`;
     const pending = queueManager.addPendingSlip({
@@ -276,7 +344,7 @@ app.post('/api/pay/submit-slip', upload.single('slip'), async (req, res) => {
         : 'ไม่พบ QR ในภาพสลิป — รอแอดมินตรวจสอบ',
     });
 
-    io.emit('slip:pending', { pending });
+    emit('slip:pending', { pending });
     return res.json({
       ok: true,
       autoApproved: false,
@@ -289,76 +357,82 @@ app.post('/api/pay/submit-slip', upload.single('slip'), async (req, res) => {
   }
 });
 
-// Admin APIs
-app.get('/api/state', (_req, res) => {
+// ==========================================
+// State Read APIs (works for Authenticated Admin OR Overlay ?key=)
+// ==========================================
+app.get('/api/state', resolvePublicTenant, (req, res) => {
   res.json({
-    queue: queueManager.getState(),
-    tiktok: tiktokService.getStatus(),
+    queue: req.tenant.queueManager.getState(),
+    tiktok: req.tenant.tiktokService.getStatus(),
   });
 });
 
-app.post('/api/tiktok/connect', async (req, res) => {
+// ==========================================
+// Protected Admin & Streamer APIs (Per-Tenant)
+// ==========================================
+app.post('/api/tiktok/connect', requireAuth, async (req, res) => {
   try {
-    const status = await tiktokService.connect(req.body?.username);
+    const status = await req.tenant.tiktokService.connect(req.body?.username);
     res.json({ ok: true, status });
   } catch (err) {
     res.status(400).json({ ok: false, error: err.message });
   }
 });
 
-app.post('/api/tiktok/disconnect', async (_req, res) => {
-  const status = await tiktokService.disconnect();
+app.post('/api/tiktok/disconnect', requireAuth, async (req, res) => {
+  const status = await req.tenant.tiktokService.disconnect();
   res.json({ ok: true, status });
 });
 
-app.post('/api/queue/next', (_req, res) => {
-  const state = queueManager.nextQueue();
+app.post('/api/queue/next', requireAuth, (req, res) => {
+  const state = req.tenant.queueManager.nextQueue();
   res.json({ ok: true, state });
 });
 
-app.post('/api/queue/skip', (_req, res) => {
-  const state = queueManager.skipCurrent();
+app.post('/api/queue/skip', requireAuth, (req, res) => {
+  const state = req.tenant.queueManager.skipCurrent();
   res.json({ ok: true, state });
 });
 
-app.post('/api/queue/finish-current', (_req, res) => {
-  const state = queueManager.finishCurrentOnly();
+app.post('/api/queue/finish-current', requireAuth, (req, res) => {
+  const state = req.tenant.queueManager.finishCurrentOnly();
   res.json({ ok: true, state });
 });
 
-app.post('/api/queue/pause', (req, res) => {
-  const state = queueManager.setPaused(Boolean(req.body?.isPaused));
+app.post('/api/queue/pause', requireAuth, (req, res) => {
+  const state = req.tenant.queueManager.setPaused(Boolean(req.body?.isPaused));
   res.json({ ok: true, state });
 });
 
-app.post('/api/queue/clear', (_req, res) => {
-  const state = queueManager.clearWaiting();
+app.post('/api/queue/clear', requireAuth, (req, res) => {
+  const state = req.tenant.queueManager.clearWaiting();
   res.json({ ok: true, state });
 });
 
-app.post('/api/queue/clear-history', (_req, res) => {
-  const state = queueManager.clearHistory();
+app.post('/api/queue/clear-history', requireAuth, (req, res) => {
+  const state = req.tenant.queueManager.clearHistory();
   res.json({ ok: true, state });
 });
 
-app.delete('/api/queue/waiting/:id', (req, res) => {
-  const state = queueManager.removeWaiting(req.params.id);
+app.delete('/api/queue/waiting/:id', requireAuth, (req, res) => {
+  const state = req.tenant.queueManager.removeWaiting(req.params.id);
   res.json({ ok: true, state });
 });
 
-app.put('/api/queue/item/:id/note', (req, res) => {
-  const item = queueManager.updateItemNote(req.params.id, req.body?.note);
+app.put('/api/queue/item/:id/note', requireAuth, (req, res) => {
+  const item = req.tenant.queueManager.updateItemNote(req.params.id, req.body?.note);
   if (!item) return res.status(404).json({ ok: false, error: 'ไม่พบคิวนี้' });
   res.json({ ok: true, item });
 });
 
-app.post('/api/queue/waiting/:id/move', (req, res) => {
+app.post('/api/queue/waiting/:id/move', requireAuth, (req, res) => {
   const direction = req.body?.direction === 'down' ? 'down' : 'up';
-  const state = queueManager.moveWaiting(req.params.id, direction);
+  const state = req.tenant.queueManager.moveWaiting(req.params.id, direction);
   res.json({ ok: true, state });
 });
 
-app.post('/api/queue/simulate', async (req, res) => {
+app.post('/api/queue/simulate', requireAuth, async (req, res) => {
+  const { queueManager, tiktokService, overlayHub, tik59Hub, emit } = req.tenant;
   const body = req.body || {};
   const uniqueId = String(body.uniqueId || 'viewer_test').trim().replace(/^@+/, '');
   const giftName = String(body.giftName || 'Rose').trim();
@@ -381,7 +455,7 @@ app.post('/api/queue/simulate', async (req, res) => {
   queueManager.recordJarGift(gift);
   overlayHub.handleGift(gift);
   tik59Hub.handleGift(gift);
-  io.emit('gift:received', {
+  emit('gift:received', {
     gift,
     added: result.added,
     reason: result.reason || null,
@@ -392,63 +466,63 @@ app.post('/api/queue/simulate', async (req, res) => {
   res.json({ ok: result.added, ...result });
 });
 
-app.put('/api/settings', (req, res) => {
-  const state = queueManager.updateSettings(req.body || {});
+app.put('/api/settings', requireAuth, (req, res) => {
+  const state = req.tenant.queueManager.updateSettings(req.body || {});
   res.json({ ok: true, state });
 });
 
-app.post('/api/jar/reset', (_req, res) => {
-  const state = queueManager.resetGiftJar();
-  io.emit('jar:reset');
+app.post('/api/jar/reset', requireAuth, (req, res) => {
+  const state = req.tenant.queueManager.resetGiftJar();
+  req.tenant.emit('jar:reset');
   res.json({ ok: true, state });
 });
 
 // Package Management APIs
-app.post('/api/packages', (req, res) => {
-  const pkg = queueManager.addPackage(req.body || {});
+app.post('/api/packages', requireAuth, (req, res) => {
+  const pkg = req.tenant.queueManager.addPackage(req.body || {});
   res.json({ ok: true, package: pkg });
 });
 
-app.put('/api/packages/:id', (req, res) => {
-  const pkg = queueManager.updatePackage(req.params.id, req.body || {});
+app.put('/api/packages/:id', requireAuth, (req, res) => {
+  const pkg = req.tenant.queueManager.updatePackage(req.params.id, req.body || {});
   if (!pkg) return res.status(404).json({ ok: false, error: 'ไม่พบแพคเกจ' });
   res.json({ ok: true, package: pkg });
 });
 
-app.delete('/api/packages/:id', (req, res) => {
-  const ok = queueManager.deletePackage(req.params.id);
+app.delete('/api/packages/:id', requireAuth, (req, res) => {
+  const ok = req.tenant.queueManager.deletePackage(req.params.id);
   res.json({ ok });
 });
 
 // Payment Settings & Pending Slip Approval APIs
-app.put('/api/payment-settings', (req, res) => {
-  const paymentSettings = queueManager.updatePaymentSettings(req.body || {});
+app.put('/api/payment-settings', requireAuth, (req, res) => {
+  const paymentSettings = req.tenant.queueManager.updatePaymentSettings(req.body || {});
   res.json({ ok: true, paymentSettings });
 });
 
-app.post('/api/slips/:id/approve', (req, res) => {
-  const item = queueManager.approvePendingSlip(req.params.id);
+app.post('/api/slips/:id/approve', requireAuth, (req, res) => {
+  const item = req.tenant.queueManager.approvePendingSlip(req.params.id);
   if (!item) return res.status(404).json({ ok: false, error: 'ไม่พบสลิปที่รออนุมัติ' });
-  io.emit('transfer:queued', { item });
+  req.tenant.emit('transfer:queued', { item });
   res.json({ ok: true, item });
 });
 
-app.post('/api/slips/:id/reject', (req, res) => {
-  const state = queueManager.rejectPendingSlip(req.params.id);
+app.post('/api/slips/:id/reject', requireAuth, (req, res) => {
+  const state = req.tenant.queueManager.rejectPendingSlip(req.params.id);
   res.json({ ok: true, state });
 });
 
 // Free Queue APIs
-app.post('/api/free-queue/join', (req, res) => {
+app.post('/api/free-queue/join', requireAuth, (req, res) => {
   const { uniqueId, nickname, question } = req.body || {};
-  const result = queueManager.enqueueFree({
+  const result = req.tenant.queueManager.enqueueFree({
     userId: uniqueId,
     uniqueId,
     nickname: nickname || uniqueId,
     question,
   });
   if (result.added) {
-    io.emit('free:joined', {
+    req.tenant.emit('free:joined', {
       uniqueId: result.item.uniqueId,
       added: true,
       item: result.item,
@@ -457,38 +531,38 @@ app.post('/api/free-queue/join', (req, res) => {
   res.status(result.added ? 200 : 400).json({ ok: result.added, ...result });
 });
 
-app.put('/api/free-queue/settings', (req, res) => {
-  const state = queueManager.updateFreeQueueSettings(req.body || {});
+app.put('/api/free-queue/settings', requireAuth, (req, res) => {
+  const state = req.tenant.queueManager.updateFreeQueueSettings(req.body || {});
   res.json({ ok: true, state });
 });
 
-app.post('/api/free-queue/next', (_req, res) => {
-  const state = queueManager.nextFreeQueue();
+app.post('/api/free-queue/next', requireAuth, (req, res) => {
+  const state = req.tenant.queueManager.nextFreeQueue();
   res.json({ ok: true, state });
 });
 
-app.post('/api/free-queue/finish-current', (_req, res) => {
-  const state = queueManager.finishFreeCurrentOnly();
+app.post('/api/free-queue/finish-current', requireAuth, (req, res) => {
+  const state = req.tenant.queueManager.finishFreeCurrentOnly();
   res.json({ ok: true, state });
 });
 
-app.delete('/api/free-queue/waiting/:id', (req, res) => {
-  const state = queueManager.removeFreeWaiting(req.params.id);
+app.delete('/api/free-queue/waiting/:id', requireAuth, (req, res) => {
+  const state = req.tenant.queueManager.removeFreeWaiting(req.params.id);
   res.json({ ok: true, state });
 });
 
-app.post('/api/free-queue/clear', (_req, res) => {
-  const state = queueManager.clearFreeWaiting();
+app.post('/api/free-queue/clear', requireAuth, (req, res) => {
+  const state = req.tenant.queueManager.clearFreeWaiting();
   res.json({ ok: true, state });
 });
 
-app.post('/api/free-queue/reset-used', (_req, res) => {
-  const state = queueManager.resetFreeQueueUsed();
+app.post('/api/free-queue/reset-used', requireAuth, (req, res) => {
+  const state = req.tenant.queueManager.resetFreeQueueUsed();
   res.json({ ok: true, state });
 });
 
-app.put('/api/free-queue/item/:id/note', (req, res) => {
-  const item = queueManager.updateFreeNote(req.params.id, req.body?.note);
+app.put('/api/free-queue/item/:id/note', requireAuth, (req, res) => {
+  const item = req.tenant.queueManager.updateFreeNote(req.params.id, req.body?.note);
   if (!item) return res.status(404).json({ ok: false, error: 'ไม่พบคิวฟรีนี้' });
   res.json({ ok: true, item });
 });
@@ -496,126 +570,127 @@ app.put('/api/free-queue/item/:id/note', (req, res) => {
 // ==========================================
 // TikFinity Overlays Module APIs
 // ==========================================
-app.get('/api/overlays/state', (_req, res) => {
+app.get('/api/overlays/state', resolvePublicTenant, (req, res) => {
   res.json({
     ok: true,
-    overlays: overlayHub.getPublicState(),
-    queue: queueManager.getState(),
-    tiktok: tiktokService.getStatus(),
+    overlays: req.tenant.overlayHub.getPublicState(),
+    queue: req.tenant.queueManager.getState(),
+    tiktok: req.tenant.tiktokService.getStatus(),
   });
 });
 
-app.put('/api/overlays/widget/:id', (req, res) => {
-  const cfg = overlayHub.updateWidgetConfig(req.params.id, req.body || {});
+app.put('/api/overlays/widget/:id', requireAuth, (req, res) => {
+  const cfg = req.tenant.overlayHub.updateWidgetConfig(req.params.id, req.body || {});
   res.json({ ok: true, config: cfg });
 });
 
-app.post('/api/overlays/test/:id', async (req, res) => {
-  await tiktokService.loadGiftCatalog().catch(() => {});
-  overlayHub.triggerTest(req.params.id, (name) => tiktokService.findGiftCatalogEntry(name));
+app.post('/api/overlays/test/:id', requireAuth, async (req, res) => {
+  await req.tenant.tiktokService.loadGiftCatalog().catch(() => {});
+  req.tenant.overlayHub.triggerTest(req.params.id, (name) => req.tenant.tiktokService.findGiftCatalogEntry(name));
   res.json({ ok: true });
 });
 
-app.post('/api/overlays/reset-stats', (_req, res) => {
-  const state = overlayHub.resetStreamStats();
+app.post('/api/overlays/reset-stats', requireAuth, (req, res) => {
+  const state = req.tenant.overlayHub.resetStreamStats();
   res.json({ ok: true, overlays: state });
 });
 
-app.put('/api/overlays/followers-base', (req, res) => {
-  overlayHub.setBaseFollowers(req.body?.baseFollowers);
-  res.json({ ok: true, overlays: overlayHub.getPublicState() });
+app.put('/api/overlays/followers-base', requireAuth, (req, res) => {
+  req.tenant.overlayHub.setBaseFollowers(req.body?.baseFollowers);
+  res.json({ ok: true, overlays: req.tenant.overlayHub.getPublicState() });
 });
 
-app.put('/api/overlays/goals/:type', (req, res) => {
-  const goal = overlayHub.updateGoal(req.params.type, req.body || {});
+app.put('/api/overlays/goals/:type', requireAuth, (req, res) => {
+  const goal = req.tenant.overlayHub.updateGoal(req.params.type, req.body || {});
   if (!goal) return res.status(404).json({ ok: false, error: 'Invalid goal type' });
   res.json({ ok: true, goal });
 });
 
-app.post('/api/overlays/goals/:type/reset', (req, res) => {
-  const goal = overlayHub.resetGoal(req.params.type);
+app.post('/api/overlays/goals/:type/reset', requireAuth, (req, res) => {
+  const goal = req.tenant.overlayHub.resetGoal(req.params.type);
   if (!goal) return res.status(404).json({ ok: false, error: 'Invalid goal type' });
   res.json({ ok: true, goal });
 });
 
-app.put('/api/overlays/counters', (req, res) => {
-  const state = overlayHub.updateCounters(req.body || {});
+app.put('/api/overlays/counters', requireAuth, (req, res) => {
+  const state = req.tenant.overlayHub.updateCounters(req.body || {});
   res.json({ ok: true, overlays: state });
 });
 
-app.post('/api/overlays/counters/reset', (_req, res) => {
-  const state = overlayHub.resetCounters();
+app.post('/api/overlays/counters/reset', requireAuth, (req, res) => {
+  const state = req.tenant.overlayHub.resetCounters();
   res.json({ ok: true, overlays: state });
 });
 
-app.post('/api/overlays/timer/action', (req, res) => {
-  const state = overlayHub.controlTimer(req.body || {});
+app.post('/api/overlays/timer/action', requireAuth, (req, res) => {
+  const state = req.tenant.overlayHub.controlTimer(req.body || {});
   res.json({ ok: true, overlays: state });
 });
 
-app.post('/api/overlays/coinmatch/action', (req, res) => {
-  const state = overlayHub.controlCoinMatch(req.body || {});
+app.post('/api/overlays/coinmatch/action', requireAuth, (req, res) => {
+  const state = req.tenant.overlayHub.controlCoinMatch(req.body || {});
   res.json({ ok: true, overlays: state });
 });
 
-app.put('/api/overlays/wheel', (req, res) => {
-  const wheel = overlayHub.updateWheel(req.body || {});
+app.put('/api/overlays/wheel', requireAuth, (req, res) => {
+  const wheel = req.tenant.overlayHub.updateWheel(req.body || {});
   res.json({ ok: true, wheel });
 });
 
-app.post('/api/overlays/wheel/spin', (req, res) => {
-  const spin = overlayHub.spinWheel(req.body?.triggeredBy || 'Admin');
+app.post('/api/overlays/wheel/spin', requireAuth, (req, res) => {
+  const spin = req.tenant.overlayHub.spinWheel(req.body?.triggeredBy || 'Admin');
   res.json({ ok: true, spin });
 });
 
-app.put('/api/overlays/penalty', (req, res) => {
-  const state = overlayHub.updatePenalty(req.body || {});
+app.put('/api/overlays/penalty', requireAuth, (req, res) => {
+  const state = req.tenant.overlayHub.updatePenalty(req.body || {});
   res.json({ ok: true, overlays: state });
 });
 
-app.post('/api/overlays/penalty/reset', (_req, res) => {
-  const state = overlayHub.resetPenalty();
+app.post('/api/overlays/penalty/reset', requireAuth, (req, res) => {
+  const state = req.tenant.overlayHub.resetPenalty();
   res.json({ ok: true, overlays: state });
 });
 
-app.put('/api/overlays/socials', (req, res) => {
-  const socials = overlayHub.updateSocials(req.body || {});
+app.put('/api/overlays/socials', requireAuth, (req, res) => {
+  const socials = req.tenant.overlayHub.updateSocials(req.body || {});
   res.json({ ok: true, socialRotator: socials });
 });
 
-app.put('/api/overlays/actions', (req, res) => {
-  const rules = overlayHub.updateActions(req.body?.rules || []);
+app.put('/api/overlays/actions', requireAuth, (req, res) => {
+  const rules = req.tenant.overlayHub.updateActions(req.body?.rules || []);
   res.json({ ok: true, actionRules: rules });
 });
 
 // ==========================================
 // FivePoint9 (tik59) Studio APIs
 // ==========================================
-app.get('/api/tik59/state', (_req, res) => {
+app.get('/api/tik59/state', resolvePublicTenant, (req, res) => {
   res.json({
     ok: true,
-    tik59: tik59Hub.getState(),
-    overlays: overlayHub.getPublicState(),
-    tiktok: tiktokService.getStatus(),
+    tik59: req.tenant.tik59Hub.getState(),
+    overlays: req.tenant.overlayHub.getPublicState(),
+    tiktok: req.tenant.tiktokService.getStatus(),
   });
 });
 
-app.put('/api/tik59/master', (req, res) => {
-  const state = tik59Hub.updateMaster(req.body || {});
+app.put('/api/tik59/master', requireAuth, (req, res) => {
+  const state = req.tenant.tik59Hub.updateMaster(req.body || {});
   res.json({ ok: true, tik59: state });
 });
 
-app.put('/api/tik59/settings/:gameId', (req, res) => {
-  const settings = tik59Hub.updateGameSettings(req.params.gameId, req.body || {});
+app.put('/api/tik59/settings/:gameId', requireAuth, (req, res) => {
+  const settings = req.tenant.tik59Hub.updateGameSettings(req.params.gameId, req.body || {});
   res.json({ ok: true, settings });
 });
 
-app.post('/api/tik59/action/:gameId', (req, res) => {
-  tik59Hub.triggerAction(req.params.gameId, req.body?.action || 'ping', req.body?.payload || {});
+app.post('/api/tik59/action/:gameId', requireAuth, (req, res) => {
+  req.tenant.tik59Hub.triggerAction(req.params.gameId, req.body?.action || 'ping', req.body?.payload || {});
   res.json({ ok: true });
 });
 
-app.post('/api/tik59/simulate', async (req, res) => {
+app.post('/api/tik59/simulate', requireAuth, async (req, res) => {
+  const { tiktokService, overlayHub, tik59Hub } = req.tenant;
   const { eventType = 'gift', uniqueId = 'vj_fan_99', nickname, giftName = 'Rose', diamondCount = 1, repeatCount = 1, comment = 'สวัสดีค่าา วีเจคนสวย 💖✨', likeCount = 30 } = req.body || {};
   const cleanId = String(uniqueId).trim().replace(/^@+/, '') || 'vj_fan_99';
   const cleanNick = String(nickname || cleanId).trim();
@@ -662,33 +737,50 @@ app.post('/api/tik59/simulate', async (req, res) => {
   res.json({ ok: true });
 });
 
-app.post('/api/tik59/subtitle', (req, res) => {
-  const sub = tik59Hub.publishSubtitle(req.body || {});
+app.post('/api/tik59/subtitle', requireAuth, (req, res) => {
+  const sub = req.tenant.tik59Hub.publishSubtitle(req.body || {});
   res.json({ ok: true, subtitle: sub });
 });
 
-app.post('/api/tik59/sound-queue/:action', (req, res) => {
-  const state = tik59Hub.controlSoundQueue(req.params.action, req.body?.id);
+app.post('/api/tik59/sound-queue/:action', requireAuth, (req, res) => {
+  const state = req.tenant.tik59Hub.controlSoundQueue(req.params.action, req.body?.id);
   res.json({ ok: true, tik59: state });
 });
 
-app.post('/api/tik59/import-tfc', (req, res) => {
-  const count = tik59Hub.importTikFinityConfig(req.body || {});
+app.post('/api/tik59/import-tfc', requireAuth, (req, res) => {
+  const count = req.tenant.tik59Hub.importTikFinityConfig(req.body || {});
   res.json({ ok: true, count });
 });
 
-io.on('connection', (socket) => {
-  socket.emit('state:update', queueManager.getState());
-  socket.emit('tiktok:status', tiktokService.getStatus());
-  socket.emit('overlays:state', overlayHub.getPublicState());
-  socket.emit('tik59:state', tik59Hub.getState());
+// ==========================================
+// Per-Tenant Socket.IO Room Binding
+// ==========================================
+io.on('connection', async (socket) => {
+  try {
+    const key = socket.handshake.query?.key || socket.handshake.auth?.key || '';
+    const slug = socket.handshake.query?.u || socket.handshake.auth?.u || '';
+    const cookies = parseCookies(socket.handshake.headers?.cookie || '');
+    const token = socket.handshake.auth?.token || cookies.aqt_token || null;
+
+    const userId = await tenantManager.resolveUserIdFromRequest({ key, slug, token });
+    const tenant = await tenantManager.getTenant(userId);
+    socket.join(tenant.room);
+
+    socket.emit('state:update', tenant.queueManager.getState());
+    socket.emit('tiktok:status', tenant.tiktokService.getStatus());
+    socket.emit('overlays:state', tenant.overlayHub.getPublicState());
+    socket.emit('tik59:state', tenant.tik59Hub.getState());
+  } catch (err) {
+    console.error('[Socket.IO] Connection setup error:', err.message);
+  }
 });
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`\n==================================================`);
-  console.log(`  TikTok Live Gift Queue Service is running on port ${PORT}!`);
+  console.log(`  RunQue Multi-Tenant Studio running on port ${PORT}!`);
+  console.log(`  Supabase Mode   : ${isSupabaseConfigured() ? 'CONNECTED (' + SUPABASE_URL + ')' : 'LOCAL FALLBACK (set SUPABASE_ANON_KEY & SUPABASE_SERVICE_ROLE_KEY)'}`);
+  console.log(`  Login Page      : http://localhost:${PORT}/login`);
   console.log(`  Admin Dashboard : http://localhost:${PORT}`);
   console.log(`  Viewer Payment  : http://localhost:${PORT}/pay`);
-  console.log(`  Studio Overlay  : http://localhost:${PORT}/overlay`);
   console.log(`==================================================\n`);
 });

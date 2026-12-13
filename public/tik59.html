@@ -426,6 +426,13 @@
 
   <script>
     const socket = io();
+    let _tenantKey = '';
+    fetch('/api/auth/me').then((r) => {
+      if (r.status === 401) { window.location.href = '/login'; return null; }
+      return r.json();
+    }).then((d) => {
+      if (d?.profile?.overlay_key) _tenantKey = d.profile.overlay_key;
+    }).catch(() => {});
 
     // Exact Catalog matching FivePoint9 Th, jh, Ch, Utilities
     const OVERLAY_ITEMS = [
@@ -813,7 +820,9 @@
     }
 
     async function copyLink(pathStr) {
-      const full = `${window.location.origin}${pathStr}`;
+      const sep = pathStr.includes('?') ? '&' : '?';
+      const withKey = _tenantKey ? `${pathStr}${sep}key=${encodeURIComponent(_tenantKey)}` : pathStr;
+      const full = `${window.location.origin}${withKey}`;
       await navigator.clipboard.writeText(full);
       showToast('คัดลอกลิงก์แล้ว! วางใน OBS (Browser Source) หรือ TikTok Live Studio (Link) ได้เลย');
     }

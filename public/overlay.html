@@ -2970,7 +2970,9 @@
   </div>
 
   <script>
-    const socket = io();
+    const _oParams = new URLSearchParams(window.location.search);
+    const _oKey = _oParams.get('key') || '';
+    const socket = io({ query: _oKey ? { key: _oKey } : {} });
     const tx = (d, sc) => `<span class="tx-d">${d}</span><span class="tx-sc">${sc}</span>`;
     const rankStar = (idx) => `<span class="rank-star r${Math.min(idx + 1, 4)}">★</span>`;
     const seenIds = new Set();

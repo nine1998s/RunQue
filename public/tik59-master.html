@@ -35,7 +35,8 @@
   <div id="stage"></div>
 
   <script>
-    const socket = io();
+    const _mKey = new URLSearchParams(window.location.search).get('key') || '';
+    const socket = io({ query: _mKey ? { key: _mKey } : {} });
     const stage = document.getElementById('stage');
     const lockIcon = document.getElementById('lockIcon');
     const params = new URLSearchParams(window.location.search);

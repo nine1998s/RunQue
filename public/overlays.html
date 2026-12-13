@@ -339,6 +339,10 @@
 
   <script>
     const socket = io();
+    fetch('/api/auth/me').then((r) => {
+      if (r.status === 401) { window.location.href = '/login'; return null; }
+      return r.json();
+    }).catch(() => {});
     let appOverlays = null;
     let activeCat = 'all';
     let searchTerm = '';

@@ -277,7 +277,11 @@
     let selectedPkg = null;
 
     async function loadPayInfo() {
-      const res = await fetch('/api/pay/info');
+    const _payParams = new URLSearchParams(window.location.search);
+    const _pathParts = window.location.pathname.replace(/\/+$/, '').split('/').filter(Boolean);
+    const _tenantSlug = _payParams.get('u') || (_pathParts[0] === 'pay' && _pathParts[1] ? _pathParts[1] : '');
+    const _tenantQ = _tenantSlug ? `u=${encodeURIComponent(_tenantSlug)}` : '';
+    const res = await fetch(`/api/pay/info${_tenantQ ? '?' + _tenantQ : ''}`);
       payInfo = await res.json();
 
       if (payInfo.isPaused) {
@@ -321,7 +325,7 @@
       document.getElementById('slipCard').style.display = 'block';
       document.getElementById('resultAlert').style.display = 'none';
 
-      const res = await fetch(`/api/pay/qr?packageId=${encodeURIComponent(pkgId)}`);
+      const res = await fetch(`/api/pay/qr?packageId=${encodeURIComponent(pkgId)}${_tenantQ ? '&' + _tenantQ : ''}`);
       const data = await res.json();
 
       const qrBox = document.getElementById('qrBox');
@@ -382,7 +386,7 @@
         form.append('note', note);
         form.append('slip', file);
 
-        const res = await fetch('/api/pay/submit-slip', { method: 'POST', body: form });
+        const res = await fetch(`/api/pay/submit-slip${_tenantQ ? '?' + _tenantQ : ''}`, { method: 'POST', body: form });
         const data = await res.json();
 
         if (!res.ok || !data.ok) {

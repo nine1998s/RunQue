@@ -172,8 +172,13 @@ function extractUnicodeEmojis(str) {
 }
 
 class OverlayHub {
-  constructor({ onBroadcast }) {
-    this.emit = typeof onBroadcast === 'function' ? onBroadcast : () => {};
+  constructor(optionsOrBroadcast = {}) {
+    const opts = typeof optionsOrBroadcast === 'function' ? { onBroadcast: optionsOrBroadcast } : (optionsOrBroadcast || {});
+    this.emit = typeof opts.onBroadcast === 'function' ? opts.onBroadcast : () => {};
+    this.storageDir = opts.storageDir || DATA_DIR;
+    this.overlaysFile = path.join(this.storageDir, 'overlays-state.json');
+    this.initialState = opts.initialState || null;
+    this.onPersist = typeof opts.onPersist === 'function' ? opts.onPersist : null;
     this.state = {
       baseFollowers: 0,
       liveFollowerCount: null,
@@ -221,8 +226,13 @@ class OverlayHub {
 
   _load() {
     try {
-      if (!fs.existsSync(OVERLAYS_FILE)) return;
-      const parsed = JSON.parse(fs.readFileSync(OVERLAYS_FILE, 'utf8'));
+      let parsed = null;
+      if (this.initialState && typeof this.initialState === 'object' && Object.keys(this.initialState).length > 0) {
+        parsed = this.initialState;
+      } else if (fs.existsSync(this.overlaysFile)) {
+        parsed = JSON.parse(fs.readFileSync(this.overlaysFile, 'utf8'));
+      }
+      if (!parsed) return;
       if (typeof parsed.baseFollowers === 'number') this.state.baseFollowers = parsed.baseFollowers;
       if (parsed.goals) {
         for (const k of Object.keys(DEFAULT_GOALS)) {
@@ -284,7 +294,7 @@ class OverlayHub {
 
   _save() {
     try {
-      if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+      if (!fs.existsSync(this.storageDir)) fs.mkdirSync(this.storageDir, { recursive: true });
       const persist = {
         baseFollowers: this.state.baseFollowers,
         goals: this.state.goals,
@@ -312,7 +322,8 @@ class OverlayHub {
         actionRules: this.state.actionRules,
         widgetConfigs: this.state.widgetConfigs,
       };
-      fs.writeFileSync(OVERLAYS_FILE, JSON.stringify(persist, null, 2), 'utf8');
+      fs.writeFileSync(this.overlaysFile, JSON.stringify(persist, null, 2), 'utf8');
+      if (this.onPersist) this.onPersist(persist);
     } catch (err) {
       console.error('[OverlayHub] Failed to save state:', err.message);
     }

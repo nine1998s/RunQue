@@ -63,8 +63,12 @@ function getBangkokDayOfWeek() {
 }
 
 class QueueManager {
-  constructor(onChange) {
+  constructor(onChange, options = {}) {
     this.onChange = typeof onChange === 'function' ? onChange : () => {};
+    this.storageDir = options.storageDir || DATA_DIR;
+    this.stateFile = path.join(this.storageDir, 'queue-state.json');
+    this.initialState = options.initialState || null;
+    this.onPersist = typeof options.onPersist === 'function' ? options.onPersist : null;
     this.recentChats = new Map(); // userKey -> { comment, timestamp }
     this.state = {
       current: null,
@@ -92,9 +96,14 @@ class QueueManager {
 
   _load() {
     try {
-      if (fs.existsSync(STATE_FILE)) {
-        const raw = fs.readFileSync(STATE_FILE, 'utf8');
-        const parsed = JSON.parse(raw);
+      let parsed = null;
+      if (this.initialState && typeof this.initialState === 'object' && Object.keys(this.initialState).length > 0) {
+        parsed = this.initialState;
+      } else if (fs.existsSync(this.stateFile)) {
+        const raw = fs.readFileSync(this.stateFile, 'utf8');
+        parsed = JSON.parse(raw);
+      }
+      if (parsed) {
         this.state = {
           current: parsed.current || null,
           waiting: Array.isArray(parsed.waiting) ? parsed.waiting : [],
@@ -141,10 +150,11 @@ class QueueManager {
 
   _save() {
     try {
-      if (!fs.existsSync(DATA_DIR)) {
-        fs.mkdirSync(DATA_DIR, { recursive: true });
+      if (!fs.existsSync(this.storageDir)) {
+        fs.mkdirSync(this.storageDir, { recursive: true });
       }
-      fs.writeFileSync(STATE_FILE, JSON.stringify(this.state, null, 2), 'utf8');
+      fs.writeFileSync(this.stateFile, JSON.stringify(this.state, null, 2), 'utf8');
+      if (this.onPersist) this.onPersist(this.state);
     } catch (err) {
       console.error('[QueueManager] Failed to save state:', err.message);
     }

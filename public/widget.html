@@ -369,7 +369,8 @@
   <div id="stage"></div>
 
   <script>
-    const socket = io();
+    const _wKey = new URLSearchParams(window.location.search).get('key') || '';
+    const socket = io({ query: _wKey ? { key: _wKey } : {} });
     const pathParts = window.location.pathname.split('/').filter(Boolean);
     const widgetId = (pathParts[1] || 'chat').toLowerCase();
     const params = new URLSearchParams(window.location.search);

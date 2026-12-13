@@ -953,6 +953,11 @@
         <input id="usernameInput" type="text" placeholder="@username ช่องที่ไลฟ์" style="width:175px;" />
         <button class="btn-gold" id="connectBtn">เชื่อมต่อไลฟ์</button>
         <button class="btn-ghost" id="disconnectBtn" disabled>ตัดการเชื่อมต่อ</button>
+        <div class="status-pill" id="userBadgePill" style="border-color:var(--border-gold);">
+          <span>👤</span>
+          <b id="authDisplayName" style="color:var(--gold-light);">...</b>
+        </div>
+        <button type="button" class="btn-ghost" id="logoutBtn" style="padding:7px 11px; font-size:12px;">ออกจากระบบ</button>
       </div>
     </header>
 
@@ -1091,7 +1096,7 @@
               <div class="overlay-bar">
                 <span class="overlay-url" id="payUrlText"></span>
                 <button class="btn-green" id="copyPayBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
-                <a href="/pay" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
+                <a id="openPayLink" href="/pay" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
               </div>
             </div>
 
@@ -1100,7 +1105,7 @@
               <div class="overlay-bar">
                 <span class="overlay-url" id="overlayQueueUrlText"></span>
                 <button class="btn-cyan" id="copyOverlayQueueBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
-                <a href="/overlay-queue" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
+                <a id="openOverlayQueueLink" href="/overlay-queue" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
               </div>
             </div>
 
@@ -1109,7 +1114,7 @@
               <div class="overlay-bar">
                 <span class="overlay-url" id="overlayQueueListUrlText"></span>
                 <button class="btn-cyan" id="copyOverlayQueueListBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
-                <a href="/overlay-queue-list" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
+                <a id="openOverlayQueueListLink" href="/overlay-queue-list" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
               </div>
             </div>
 
@@ -1118,7 +1123,7 @@
               <div class="overlay-bar">
                 <span class="overlay-url" id="overlayJarUrlText"></span>
                 <button class="btn-cyan" id="copyOverlayJarBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
-                <a href="/overlay-jar" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
+                <a id="openOverlayJarLink" href="/overlay-jar" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
               </div>
             </div>
 
@@ -1127,7 +1132,7 @@
               <div class="overlay-bar">
                 <span class="overlay-url" id="overlayUrlText"></span>
                 <button class="btn-ghost" id="copyOverlayBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
-                <a href="/overlay" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
+                <a id="openOverlayLink" href="/overlay" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
               </div>
             </div>
           </div>
@@ -1315,6 +1320,38 @@
           </div>
           <div class="log-list" id="freeUsedList" style="max-height:240px;"></div>
         </div>
+
+        <!-- Streamer Profile & Multi-Tenant Room Key -->
+        <div class="card card-gold" style="grid-column: 1 / -1;">
+          <div class="card-header">
+            <div class="card-title">👤 โปรไฟล์ TikToker &amp; คีย์ห้อง (Multi-Tenant)</div>
+            <span class="badge" id="profPlanBadge">PLAN: FREE</span>
+          </div>
+          <form id="profileForm">
+            <div class="form-grid">
+              <label class="field">
+                ชื่อที่แสดง (Display Name)
+                <input id="profDisplayName" type="text" placeholder="เช่น แม่หมอมิ้นท์" />
+              </label>
+              <label class="field">
+                ชื่อลิงก์หน้าโอนเงิน (/pay/slug)
+                <input id="profSlug" type="text" placeholder="mint_th" />
+              </label>
+              <label class="field">
+                ช่อง TikTok ประจำ (@username)
+                <input id="profTiktok" type="text" placeholder="@mint_th" />
+              </label>
+              <label class="field">
+                Overlay Secret Key (ใช้แยกห้องใน OBS)
+                <div style="display:flex; gap:6px;">
+                  <input id="profOverlayKey" type="text" readonly style="flex:1; font-family:ui-monospace,monospace; font-size:12px; color:var(--gold-light);" />
+                  <button type="button" class="btn-red" id="rotateKeyBtn" style="padding:7px 12px; font-size:12px;">🔄 รีเซ็ต Key</button>
+                </div>
+              </label>
+            </div>
+            <button type="submit" class="btn-gold">บันทึกโปรไฟล์ห้อง</button>
+          </form>
+        </div>
       </div>
     </section>
 
@@ -1344,16 +1381,59 @@
     };
     let queueFilter = 'all'; // 'all' | 'paid' | 'free'
 
-    const overlayUrl = `${window.location.origin}/overlay`;
-    const overlayQueueUrl = `${window.location.origin}/overlay-queue`;
-    const overlayQueueListUrl = `${window.location.origin}/overlay-queue-list`;
-    const overlayJarUrl = `${window.location.origin}/overlay-jar`;
-    const payUrl = `${window.location.origin}/pay`;
-    document.getElementById('overlayUrlText').textContent = overlayUrl;
-    document.getElementById('overlayQueueUrlText').textContent = overlayQueueUrl;
-    document.getElementById('overlayQueueListUrlText').textContent = overlayQueueListUrl;
-    document.getElementById('overlayJarUrlText').textContent = overlayJarUrl;
-    document.getElementById('payUrlText').textContent = payUrl;
+    let overlayUrl = `${window.location.origin}/overlay`;
+    let overlayQueueUrl = `${window.location.origin}/overlay-queue`;
+    let overlayQueueListUrl = `${window.location.origin}/overlay-queue-list`;
+    let overlayJarUrl = `${window.location.origin}/overlay-jar`;
+    let payUrl = `${window.location.origin}/pay`;
+    let authProfile = null;
+
+    function syncTenantUrls(profile) {
+      authProfile = profile || null;
+      const keyQ = profile?.overlay_key ? `?key=${encodeURIComponent(profile.overlay_key)}` : '';
+      const payPath = profile?.slug ? `/pay/${encodeURIComponent(profile.slug)}` : '/pay';
+      overlayUrl = `${window.location.origin}/overlay${keyQ}`;
+      overlayQueueUrl = `${window.location.origin}/overlay-queue${keyQ}`;
+      overlayQueueListUrl = `${window.location.origin}/overlay-queue-list${keyQ}`;
+      overlayJarUrl = `${window.location.origin}/overlay-jar${keyQ}`;
+      payUrl = `${window.location.origin}${payPath}`;
+
+      document.getElementById('overlayUrlText').textContent = overlayUrl;
+      document.getElementById('overlayQueueUrlText').textContent = overlayQueueUrl;
+      document.getElementById('overlayQueueListUrlText').textContent = overlayQueueListUrl;
+      document.getElementById('overlayJarUrlText').textContent = overlayJarUrl;
+      document.getElementById('payUrlText').textContent = payUrl;
+
+      document.getElementById('openPayLink').href = payPath;
+      document.getElementById('openOverlayQueueLink').href = `/overlay-queue${keyQ}`;
+      document.getElementById('openOverlayQueueListLink').href = `/overlay-queue-list${keyQ}`;
+      document.getElementById('openOverlayJarLink').href = `/overlay-jar${keyQ}`;
+      document.getElementById('openOverlayLink').href = `/overlay${keyQ}`;
+
+      if (profile) {
+        document.getElementById('authDisplayName').textContent = profile.display_name || profile.email || 'Streamer';
+        document.getElementById('profDisplayName').value = profile.display_name || '';
+        document.getElementById('profSlug').value = profile.slug || '';
+        document.getElementById('profTiktok').value = profile.tiktok_username || '';
+        document.getElementById('profOverlayKey').value = profile.overlay_key || '';
+        document.getElementById('profPlanBadge').textContent = `PLAN: ${String(profile.plan || 'free').toUpperCase()}`;
+        if (profile.tiktok_username && !document.getElementById('usernameInput').value) {
+          document.getElementById('usernameInput').value = profile.tiktok_username;
+        }
+      }
+    }
+    syncTenantUrls(null);
+
+    // Enforce login & load user profile
+    fetch('/api/auth/me')
+      .then((r) => {
+        if (r.status === 401) { window.location.href = '/login'; return null; }
+        return r.json();
+      })
+      .then((d) => {
+        if (d?.ok && d.profile) syncTenantUrls(d.profile);
+      })
+      .catch(() => {});
 
     function switchTab(tabId) {
       document.querySelectorAll('.tab-btn').forEach((b) => {
@@ -1951,6 +2031,35 @@
       if (confirm('ล้างรายชื่อคนที่ใช้สิทธิ์คิวฟรีไปแล้ว เพื่อเริ่ม Live ใหม่?')) {
         await api('/api/free-queue/reset-used');
         showToast('ล้างรายชื่อคิวฟรีเรียบร้อย');
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await api('/api/auth/logout', 'POST');
+      window.location.href = '/login';
+    });
+
+    document.getElementById('profileForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await api('/api/auth/profile', 'PUT', {
+        display_name: document.getElementById('profDisplayName').value,
+        slug: document.getElementById('profSlug').value,
+        tiktok_username: document.getElementById('profTiktok').value,
+      });
+      if (res.ok && res.profile) {
+        syncTenantUrls(res.profile);
+        showToast('บันทึกโปรไฟล์ห้องเรียบร้อย!');
+      } else {
+        showToast(res.error || 'บันทึกไม่สำเร็จ');
+      }
+    });
+
+    document.getElementById('rotateKeyBtn').addEventListener('click', async () => {
+      if (!confirm('รีเซ็ต Overlay Key ใหม่? (ลิงก์ Overlay เดิมใน OBS จะต้องนำลิงก์ใหม่ไปวางแทน)')) return;
+      const res = await api('/api/auth/rotate-key', 'POST');
+      if (res.ok && res.profile) {
+        syncTenantUrls(res.profile);
+        showToast('สร้าง Overlay Key ใหม่เรียบร้อย!');
       }
     });
 

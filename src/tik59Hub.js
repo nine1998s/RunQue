@@ -171,8 +171,12 @@ const DEFAULT_GAME_SETTINGS = {
 };
 
 class Tik59Hub {
-  constructor({ onBroadcast }) {
-    this.emit = typeof onBroadcast === 'function' ? onBroadcast : () => {};
+  constructor(opts = {}) {
+    this.emit = typeof opts.onBroadcast === 'function' ? opts.onBroadcast : () => {};
+    this.storageDir = opts.storageDir || DATA_DIR;
+    this.tik59File = path.join(this.storageDir, 'tik59-state.json');
+    this.initialState = opts.initialState || null;
+    this.onPersist = typeof opts.onPersist === 'function' ? opts.onPersist : null;
     this.state = {
       masterLocked: false,
       masterLayers: JSON.parse(JSON.stringify(DEFAULT_MASTER_LAYERS)),
@@ -186,8 +190,13 @@ class Tik59Hub {
 
   _load() {
     try {
-      if (!fs.existsSync(TIK59_FILE)) return;
-      const parsed = JSON.parse(fs.readFileSync(TIK59_FILE, 'utf8'));
+      let parsed = null;
+      if (this.initialState && typeof this.initialState === 'object' && Object.keys(this.initialState).length > 0) {
+        parsed = this.initialState;
+      } else if (fs.existsSync(this.tik59File)) {
+        parsed = JSON.parse(fs.readFileSync(this.tik59File, 'utf8'));
+      }
+      if (!parsed) return;
       if (typeof parsed.masterLocked === 'boolean') this.state.masterLocked = parsed.masterLocked;
       if (Array.isArray(parsed.masterLayers)) this.state.masterLayers = parsed.masterLayers;
       if (parsed.gameSettings && typeof parsed.gameSettings === 'object') {
@@ -215,20 +224,18 @@ class Tik59Hub {
 
   _save() {
     try {
-      if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+      if (!fs.existsSync(this.storageDir)) fs.mkdirSync(this.storageDir, { recursive: true });
+      const persist = {
+        masterLocked: this.state.masterLocked,
+        masterLayers: this.state.masterLayers,
+        gameSettings: this.state.gameSettings,
+      };
       fs.writeFileSync(
-        TIK59_FILE,
-        JSON.stringify(
-          {
-            masterLocked: this.state.masterLocked,
-            masterLayers: this.state.masterLayers,
-            gameSettings: this.state.gameSettings,
-          },
-          null,
-          2
-        ),
+        this.tik59File,
+        JSON.stringify(persist, null, 2),
         'utf8'
       );
+      if (this.onPersist) this.onPersist(persist);
     } catch (err) {
       console.error('[Tik59Hub] Save error:', err.message);
     }

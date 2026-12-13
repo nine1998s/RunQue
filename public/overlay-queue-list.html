@@ -650,8 +650,9 @@
   </div>
 
   <script>
-    const socket = io();
     const params = new URLSearchParams(window.location.search);
+    const tenantKey = params.get('key') || '';
+    const socket = io({ query: tenantKey ? { key: tenantKey } : {} });
     const VALID_THEMES = ['default', 'pixar', 'shinchan', 'royal_arcane', 'marmot'];
     const MAX_ROWS = 4;
     let latestState = { current: null, waiting: [], settings: {} };
@@ -799,7 +800,7 @@
       render();
     });
 
-    fetch('/api/state')
+    fetch(`/api/state${tenantKey ? '?key=' + encodeURIComponent(tenantKey) : ''}`)
       .then((r) => r.json())
       .then((data) => {
         if (data?.queue) {
