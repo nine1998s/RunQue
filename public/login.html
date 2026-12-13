@@ -4,98 +4,148 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>เข้าสู่ระบบ — RunQue Studio</title>
+  <title>เข้าสู่ระบบ — RunQue Astro Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
   <style>
     :root {
-      --bg: #080a0f;
-      --surface: #11141d;
-      --surface-2: #171b27;
-      --border: rgba(255, 255, 255, 0.08);
-      --border-gold: rgba(212, 175, 55, 0.34);
+      --bg: #000000;
+      --panel: rgba(8, 8, 12, 0.72);
+      --panel-2: rgba(18, 18, 26, 0.8);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(212, 175, 55, 0.38);
       --gold: #d4af37;
       --gold-light: #f3d98b;
       --text: #f5f5f7;
       --muted: #8b95a7;
-      --rose: #f43f5e;
-      --emerald: #10b981;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
+    html, body { background: var(--bg); }
+
     body {
       min-height: 100vh;
-      background-color: var(--bg);
-      background-image: radial-gradient(ellipse 70% 50% at 50% 0%, rgba(212, 175, 55, 0.14), transparent 70%);
       color: var(--text);
       font-family: "Prompt", -apple-system, BlinkMacSystemFont, sans-serif;
       display: grid;
       place-items: center;
-      padding: 20px;
+      padding: 22px;
+      overflow-x: hidden;
+    }
+
+    .stage {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 440px;
     }
 
     .auth-card {
-      width: 100%;
-      max-width: 430px;
-      background: var(--surface);
+      position: relative;
+      background: var(--panel);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--border-gold);
-      border-radius: 22px;
-      padding: 28px 26px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      border-radius: 24px;
+      padding: 30px 28px 24px;
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.03) inset,
+        0 30px 80px rgba(0, 0, 0, 0.85),
+        0 0 60px rgba(212, 175, 55, 0.08);
     }
 
+    .auth-card::before,
+    .auth-card::after {
+      content: '✦';
+      position: absolute;
+      color: var(--gold-light);
+      font-size: 14px;
+      opacity: 0.8;
+    }
+    .auth-card::before { top: 14px; left: 16px; }
+    .auth-card::after { bottom: 14px; right: 16px; }
+
     .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 20px;
+      text-align: center;
+      margin-bottom: 22px;
     }
 
     .brand-mark {
-      width: 44px;
-      height: 44px;
-      border-radius: 13px;
-      background: linear-gradient(135deg, #f3d98b 0%, #c99a2e 55%, #8f6718 100%);
-      color: #141008;
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fff4d6 0%, #d4af37 48%, #7a5a14 100%);
+      color: #140f04;
       display: grid;
       place-items: center;
-      font-size: 21px;
+      font-size: 26px;
       font-weight: 800;
-      box-shadow: 0 4px 16px rgba(212, 175, 55, 0.32);
+      box-shadow: 0 0 32px rgba(212, 175, 55, 0.5), 0 0 0 6px rgba(212, 175, 55, 0.1);
     }
 
-    .brand h1 { font-size: 19px; font-weight: 700; }
-    .brand p { font-size: 12px; color: var(--muted); }
+    .brand h1 {
+      font-family: "Cinzel", "Prompt", serif;
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      background: linear-gradient(180deg, #fff6dc 0%, #f3d98b 45%, #b8892a 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand p {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: var(--muted);
+      letter-spacing: 0.4px;
+    }
+
+    .zodiac-strip {
+      display: flex;
+      justify-content: center;
+      gap: 9px;
+      margin-bottom: 20px;
+      font-size: 15px;
+      color: var(--gold);
+      opacity: 0.75;
+      font-family: "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", serif;
+    }
 
     .mode-tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px;
       padding: 4px;
-      background: var(--surface-2);
+      background: var(--panel-2);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 13px;
       margin-bottom: 18px;
     }
 
     .mode-btn {
       padding: 9px;
-      border: none;
-      border-radius: 9px;
+      border: 1px solid transparent;
+      border-radius: 10px;
       background: transparent;
       color: var(--muted);
       font-size: 13.5px;
       font-weight: 600;
       font-family: inherit;
       cursor: pointer;
+      transition: color 0.2s, background 0.2s, border-color 0.2s;
     }
 
+    .mode-btn:hover { color: var(--text); }
+
     .mode-btn.active {
-      background: rgba(212, 175, 55, 0.2);
+      background: rgba(212, 175, 55, 0.16);
       color: var(--gold-light);
-      border: 1px solid var(--border-gold);
+      border-color: var(--border-gold);
     }
 
     label.field {
@@ -108,34 +158,56 @@
     }
 
     input {
-      background: var(--surface-2);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.13);
       color: var(--text);
-      border-radius: 11px;
-      padding: 10px 13px;
+      border-radius: 12px;
+      padding: 11px 14px;
       font-size: 14px;
       font-family: inherit;
       outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
     }
+
+    input::placeholder { color: #5d6678; }
 
     input:focus {
       border-color: var(--gold);
-      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.16);
+      background: rgba(212, 175, 55, 0.05);
+      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.16), 0 0 18px rgba(212, 175, 55, 0.12);
     }
 
     .submit-btn {
+      position: relative;
       width: 100%;
-      padding: 12px;
+      padding: 13px;
       border: none;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #e8c97a 0%, #c5962c 100%);
-      color: #161106;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #f3d98b 0%, #c99a2e 55%, #9a7220 100%);
+      color: #150f03;
       font-size: 15px;
       font-weight: 700;
       font-family: inherit;
+      letter-spacing: 0.3px;
       cursor: pointer;
-      box-shadow: 0 6px 20px rgba(212, 175, 55, 0.28);
+      box-shadow: 0 8px 26px rgba(212, 175, 55, 0.3);
       margin-top: 4px;
+      overflow: hidden;
+    }
+
+    .submit-btn::after {
+      content: '';
+      position: absolute;
+      top: 0; left: -60%;
+      width: 40%; height: 100%;
+      background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+      transform: skewX(-20deg);
+      animation: shine 4.2s ease-in-out infinite;
+    }
+
+    @keyframes shine {
+      0%, 55% { left: -60%; }
+      100% { left: 140%; }
     }
 
     .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -143,7 +215,7 @@
     .msg-box {
       display: none;
       padding: 10px 12px;
-      border-radius: 10px;
+      border-radius: 11px;
       font-size: 13px;
       margin-bottom: 14px;
     }
@@ -168,60 +240,113 @@
       font-size: 11.5px;
       color: var(--muted);
     }
+
+    .oracle-quote {
+      text-align: center;
+      margin-top: 18px;
+      font-size: 12px;
+      color: rgba(243, 217, 139, 0.7);
+      font-style: italic;
+      letter-spacing: 0.4px;
+    }
   </style>
 </head>
 
 <body>
-  <div class="auth-card">
-    <div class="brand">
-      <div class="brand-mark">✦</div>
-      <div>
-        <h1>RunQue Studio</h1>
-        <p>เข้าสู่ระบบสำหรับ TikToker จัดการคิวและ Overlay</p>
+  <div class="stage" id="stage">
+    <div class="auth-card" id="authCard">
+      <div class="brand" id="brand">
+        <div class="brand-mark" id="brandMark">✦</div>
+        <h1>RUNQUE ASTRO</h1>
+        <p>ระบบจัดคิวดูดวงบน TikTok Live สำหรับหมอดู &amp; ครีเอเตอร์</p>
       </div>
+
+      <div class="zodiac-strip" id="zodiacStrip" aria-hidden="true">
+        <span>♈︎</span><span>♉︎</span><span>♊︎</span><span>♋︎</span><span>♌︎</span><span>♍︎</span>
+        <span>♎︎</span><span>♏︎</span><span>♐︎</span><span>♑︎</span><span>♒︎</span><span>♓︎</span>
+      </div>
+
+      <div class="mode-tabs">
+        <button type="button" class="mode-btn active" id="tabLogin" onclick="setMode('login')">เข้าสู่ระบบ</button>
+        <button type="button" class="mode-btn" id="tabRegister" onclick="setMode('register')">สมัครใช้งานใหม่</button>
+      </div>
+
+      <div class="msg-box" id="msgBox"></div>
+
+      <form id="authForm">
+        <label class="field" id="displayNameWrap" style="display:none;">
+          ชื่อช่อง / ชื่อที่แสดง (Display Name)
+          <input id="displayNameInp" type="text" placeholder="เช่น แม่หมอมิ้นท์" />
+        </label>
+
+        <label class="field">
+          อีเมล (Email)
+          <input id="emailInp" type="email" placeholder="name@example.com" required />
+        </label>
+
+        <label class="field">
+          รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)
+          <input id="passwordInp" type="password" placeholder="••••••••" minlength="6" required />
+        </label>
+
+        <button type="submit" class="submit-btn" id="submitBtn">เข้าสู่ระบบ</button>
+      </form>
+
+      <div class="sb-badge" id="sbBadge">กำลังตรวจสอบระบบยืนยันตัวตน...</div>
+      <div class="oracle-quote">“ดวงดาวไม่ได้บังคับ แต่ชี้ทางให้เราเลือก”</div>
     </div>
-
-    <div class="mode-tabs">
-      <button type="button" class="mode-btn active" id="tabLogin" onclick="setMode('login')">เข้าสู่ระบบ</button>
-      <button type="button" class="mode-btn" id="tabRegister" onclick="setMode('register')">สมัครใช้งานใหม่</button>
-    </div>
-
-    <div class="msg-box" id="msgBox"></div>
-
-    <form id="authForm">
-      <label class="field" id="displayNameWrap" style="display:none;">
-        ชื่อช่อง / ชื่อที่แสดง (Display Name)
-        <input id="displayNameInp" type="text" placeholder="เช่น แม่หมอมิ้นท์" />
-      </label>
-
-      <label class="field">
-        อีเมล (Email)
-        <input id="emailInp" type="email" placeholder="name@example.com" required />
-      </label>
-
-      <label class="field">
-        รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)
-        <input id="passwordInp" type="password" placeholder="••••••••" minlength="6" required />
-      </label>
-
-      <button type="submit" class="submit-btn" id="submitBtn">เข้าสู่ระบบ</button>
-    </form>
-
-    <div class="sb-badge" id="sbBadge">กำลังตรวจสอบระบบยืนยันตัวตน...</div>
   </div>
 
+  <script src="/cosmos.js" data-mode="full"></script>
   <script>
     let mode = 'login';
 
     function setMode(next) {
+      if (next === mode) return;
       mode = next;
       document.getElementById('tabLogin').classList.toggle('active', mode === 'login');
       document.getElementById('tabRegister').classList.toggle('active', mode === 'register');
-      document.getElementById('displayNameWrap').style.display = mode === 'register' ? 'flex' : 'none';
       document.getElementById('submitBtn').textContent = mode === 'login' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก & เข้าใช้งาน';
       const msg = document.getElementById('msgBox');
       msg.className = 'msg-box';
       msg.textContent = '';
+
+      const wrap = document.getElementById('displayNameWrap');
+      if (window.gsap) {
+        if (mode === 'register') {
+          wrap.style.display = 'flex';
+          gsap.fromTo(wrap, { height: 0, opacity: 0, y: -8 }, { height: 'auto', opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' });
+        } else {
+          gsap.to(wrap, {
+            height: 0, opacity: 0, y: -8, duration: 0.3, ease: 'power2.in',
+            onComplete: () => { wrap.style.display = 'none'; gsap.set(wrap, { clearProps: 'all' }); },
+          });
+        }
+        gsap.fromTo('.field', { x: mode === 'register' ? 14 : -14, opacity: 0.4 }, { x: 0, opacity: 1, duration: 0.4, stagger: 0.05, ease: 'power2.out' });
+      } else {
+        wrap.style.display = mode === 'register' ? 'flex' : 'none';
+      }
+    }
+
+    // Entrance choreography
+    if (window.gsap) {
+      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+      tl.from('#authCard', { y: 46, opacity: 0, scale: 0.96, duration: 1.1, delay: 0.35 })
+        .from('#brandMark', { scale: 0, rotation: -140, duration: 0.9, ease: 'back.out(1.8)' }, '-=0.7')
+        .from('.brand h1', { y: 14, opacity: 0, letterSpacing: '14px', duration: 0.9 }, '-=0.55')
+        .from('.brand p', { y: 10, opacity: 0, duration: 0.6 }, '-=0.55')
+        .from('#zodiacStrip span', { y: 8, opacity: 0, scale: 0.4, stagger: 0.05, duration: 0.45, ease: 'back.out(2)' }, '-=0.4')
+        .from('.mode-tabs, .field, .submit-btn, .sb-badge, .oracle-quote', { y: 14, opacity: 0, stagger: 0.07, duration: 0.5 }, '-=0.35');
+
+      gsap.to('#brandMark', {
+        boxShadow: '0 0 52px rgba(212,175,55,0.8), 0 0 0 10px rgba(212,175,55,0.06)',
+        duration: 2.2, repeat: -1, yoyo: true, ease: 'sine.inOut',
+      });
+      gsap.to('#zodiacStrip span', {
+        opacity: 0.25, duration: 1.6, repeat: -1, yoyo: true, ease: 'sine.inOut',
+        stagger: { each: 0.18, repeat: -1, yoyo: true },
+      });
+      gsap.to('#authCard', { y: -5, duration: 4.5, repeat: -1, yoyo: true, ease: 'sine.inOut', delay: 1.6 });
     }
 
     fetch('/api/auth/me')
@@ -259,16 +384,29 @@
         if (!res.ok || !data.ok) {
           msg.className = 'msg-box err';
           msg.textContent = data.error || 'เกิดข้อผิดพลาด กรุณาลองใหม่';
+          if (window.gsap) {
+            gsap.fromTo('#authCard', { x: -10 }, { x: 0, duration: 0.6, ease: 'elastic.out(1.2, 0.25)' });
+            gsap.from(msg, { opacity: 0, y: -6, duration: 0.3 });
+          }
           btn.disabled = false;
           return;
         }
         if (data.needsEmailConfirm) {
           msg.className = 'msg-box ok';
           msg.textContent = 'สมัครสำเร็จ! กรุณายืนยันอีเมลในกล่องจดหมาย แล้วกลับมาเข้าสู่ระบบ';
+          if (window.gsap) gsap.from(msg, { opacity: 0, y: -6, duration: 0.3 });
           btn.disabled = false;
           return;
         }
-        window.location.href = '/';
+        // Warp-out transition into the dashboard
+        if (window.gsap) {
+          gsap.to('#authCard', {
+            scale: 1.08, opacity: 0, filter: 'blur(8px)', duration: 0.7, ease: 'power2.in',
+            onComplete: () => { window.location.href = '/'; },
+          });
+        } else {
+          window.location.href = '/';
+        }
       } catch (err) {
         msg.className = 'msg-box err';
         msg.textContent = 'เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ';
