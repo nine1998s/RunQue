@@ -30,12 +30,12 @@
 
     .board {
       position: relative;
-      width: 540px;
-      min-width: 540px;
-      max-width: 540px;
-      height: 552px;
-      min-height: 552px;
-      max-height: 552px;
+      width: 470px;
+      min-width: 470px;
+      max-width: 470px;
+      height: 396px;
+      min-height: 396px;
+      max-height: 396px;
       display: flex;
       flex-direction: column;
       background: rgba(14, 17, 24, 0.9);
@@ -43,7 +43,7 @@
       -webkit-backdrop-filter: blur(12px);
       border: 1.5px solid rgba(255, 255, 255, 0.16);
       border-radius: 18px;
-      padding: 16px 16px 14px;
+      padding: 14px 14px 12px;
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
     }
 
@@ -58,16 +58,16 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding-bottom: 10px;
-      margin-bottom: 10px;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.12);
       position: relative;
       z-index: 4;
     }
 
     .title {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 800;
       letter-spacing: 0.2px;
       background: linear-gradient(90deg, #fe2c55, #25f4ee);
@@ -108,7 +108,7 @@
       min-height: 0;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
       position: relative;
       z-index: 4;
       overflow: hidden;
@@ -116,13 +116,13 @@
 
     .row {
       display: grid;
-      grid-template-columns: 62px minmax(0, 1fr) auto;
+      grid-template-columns: 56px minmax(0, 1fr) auto;
       align-items: center;
-      gap: 10px;
-      height: 64px;
-      min-height: 64px;
-      max-height: 64px;
-      padding: 8px 11px;
+      gap: 8px;
+      height: 58px;
+      min-height: 58px;
+      max-height: 58px;
+      padding: 6px 10px;
       border-radius: 12px;
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.1);
@@ -166,7 +166,7 @@
     }
 
     .sender-name {
-      font-size: 14.5px;
+      font-size: 13.5px;
       font-weight: 700;
       color: #ffffff;
       white-space: nowrap;
@@ -177,8 +177,8 @@
     .gift-line {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 12.5px;
+      gap: 5px;
+      font-size: 12px;
       color: #cbd5e1;
       min-width: 0;
     }
@@ -211,9 +211,9 @@
 
     .source-badge {
       flex-shrink: 0;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
-      padding: 4px 9px;
+      padding: 3px 8px;
       border-radius: 999px;
       white-space: nowrap;
       text-align: center;
@@ -245,11 +245,11 @@
     }
 
     .more-footer {
-      height: 22px;
-      line-height: 22px;
-      margin-top: 8px;
+      height: 20px;
+      line-height: 20px;
+      margin-top: 6px;
       text-align: center;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
       color: #94a3b8;
       position: relative;
@@ -262,7 +262,7 @@
        ========================================================== */
     body[data-theme="marmot"] {
       font-family: 'Mitr', 'Nunito', 'Noto Sans Thai', sans-serif;
-      padding-top: 54px;
+      padding-top: 46px;
     }
 
     body[data-theme="marmot"] .mm-only {
@@ -270,19 +270,19 @@
     }
 
     body[data-theme="marmot"] .mm-mountains {
-      top: -42px;
+      top: -36px;
       left: 8px;
-      width: 62%;
-      max-width: 280px;
+      width: 58%;
+      max-width: 240px;
       height: auto;
       z-index: 2;
     }
 
     body[data-theme="marmot"] .mm-peeker {
-      width: 112px;
+      width: 96px;
       height: auto;
-      top: -44px;
-      right: 16px;
+      top: -38px;
+      right: 14px;
       z-index: 7;
       animation: mmPeek 3.6s ease-in-out infinite;
     }
@@ -455,7 +455,7 @@
 
     body[data-theme="shinchan"] .board {
       color: #49352A;
-      padding: 26px 16px 18px;
+      padding: 24px 14px 14px;
       background:
         radial-gradient(circle at 11px 9px, #49352A 0 2.6px, transparent 3.2px) 0 0 / 24px 18px repeat-x,
         repeating-linear-gradient(0deg, transparent 0 27px, rgba(112, 201, 245, .38) 27px 28px),
@@ -592,7 +592,7 @@
     const socket = io();
     const params = new URLSearchParams(window.location.search);
     const VALID_THEMES = ['default', 'pixar', 'shinchan', 'royal_arcane', 'marmot'];
-    const MAX_ROWS = 6;
+    const MAX_ROWS = 4;
     let latestState = { current: null, waiting: [], settings: {} };
     let waitPage = 0;
 
