@@ -269,6 +269,12 @@
     }
 
     .source-transfer {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+
+    .source-free {
       background: rgba(16, 185, 129, 0.16);
       color: #34d399;
       border: 1px solid rgba(16, 185, 129, 0.45);
@@ -424,6 +430,11 @@
       border-color: #7DD3FC;
     }
     body[data-theme="marmot"] .source-transfer {
+      background: #FEF3C7;
+      color: #B45309;
+      border-color: #FCD34D;
+    }
+    body[data-theme="marmot"] .source-free {
       background: #DCFCE7;
       color: #15803D;
       border-color: #86EFAC;
@@ -488,7 +499,8 @@
     body[data-theme="pixar"] .gift-name { color: #3b5984; }
     body[data-theme="pixar"] .qty-badge { background: #fef3c7; color: #9a3412; border-color: #f59e0b; }
     body[data-theme="pixar"] .source-tiktok { background: #e0f2fe; color: #0284c7; border-color: #7dd3fc; }
-    body[data-theme="pixar"] .source-transfer { background: #dcfce7; color: #15803d; border-color: #86efac; }
+    body[data-theme="pixar"] .source-transfer { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
+    body[data-theme="pixar"] .source-free { background: #dcfce7; color: #15803d; border-color: #86efac; }
     body[data-theme="pixar"] .empty-box { color: #4e78a6; border-color: #8fcbf5; background: rgba(255,255,255,0.6); }
     body[data-theme="pixar"] .more-footer { color: #3b78b8; }
 
@@ -544,7 +556,8 @@
     body[data-theme="shinchan"] .gift-name { color: #6b5040; }
     body[data-theme="shinchan"] .qty-badge { background: #FF9D35; color: #fff; border-color: #49352A; }
     body[data-theme="shinchan"] .source-tiktok { background: #70C9F5; color: #1e293b; border-color: #49352A; }
-    body[data-theme="shinchan"] .source-transfer { background: #83D475; color: #14532d; border-color: #49352A; }
+    body[data-theme="shinchan"] .source-transfer { background: #FFE34D; color: #49352A; border-color: #49352A; }
+    body[data-theme="shinchan"] .source-free { background: #83D475; color: #14532d; border-color: #49352A; }
     body[data-theme="shinchan"] .empty-box { color: #6b5040; border-color: #49352A; background: rgba(255,255,255,0.65); }
     body[data-theme="shinchan"] .more-footer { color: #6b5040; }
 
@@ -614,6 +627,7 @@
     body[data-theme="royal_arcane"] .gift-name { color: #E2D2B5; }
     body[data-theme="royal_arcane"] .source-tiktok { background: rgba(107, 200, 255, 0.16); color: #6BC8FF; border-color: rgba(107, 200, 255, 0.45); }
     body[data-theme="royal_arcane"] .source-transfer { background: rgba(214, 179, 106, 0.18); color: #FDE68A; border-color: rgba(214, 179, 106, 0.5); }
+    body[data-theme="royal_arcane"] .source-free { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.45); }
   </style>
 </head>
 
@@ -660,20 +674,25 @@
     }
 
     function renderRow(item, rankLabel, isCurrent) {
-      const isTransfer = item.source === 'transfer';
+      const isFree = Boolean(item._isFree || item.source === 'free');
+      const isTransfer = !isFree && item.source === 'transfer';
       const sender = item.uniqueId ? `@${item.uniqueId}` : (item.nickname || 'Unknown');
-      const giftLabel = isTransfer
-        ? (item.packageName || item.giftName || 'แพคเกจโอน')
-        : (item.giftName || 'ของขวัญ TikTok');
+      const giftLabel = isFree
+        ? 'คิวฟรี (1 ครั้ง/Live)'
+        : isTransfer
+          ? (item.packageName || item.giftName || 'แพคเกจโอน')
+          : (item.giftName || 'ของขวัญ TikTok');
       const qty = Math.max(1, Number(item.repeatCount) || 1);
 
-      const iconHtml = !isTransfer && item.giftPictureUrl
+      const iconHtml = !isFree && !isTransfer && item.giftPictureUrl
         ? `<img class="gift-img" src="${esc(item.giftPictureUrl)}" alt="" />`
-        : `<span style="font-size:14px;line-height:1;">${isTransfer ? '💳' : '🎁'}</span>`;
+        : `<span style="font-size:14px;line-height:1;">${isFree ? '🆓' : (isTransfer ? '💳' : '🎁')}</span>`;
 
-      const sourceBadge = isTransfer
-        ? `<span class="source-badge source-transfer">💳 แพคเกจโอน (หลังบ้าน)</span>`
-        : `<span class="source-badge source-tiktok">🎁 ของขวัญ TikTok (หน้าไลฟ์)</span>`;
+      const sourceBadge = isFree
+        ? `<span class="source-badge source-free">🆓 คิวฟรี (แชทหน้าไลฟ์)</span>`
+        : isTransfer
+          ? `<span class="source-badge source-transfer">💳 แพคเกจโอน (หลังบ้าน)</span>`
+          : `<span class="source-badge source-tiktok">🎁 ของขวัญ TikTok (หน้าไลฟ์)</span>`;
 
       return `
         <div class="row ${isCurrent ? 'is-current' : ''}">
@@ -693,6 +712,29 @@
       `;
     }
 
+    function getCombinedQueueData() {
+      const fq = latestState?.freeQueue || {};
+      const cur = latestState?.current || null;
+      const freeCur = fq.current ? { ...fq.current, _isFree: true } : null;
+      const paidWaiting = Array.isArray(latestState?.waiting) ? latestState.waiting : [];
+      const freeWaiting = Array.isArray(fq.waiting) ? fq.waiting : [];
+
+      const primaryCur = cur || freeCur || null;
+      const combinedWaiting = [];
+      if (cur && freeCur) {
+        combinedWaiting.push({ item: freeCur, rankLabel: '🆓 ดูอยู่' });
+      }
+      paidWaiting.forEach((item, idx) => {
+        combinedWaiting.push({ item, rankLabel: `#${idx + 1}` });
+      });
+      freeWaiting.forEach((item, idx) => {
+        combinedWaiting.push({ item: { ...item, _isFree: true }, rankLabel: `F${idx + 1}` });
+      });
+
+      const totalCount = (primaryCur ? 1 : 0) + combinedWaiting.length;
+      return { primaryCur, combinedWaiting, totalCount };
+    }
+
     function render() {
       applyTheme(latestState);
       const listEl = document.getElementById('queueList');
@@ -700,10 +742,8 @@
       const pagePill = document.getElementById('pagePill');
       const moreFooter = document.getElementById('moreFooter');
 
-      const cur = latestState?.current || null;
-      const waiting = Array.isArray(latestState?.waiting) ? latestState.waiting : [];
-      const totalCount = (cur ? 1 : 0) + waiting.length;
-      const pageSize = cur ? MAX_ROWS - 1 : MAX_ROWS;
+      const { primaryCur, combinedWaiting, totalCount } = getCombinedQueueData();
+      const pageSize = primaryCur ? MAX_ROWS - 1 : MAX_ROWS;
 
       totalPill.textContent = `ทั้งหมด ${totalCount} คิว`;
 
@@ -715,14 +755,14 @@
         return;
       }
 
-      const totalPages = Math.max(1, Math.ceil(waiting.length / pageSize));
+      const totalPages = Math.max(1, Math.ceil(combinedWaiting.length / pageSize));
       if (waitPage >= totalPages) waitPage = 0;
 
       if (totalPages > 1) {
         pagePill.style.display = 'inline-block';
         pagePill.textContent = `หน้า ${waitPage + 1}/${totalPages}`;
         moreFooter.style.visibility = 'visible';
-        moreFooter.textContent = `กำลังแสดง ${pageSize} คิวต่อหน้า จากคิวรอทั้งหมด ${waiting.length} คิว (สลับหน้าอัตโนมัติ)`;
+        moreFooter.textContent = `กำลังแสดง ${pageSize} คิวต่อหน้า จากคิวรอทั้งหมด ${combinedWaiting.length} คิว (สลับหน้าอัตโนมัติ)`;
       } else {
         pagePill.style.display = 'none';
         moreFooter.style.visibility = 'hidden';
@@ -730,24 +770,23 @@
       }
 
       const start = waitPage * pageSize;
-      const visibleWaiting = waiting.slice(start, start + pageSize);
+      const visibleWaiting = combinedWaiting.slice(start, start + pageSize);
 
       let html = '';
-      if (cur) {
-        html += renderRow(cur, '▶ กำลังดู', true);
+      if (primaryCur) {
+        html += renderRow(primaryCur, '▶ กำลังดู', true);
       }
-      visibleWaiting.forEach((item, idx) => {
-        html += renderRow(item, `#${start + idx + 1}`, false);
+      visibleWaiting.forEach(({ item, rankLabel }) => {
+        html += renderRow(item, rankLabel, false);
       });
 
       listEl.innerHTML = html;
     }
 
     setInterval(() => {
-      const cur = latestState?.current || null;
-      const waiting = Array.isArray(latestState?.waiting) ? latestState.waiting : [];
-      const pageSize = cur ? MAX_ROWS - 1 : MAX_ROWS;
-      const totalPages = Math.max(1, Math.ceil(waiting.length / pageSize));
+      const { primaryCur, combinedWaiting } = getCombinedQueueData();
+      const pageSize = primaryCur ? MAX_ROWS - 1 : MAX_ROWS;
+      const totalPages = Math.max(1, Math.ceil(combinedWaiting.length / pageSize));
       if (totalPages > 1) {
         waitPage = (waitPage + 1) % totalPages;
         render();
