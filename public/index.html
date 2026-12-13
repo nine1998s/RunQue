@@ -357,6 +357,14 @@
               <a href="/overlay-queue" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button">เปิดดู</button></a>
             </div>
           </div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:4px; margin-top:10px;">ลิงก์ Overlay ดูรายการคิว (ชื่อ + ของขวัญ + จำนวน + แยกหน้าไลฟ์/แพคเกจโอน):</div>
+          <div class="overlay-bar">
+            <span class="overlay-url" id="overlayQueueListUrlText"></span>
+            <div style="display:flex; gap:6px;">
+              <button class="btn-cyan" id="copyOverlayQueueListBtn">คัดลอก</button>
+              <a href="/overlay-queue-list" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button">เปิดดู</button></a>
+            </div>
+          </div>
           <div style="font-size:12px; color:var(--muted); margin-bottom:4px; margin-top:10px;">ลิงก์ Overlay เฉพาะโหลของขวัญ + Top คนให้ของขวัญ (แยกอีก Source):</div>
           <div class="overlay-bar">
             <span class="overlay-url" id="overlayJarUrlText"></span>
@@ -550,10 +558,12 @@
 
     const overlayUrl = `${window.location.origin}/overlay`;
     const overlayQueueUrl = `${window.location.origin}/overlay-queue`;
+    const overlayQueueListUrl = `${window.location.origin}/overlay-queue-list`;
     const overlayJarUrl = `${window.location.origin}/overlay-jar`;
     const payUrl = `${window.location.origin}/pay`;
     document.getElementById('overlayUrlText').textContent = overlayUrl;
     document.getElementById('overlayQueueUrlText').textContent = overlayQueueUrl;
+    document.getElementById('overlayQueueListUrlText').textContent = overlayQueueListUrl;
     document.getElementById('overlayJarUrlText').textContent = overlayJarUrl;
     document.getElementById('payUrlText').textContent = payUrl;
 
@@ -939,6 +949,11 @@
     document.getElementById('copyOverlayQueueBtn').addEventListener('click', async () => {
       await navigator.clipboard.writeText(overlayQueueUrl);
       showToast('คัดลอกลิงก์ Overlay เฉพาะคิวแล้ว!');
+    });
+
+    document.getElementById('copyOverlayQueueListBtn').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(overlayQueueListUrl);
+      showToast('คัดลอกลิงก์ Overlay ดูรายการคิวแล้ว!');
     });
 
     document.getElementById('copyOverlayJarBtn').addEventListener('click', async () => {

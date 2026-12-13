@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Queue Source List Overlay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      background: transparent;
+      font-family: "Prompt", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      color: #ffffff;
+      overflow: hidden;
+    }
+
+    body {
+      padding: 12px;
+    }
+
+    .board {
+      width: 520px;
+      max-width: 100%;
+      background: rgba(14, 17, 24, 0.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      padding: 14px 16px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      background: linear-gradient(90deg, #fe2c55, #25f4ee);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(37, 244, 238, 0.14);
+      color: #25f4ee;
+      border: 1px solid rgba(37, 244, 238, 0.35);
+      white-space: nowrap;
+    }
+
+    .page-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+      white-space: nowrap;
+      display: none;
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 58px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .row.is-current {
+      background: linear-gradient(135deg, rgba(254, 44, 85, 0.22), rgba(37, 244, 238, 0.14));
+      border-color: rgba(254, 44, 85, 0.55);
+      box-shadow: 0 0 18px rgba(254, 44, 85, 0.18);
+    }
+
+    .rank-badge {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-align: center;
+      padding: 4px 6px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .row.is-current .rank-badge {
+      background: #fe2c55;
+      color: #ffffff;
+    }
+
+    .main-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .sender-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .sender-name {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .gift-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      min-width: 0;
+    }
+
+    .gift-img {
+      width: 18px;
+      height: 18px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .gift-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+
+    .qty-badge {
+      flex-shrink: 0;
+      font-size: 12px;
+      font-weight: 800;
+      color: #fde047;
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .source-badge {
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      text-align: center;
+    }
+
+    .source-tiktok {
+      background: rgba(37, 244, 238, 0.14);
+      color: #25f4ee;
+      border: 1px solid rgba(37, 244, 238, 0.42);
+    }
+
+    .source-transfer {
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+
+    .empty-box {
+      text-align: center;
+      padding: 24px 12px;
+      font-size: 13.5px;
+      color: #94a3b8;
+      border: 1px dashed rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="board">
+    <div class="header">
+      <div class="title">📋 รายการคิว (แยกที่มาของขวัญ / โอน)</div>
+      <div class="header-meta">
+        <span class="page-pill" id="pagePill"></span>
+        <span class="pill" id="totalPill">ทั้งหมด 0 คิว</span>
+      </div>
+    </div>
+    <div class="list" id="queueList">
+      <div class="empty-box">ยังไม่มีคิวในขณะนี้</div>
+    </div>
+  </div>
+
+  <script>
+    const socket = io();
+    const PAGE_SIZE = 7;
+    let latestState = { current: null, waiting: [] };
+    let waitPage = 0;
+
+    function esc(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderRow(item, rankLabel, isCurrent) {
+      const isTransfer = item.source === 'transfer';
+      const sender = item.uniqueId ? `@${item.uniqueId}` : (item.nickname || 'Unknown');
+      const giftLabel = isTransfer
+        ? (item.packageName || item.giftName || 'แพคเกจโอน')
+        : (item.giftName || 'ของขวัญ TikTok');
+      const qty = Math.max(1, Number(item.repeatCount) || 1);
+
+      const iconHtml = !isTransfer && item.giftPictureUrl
+        ? `<img class="gift-img" src="${esc(item.giftPictureUrl)}" alt="" />`
+        : `<span style="font-size:14px;line-height:1;">${isTransfer ? '💳' : '🎁'}</span>`;
+
+      const sourceBadge = isTransfer
+        ? `<span class="source-badge source-transfer">💳 แพคเกจโอน (หลังบ้าน)</span>`
+        : `<span class="source-badge source-tiktok">🎁 ของขวัญ TikTok (หน้าไลฟ์)</span>`;
+
+      return `
+        <div class="row ${isCurrent ? 'is-current' : ''}">
+          <div class="rank-badge">${esc(rankLabel)}</div>
+          <div class="main-info">
+            <div class="sender-line">
+              <span class="sender-name">${esc(sender)}</span>
+            </div>
+            <div class="gift-line">
+              ${iconHtml}
+              <span class="gift-name">${esc(giftLabel)}</span>
+              <span class="qty-badge">x${qty}</span>
+            </div>
+          </div>
+          ${sourceBadge}
+        </div>
+      `;
+    }
+
+    function render() {
+      const listEl = document.getElementById('queueList');
+      const totalPill = document.getElementById('totalPill');
+      const pagePill = document.getElementById('pagePill');
+
+      const cur = latestState?.current || null;
+      const waiting = Array.isArray(latestState?.waiting) ? latestState.waiting : [];
+      const totalCount = (cur ? 1 : 0) + waiting.length;
+
+      totalPill.textContent = `ทั้งหมด ${totalCount} คิว`;
+
+      if (totalCount === 0) {
+        pagePill.style.display = 'none';
+        listEl.innerHTML = `<div class="empty-box">ยังไม่มีคิวในขณะนี้</div>`;
+        return;
+      }
+
+      const totalPages = Math.max(1, Math.ceil(waiting.length / PAGE_SIZE));
+      if (waitPage >= totalPages) waitPage = 0;
+
+      if (totalPages > 1) {
+        pagePill.style.display = 'inline-block';
+        pagePill.textContent = `หน้า ${waitPage + 1}/${totalPages}`;
+      } else {
+        pagePill.style.display = 'none';
+      }
+
+      const start = waitPage * PAGE_SIZE;
+      const visibleWaiting = waiting.slice(start, start + PAGE_SIZE);
+
+      let html = '';
+      if (cur) {
+        html += renderRow(cur, 'กำลังดู', true);
+      }
+      visibleWaiting.forEach((item, idx) => {
+        html += renderRow(item, `#${start + idx + 1}`, false);
+      });
+
+      listEl.innerHTML = html;
+    }
+
+    setInterval(() => {
+      const waiting = Array.isArray(latestState?.waiting) ? latestState.waiting : [];
+      const totalPages = Math.max(1, Math.ceil(waiting.length / PAGE_SIZE));
+      if (totalPages > 1) {
+        waitPage = (waitPage + 1) % totalPages;
+        render();
+      }
+    }, 6000);
+
+    socket.on('state:update', (state) => {
+      if (!state) return;
+      latestState = state;
+      render();
+    });
+
+    fetch('/api/state')
+      .then((r) => r.json())
+      .then((data) => {
+        if (data?.queue) {
+          latestState = data.queue;
+          render();
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+
+</html>
