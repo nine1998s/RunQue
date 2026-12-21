@@ -1439,6 +1439,11 @@
       })
       .catch(() => {});
 
+    // Keep session alive during long live streams (auto-refreshes Supabase token before 1h expiry)
+    setInterval(() => {
+      fetch('/api/auth/me').catch(() => {});
+    }, 15 * 60 * 1000);
+
     function switchTab(tabId) {
       document.querySelectorAll('.tab-btn').forEach((b) => {
         b.classList.toggle('active', b.dataset.tab === tabId);
@@ -1486,11 +1491,24 @@
     }
 
     async function api(url, method = 'POST', body = null) {
-      const res = await fetch(url, {
+      let res = await fetch(url, {
         method,
         headers: body ? { 'Content-Type': 'application/json' } : {},
         body: body ? JSON.stringify(body) : undefined,
       });
+      if (res.status === 401) {
+        const refreshed = await fetch('/api/auth/refresh', { method: 'POST' }).catch(() => null);
+        if (refreshed && refreshed.ok) {
+          res = await fetch(url, {
+            method,
+            headers: body ? { 'Content-Type': 'application/json' } : {},
+            body: body ? JSON.stringify(body) : undefined,
+          });
+        } else if (refreshed && refreshed.status === 401) {
+          window.location.href = '/login';
+          return { ok: false, error: 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่' };
+        }
+      }
       return res.json();
     }
 

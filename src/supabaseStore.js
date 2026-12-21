@@ -34,6 +34,9 @@ function hashPasswordLocal(password, salt) {
 class SupabaseStore {
   constructor() {
     this.localAuth = { users: [], sessions: {}, profiles: {} };
+    this.tokenCache = new Map(); // token -> { user, expMs }
+    this.pendingRefreshes = new Map(); // refreshToken -> Promise<result>
+    this.refreshCache = new Map(); // oldRefreshToken -> { result, expMs }
     this._loadLocal();
   }
 
@@ -106,6 +109,7 @@ class SupabaseStore {
       }
       const user = res.data?.user;
       const token = res.data?.access_token || null;
+      const refreshToken = res.data?.refresh_token || null;
       let profile = null;
       if (user?.id) {
         profile = await this.getOrCreateProfile({
@@ -116,6 +120,7 @@ class SupabaseStore {
       }
       return {
         token,
+        refreshToken,
         needsEmailConfirm: !token,
         user: user ? { id: user.id, email: user.email || cleanEmail } : null,
         profile,
@@ -165,12 +170,13 @@ class SupabaseStore {
       }
       const user = res.data?.user;
       const token = res.data?.access_token;
+      const refreshToken = res.data?.refresh_token || null;
       const profile = await this.getOrCreateProfile({
         id: user.id,
         email: user.email || cleanEmail,
         displayName: user.user_metadata?.display_name || cleanEmail.split('@')[0],
       });
-      return { token, user: { id: user.id, email: user.email || cleanEmail }, profile };
+      return { token, refreshToken, user: { id: user.id, email: user.email || cleanEmail }, profile };
     }
 
     // Local fallback
@@ -189,21 +195,95 @@ class SupabaseStore {
     return { token, user: { id: userRec.id, email: userRec.email }, profile };
   }
 
+  _getJwtExpMs(token) {
+    try {
+      const parts = String(token || '').split('.');
+      if (parts.length !== 3) return 0;
+      const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+      return payload?.exp ? Number(payload.exp) * 1000 : 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  async refreshSession(refreshToken) {
+    if (!refreshToken || !isSupabaseConfigured()) return null;
+
+    const cached = this.refreshCache.get(refreshToken);
+    if (cached && cached.expMs > Date.now()) {
+      return cached.result;
+    }
+    this.refreshCache.delete(refreshToken);
+
+    if (this.pendingRefreshes.has(refreshToken)) {
+      return this.pendingRefreshes.get(refreshToken);
+    }
+
+    const p = (async () => {
+      try {
+        const res = await this._sbFetch('/auth/v1/token?grant_type=refresh_token', {
+          method: 'POST',
+          key: SUPABASE_ANON_KEY,
+          bearer: SUPABASE_ANON_KEY,
+          body: { refresh_token: refreshToken },
+        });
+        if (!res.ok || !res.data?.access_token || !res.data?.user?.id) {
+          return null;
+        }
+        const user = {
+          id: res.data.user.id,
+          email: res.data.user.email || '',
+          displayName: res.data.user.user_metadata?.display_name || (res.data.user.email || '').split('@')[0],
+        };
+        const token = res.data.access_token;
+        const nextRefresh = res.data.refresh_token || refreshToken;
+        const jwtExp = this._getJwtExpMs(token);
+        this.tokenCache.set(token, {
+          user,
+          expMs: Math.min(Date.now() + 60 * 1000, jwtExp ? jwtExp - 15 * 1000 : Date.now() + 60 * 1000),
+        });
+        const result = { token, refreshToken: nextRefresh, user };
+        this.refreshCache.set(refreshToken, { result, expMs: Date.now() + 30 * 1000 });
+        return result;
+      } catch (err) {
+        console.error('[SupabaseStore] Refresh session error:', err.message);
+        return null;
+      } finally {
+        this.pendingRefreshes.delete(refreshToken);
+      }
+    })();
+
+    this.pendingRefreshes.set(refreshToken, p);
+    return p;
+  }
+
   async verifyToken(token) {
     if (!token) return null;
 
     if (isSupabaseConfigured()) {
+      const cached = this.tokenCache.get(token);
+      if (cached && cached.expMs > Date.now()) {
+        return cached.user;
+      }
+      this.tokenCache.delete(token);
+
       const res = await this._sbFetch('/auth/v1/user', {
         method: 'GET',
         key: SUPABASE_ANON_KEY,
         bearer: token,
       });
       if (!res.ok || !res.data?.id) return null;
-      return {
+      const user = {
         id: res.data.id,
         email: res.data.email || '',
         displayName: res.data.user_metadata?.display_name || (res.data.email || '').split('@')[0],
       };
+      const jwtExp = this._getJwtExpMs(token);
+      this.tokenCache.set(token, {
+        user,
+        expMs: Math.min(Date.now() + 60 * 1000, jwtExp ? jwtExp - 15 * 1000 : Date.now() + 60 * 1000),
+      });
+      return user;
     }
 
     const sess = this.localAuth.sessions[token];
@@ -215,6 +295,7 @@ class SupabaseStore {
 
   async revokeToken(token) {
     if (!token) return;
+    this.tokenCache.delete(token);
     if (!isSupabaseConfigured() && this.localAuth.sessions[token]) {
       delete this.localAuth.sessions[token];
       this._saveLocal();

@@ -150,7 +150,7 @@ class TenantManager {
     return ctx;
   }
 
-  async resolveUserIdFromRequest({ key, slug, token }) {
+  async resolveUserIdFromRequest({ key, slug, token, refreshToken }) {
     if (key) {
       const p = await this.store.getProfileByOverlayKey(key);
       if (p?.user_id) return p.user_id;
@@ -162,6 +162,10 @@ class TenantManager {
     if (token) {
       const u = await this.store.verifyToken(token);
       if (u?.id) return u.id;
+    }
+    if (refreshToken) {
+      const refreshed = await this.store.refreshSession(refreshToken);
+      if (refreshed?.user?.id) return refreshed.user.id;
     }
     return 'default';
   }

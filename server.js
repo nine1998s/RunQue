@@ -44,23 +44,62 @@ function extractToken(req) {
   return cookies.aqt_token || null;
 }
 
-function setAuthCookie(res, token) {
-  const maxAge = 7 * 24 * 60 * 60;
-  const secureFlag = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  res.setHeader(
-    'Set-Cookie',
-    `aqt_token=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secureFlag}`
-  );
+function extractRefreshToken(req) {
+  const cookies = parseCookies(req.headers.cookie);
+  return cookies.aqt_refresh || null;
 }
 
-function clearAuthCookie(res) {
-  res.setHeader('Set-Cookie', 'aqt_token=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
+function isHttpsRequest(req) {
+  return Boolean(req?.secure || req?.headers?.['x-forwarded-proto'] === 'https');
+}
+
+function setAuthCookie(res, token, refreshToken = null, req = null) {
+  const tokenMaxAge = 7 * 24 * 60 * 60;
+  const refreshMaxAge = 30 * 24 * 60 * 60;
+  const secureFlag = isHttpsRequest(req) || process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  const cookies = [];
+  if (token) {
+    cookies.push(
+      `aqt_token=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${tokenMaxAge}${secureFlag}`
+    );
+  }
+  if (refreshToken) {
+    cookies.push(
+      `aqt_refresh=${encodeURIComponent(refreshToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${refreshMaxAge}${secureFlag}`
+    );
+  }
+  if (cookies.length > 0) {
+    res.setHeader('Set-Cookie', cookies);
+  }
+}
+
+function clearAuthCookie(res, req = null) {
+  const secureFlag = isHttpsRequest(req) || process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  res.setHeader('Set-Cookie', [
+    `aqt_token=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secureFlag}`,
+    `aqt_refresh=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secureFlag}`,
+  ]);
+}
+
+async function resolveAuthenticatedUser(req, res) {
+  const token = extractToken(req);
+  let user = await supabaseStore.verifyToken(token);
+  if (!user) {
+    const refreshToken = extractRefreshToken(req);
+    if (refreshToken) {
+      const refreshed = await supabaseStore.refreshSession(refreshToken);
+      if (refreshed?.user) {
+        user = refreshed.user;
+        setAuthCookie(res, refreshed.token, refreshed.refreshToken, req);
+      }
+    }
+  }
+  return user;
 }
 
 async function requireAuth(req, res, next) {
   try {
-    const token = extractToken(req);
-    const user = await supabaseStore.verifyToken(token);
+    const user = await resolveAuthenticatedUser(req, res);
     if (!user) {
       return res.status(401).json({ ok: false, error: 'กรุณาเข้าสู่ระบบก่อนใช้งาน' });
     }
@@ -82,7 +121,8 @@ async function resolvePublicTenant(req, res, next) {
     const key = req.query.key || req.body?.key || '';
     const slug = req.query.u || req.params.slug || req.body?.u || '';
     const token = extractToken(req);
-    const userId = await tenantManager.resolveUserIdFromRequest({ key, slug, token });
+    const refreshToken = extractRefreshToken(req);
+    const userId = await tenantManager.resolveUserIdFromRequest({ key, slug, token, refreshToken });
     req.tenant = await tenantManager.getTenant(userId);
     next();
   } catch (err) {
@@ -160,7 +200,7 @@ app.post('/api/auth/register', async (req, res) => {
   try {
     const { email, password, displayName } = req.body || {};
     const out = await supabaseStore.signUp({ email, password, displayName });
-    if (out.token) setAuthCookie(res, out.token);
+    if (out.token) setAuthCookie(res, out.token, out.refreshToken, req);
     res.json({ ok: true, ...out });
   } catch (err) {
     res.status(400).json({ ok: false, error: err.message });
@@ -171,17 +211,25 @@ app.post('/api/auth/login', async (req, res) => {
   try {
     const { email, password } = req.body || {};
     const out = await supabaseStore.signIn({ email, password });
-    setAuthCookie(res, out.token);
+    setAuthCookie(res, out.token, out.refreshToken, req);
     res.json({ ok: true, ...out });
   } catch (err) {
     res.status(401).json({ ok: false, error: err.message });
   }
 });
 
+app.post('/api/auth/refresh', async (req, res) => {
+  const user = await resolveAuthenticatedUser(req, res);
+  if (!user) {
+    return res.status(401).json({ ok: false, error: 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่' });
+  }
+  res.json({ ok: true, user });
+});
+
 app.post('/api/auth/logout', async (req, res) => {
   const token = extractToken(req);
   await supabaseStore.revokeToken(token);
-  clearAuthCookie(res);
+  clearAuthCookie(res, req);
   res.json({ ok: true });
 });
 
@@ -761,8 +809,9 @@ io.on('connection', async (socket) => {
     const slug = socket.handshake.query?.u || socket.handshake.auth?.u || '';
     const cookies = parseCookies(socket.handshake.headers?.cookie || '');
     const token = socket.handshake.auth?.token || cookies.aqt_token || null;
+    const refreshToken = cookies.aqt_refresh || null;
 
-    const userId = await tenantManager.resolveUserIdFromRequest({ key, slug, token });
+    const userId = await tenantManager.resolveUserIdFromRequest({ key, slug, token, refreshToken });
     const tenant = await tenantManager.getTenant(userId);
     socket.join(tenant.room);
 
