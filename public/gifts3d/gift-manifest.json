@@ -1,0 +1,128 @@
+{
+  "version": "1.0.0",
+  "tiers": {
+    "1": {
+      "label": "Tier 1 • Spark",
+      "minCoins": 1,
+      "maxCoins": 10,
+      "durationMs": 2600,
+      "accent": "#f472b6",
+      "glow": "rgba(244, 114, 182, 0.45)",
+      "particleColors": ["#f472b6", "#fde047", "#ffffff"],
+      "particleCount": 16,
+      "marmottoAction": "waving",
+      "marmottoRepeat": 1,
+      "celebrateAura": false,
+      "sound": "spark"
+    },
+    "2": {
+      "label": "Tier 2 • Charm",
+      "minCoins": 11,
+      "maxCoins": 99,
+      "durationMs": 3300,
+      "accent": "#38bdf8",
+      "glow": "rgba(56, 189, 248, 0.5)",
+      "particleColors": ["#38bdf8", "#f472b6", "#fde047", "#ffffff"],
+      "particleCount": 26,
+      "marmottoAction": "jumping",
+      "marmottoRepeat": 1,
+      "celebrateAura": true,
+      "sound": "charm"
+    },
+    "3": {
+      "label": "Tier 3 • Radiance",
+      "minCoins": 100,
+      "maxCoins": 499,
+      "durationMs": 4200,
+      "accent": "#fbbf24",
+      "glow": "rgba(251, 191, 36, 0.58)",
+      "particleColors": ["#fbbf24", "#f59e0b", "#fef08a", "#ffffff"],
+      "particleCount": 40,
+      "marmottoAction": "jumping",
+      "marmottoRepeat": 2,
+      "celebrateAura": true,
+      "sound": "radiance"
+    },
+    "4": {
+      "label": "Tier 4 • Astral",
+      "minCoins": 500,
+      "maxCoins": 2999,
+      "durationMs": 5400,
+      "accent": "#c084fc",
+      "glow": "rgba(192, 132, 252, 0.65)",
+      "particleColors": ["#c084fc", "#38bdf8", "#f5d061", "#ffffff"],
+      "particleCount": 58,
+      "marmottoAction": "jumping",
+      "marmottoRepeat": 3,
+      "celebrateAura": true,
+      "sound": "astral"
+    },
+    "5": {
+      "label": "Tier 5 • Sovereign VIP",
+      "minCoins": 3000,
+      "maxCoins": 99999999,
+      "durationMs": 6800,
+      "accent": "#f5d061",
+      "glow": "rgba(245, 208, 97, 0.78)",
+      "particleColors": ["#f5d061", "#fbbf24", "#fef08a", "#c084fc", "#ffffff"],
+      "particleCount": 82,
+      "marmottoAction": "jumping",
+      "marmottoRepeat": 4,
+      "celebrateAura": true,
+      "sound": "sovereign"
+    }
+  },
+  "gifts": {
+    "rose": {
+      "title": "Rose",
+      "tier": 1,
+      "spriteUrl": "/gifts3d/sheets/rose.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 8,
+      "scale": 1.0,
+      "accent": "#fb7185",
+      "emoji": "🌹"
+    },
+    "doughnut": {
+      "title": "Doughnut",
+      "tier": 2,
+      "spriteUrl": "/gifts3d/sheets/doughnut.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 9,
+      "scale": 1.05,
+      "accent": "#f472b6",
+      "emoji": "🍩"
+    },
+    "donut": { "alias": "doughnut" },
+    "corgi": {
+      "title": "Corgi",
+      "tier": 3,
+      "spriteUrl": "/gifts3d/sheets/corgi.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 9,
+      "scale": 1.15,
+      "accent": "#fbbf24",
+      "emoji": "🐶"
+    },
+    "galaxy": {
+      "title": "Galaxy",
+      "tier": 4,
+      "spriteUrl": "/gifts3d/sheets/galaxy.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 8,
+      "scale": 1.25,
+      "accent": "#c084fc",
+      "emoji": "🌌"
+    },
+    "universe": { "alias": "galaxy", "tier": 5, "title": "TikTok Universe" },
+    "interstellar": { "alias": "galaxy", "tier": 4, "title": "Interstellar" }
+  }
+}
