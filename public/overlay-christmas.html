@@ -3,13 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ARMKANGHORA • Blender 3D Christmas Overlay</title>
+  <title>ARMKANGHORA • Blender 3D Christmas Overlay (Elf Marmotto + Santa Sleigh)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600;700&family=Prompt:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="preload" as="image" href="/christmas3d/sheets/tree.png" />
   <link rel="preload" as="image" href="/christmas3d/sheets/snowman.png" />
   <link rel="preload" as="image" href="/christmas3d/sheets/giftbox.png" />
+  <link rel="preload" as="image" href="/christmas3d/sheets/elf-marmotto.png" />
+  <link rel="preload" as="image" href="/christmas3d/sheets/santa-sleigh.png" />
   <script src="/socket.io/socket.io.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -22,20 +24,61 @@
       user-select: none;
     }
 
-    /* Fullscreen 3D Depth Parallax Snow & Gold Stardust Canvas */
+    /* Fullscreen 3D Depth Parallax Snow, Sleigh Stardust Trail & Burst Canvas */
     #snowCanvas {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
       pointer-events: none;
-      z-index: 1;
+      z-index: 4;
     }
+
+    /* Flying Santa Claus & Reindeer Sleigh Layer (soars across upper sky on gifts) */
+    #santaFlyer {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 12;
+      pointer-events: none;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+    #santaFlyer.is-flying { opacity: 1; }
+
+    #santaSleighSprite {
+      width: 310px;
+      height: 190px;
+      background-image: url('/christmas3d/sheets/santa-sleigh.png');
+      background-repeat: no-repeat;
+      background-size: 400% 200%;
+      background-position: 0% 0%;
+      filter: drop-shadow(0 0 18px rgba(253, 224, 71, 0.45)) drop-shadow(0 14px 20px rgba(0, 0, 0, 0.4));
+    }
+
+    /* Falling 3D Gift Parcel dropped from Santa's Sleigh */
+    #fallingParcel {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 92px;
+      height: 92px;
+      z-index: 11;
+      pointer-events: none;
+      opacity: 0;
+      background-image: url('/christmas3d/sheets/giftbox.png');
+      background-repeat: no-repeat;
+      background-size: 400% 200%;
+      background-position: 0% 0%;
+      filter: drop-shadow(0 0 14px rgba(253, 224, 71, 0.7)) drop-shadow(0 10px 14px rgba(0, 0, 0, 0.4));
+      will-change: transform, opacity;
+    }
+    #fallingParcel.is-dropping { opacity: 1; }
 
     /* Main Stage */
     .xmas-scene {
       position: relative;
-      z-index: 2;
+      z-index: 5;
       width: 100%;
       height: 100%;
       display: flex;
@@ -71,7 +114,7 @@
       font-weight: 700;
       letter-spacing: 0.2px;
       white-space: nowrap;
-      max-width: 440px;
+      max-width: 480px;
       overflow: hidden;
       text-overflow: ellipsis;
       box-shadow:
@@ -88,7 +131,7 @@
       transform: translateY(0) scale(1);
     }
 
-    /* 3D Diorama Row: Snowman + Tree + Bursting Gift Box */
+    /* 3D Diorama Row: Snowman + Elf Marmotto + Tree + Gift Box */
     .diorama-row {
       position: relative;
       display: flex;
@@ -103,8 +146,8 @@
       bottom: 14px;
       left: 50%;
       transform: translateX(-50%);
-      width: 340px;
-      height: 180px;
+      width: 440px;
+      height: 190px;
       border-radius: 50%;
       background: radial-gradient(ellipse at center, rgba(251, 191, 36, 0.38) 0%, rgba(220, 38, 38, 0.14) 48%, transparent 74%);
       filter: blur(10px);
@@ -113,18 +156,18 @@
       animation: xmasGlowPulse 3s ease-in-out infinite alternate;
     }
     .xmas-rig.is-burst .diorama-glow {
-      background: radial-gradient(ellipse at center, rgba(253, 224, 71, 0.65) 0%, rgba(244, 63, 94, 0.24) 50%, transparent 74%);
+      background: radial-gradient(ellipse at center, rgba(253, 224, 71, 0.68) 0%, rgba(244, 63, 94, 0.24) 50%, transparent 74%);
       transform: translateX(-50%) scale(1.16);
     }
 
-    /* Soft Snow Mound Pedestal under the 3D characters */
+    /* Soft Snow Mound Pedestal under all 4 3D characters */
     .snow-mound {
       position: absolute;
       bottom: 2px;
       left: 50%;
       transform: translateX(-50%);
-      width: 340px;
-      height: 40px;
+      width: 455px;
+      height: 44px;
       border-radius: 50%;
       background: radial-gradient(ellipse at 50% 35%, rgba(255, 255, 255, 0.94) 0%, rgba(219, 234, 254, 0.85) 55%, rgba(147, 197, 253, 0.25) 85%, transparent 100%);
       box-shadow:
@@ -144,6 +187,26 @@
       will-change: background-position, transform;
     }
 
+    #snowmanSprite {
+      width: 158px;
+      height: 158px;
+      margin-right: -28px;
+      margin-bottom: 2px;
+      z-index: 4;
+      background-image: url('/christmas3d/sheets/snowman.png');
+      transition: transform 0.25s ease;
+    }
+
+    #elfMarmottoSprite {
+      width: 172px;
+      height: 172px;
+      margin-right: -34px;
+      margin-bottom: 0;
+      z-index: 6;
+      background-image: url('/christmas3d/sheets/elf-marmotto.png');
+      transition: transform 0.28s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+
     #treeSprite {
       width: 240px;
       height: 240px;
@@ -151,27 +214,22 @@
       background-image: url('/christmas3d/sheets/tree.png');
     }
 
-    #snowmanSprite {
-      width: 175px;
-      height: 175px;
-      margin-right: -34px;
-      margin-bottom: 2px;
-      z-index: 4;
-      background-image: url('/christmas3d/sheets/snowman.png');
-      transition: transform 0.25s ease;
-    }
-    .xmas-rig.is-burst #snowmanSprite {
-      transform: translateY(-6px) scale(1.06);
-    }
-
     #giftBoxSprite {
-      width: 162px;
-      height: 162px;
-      margin-left: -38px;
+      width: 156px;
+      height: 156px;
+      margin-left: -36px;
       margin-bottom: 2px;
       z-index: 5;
       background-image: url('/christmas3d/sheets/giftbox.png');
       transition: transform 0.35s cubic-bezier(0.22, 1.5, 0.36, 1), filter 0.3s ease;
+    }
+
+    .xmas-rig.is-burst #snowmanSprite {
+      transform: translateY(-7px) scale(1.05);
+    }
+    .xmas-rig.is-burst #elfMarmottoSprite {
+      transform: translateY(-12px) scale(1.09);
+      filter: drop-shadow(0 0 16px rgba(253, 224, 71, 0.7)) drop-shadow(0 12px 18px rgba(0, 0, 0, 0.38));
     }
     .xmas-rig.is-burst #giftBoxSprite {
       transform: translateY(-14px) scale(1.22);
@@ -181,19 +239,19 @@
     /* Optional Compact Festive Current Queue Pill */
     .xmas-queue-pill {
       position: relative;
-      z-index: 6;
+      z-index: 7;
       margin-top: -6px;
       padding: 6px 18px;
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.86);
-      border: 2px solid rgba(245, 208, 97, 0.72);
+      background: rgba(15, 23, 42, 0.88);
+      border: 2px solid rgba(245, 208, 97, 0.76);
       color: #f8fafc;
       font-size: 14.5px;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      max-width: 380px;
+      max-width: 420px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -244,8 +302,15 @@
 <body>
   <canvas id="snowCanvas"></canvas>
 
+  <!-- Flying Blender 3D Santa Claus & Reindeer Sleigh -->
+  <div id="santaFlyer">
+    <div id="santaSleighSprite" role="img" aria-label="Blender 3D Santa Claus and Reindeer Sleigh"></div>
+  </div>
+  <!-- Falling Gift Parcel dropped from Sleigh -->
+  <div id="fallingParcel"></div>
+
   <div class="xmas-controls" id="xmasControls">
-    <button id="btnTestGift">🎁 ทดสอบของขวัญระเบิด</button>
+    <button id="btnTestGift">🎅 ซานต้าขี่เลื่อนโยนของขวัญ</button>
     <button id="btnTestBlizzard">❄️ พายุหิมะวิบวับ</button>
     <button id="btnTestFollow">✨ ทักทายผู้ติดตาม</button>
     <button id="btnToggleSnow">🌨️ เปิด/ปิดหิมะ</button>
@@ -258,6 +323,7 @@
         <div class="diorama-glow"></div>
         <div class="snow-mound"></div>
         <div class="xmas-sprite" id="snowmanSprite" role="img" aria-label="Blender 3D Snowman"></div>
+        <div class="xmas-sprite" id="elfMarmottoSprite" role="img" aria-label="Blender 3D Elf Marmotto"></div>
         <div class="xmas-sprite" id="treeSprite" role="img" aria-label="Blender 3D Christmas Tree"></div>
         <div class="xmas-sprite" id="giftBoxSprite" role="img" aria-label="Blender 3D Christmas Gift Box"></div>
       </div>
@@ -279,7 +345,11 @@
     const queuePillEl = document.getElementById('xmasQueuePill');
     const treeEl = document.getElementById('treeSprite');
     const snowmanEl = document.getElementById('snowmanSprite');
+    const elfEl = document.getElementById('elfMarmottoSprite');
     const giftBoxEl = document.getElementById('giftBoxSprite');
+    const santaFlyerEl = document.getElementById('santaFlyer');
+    const santaSpriteEl = document.getElementById('santaSleighSprite');
+    const parcelEl = document.getElementById('fallingParcel');
 
     // ==========================================
     // 1. 4x2 Blender 3D Spritesheet Animator
@@ -291,10 +361,12 @@
     }
 
     let giftBurstUntil = 0;
-    let snowmanSpeed = 5;
-    let giftBoxSpeed = 2.5;
     const animStart = performance.now();
-    let lastTreeF = -1, lastSnowF = -1, lastGiftF = -1;
+    let lastTreeF = -1, lastSnowF = -1, lastElfF = -1, lastGiftF = -1, lastSantaF = -1;
+
+    // Santa Flight + Gift Drop State Machine
+    const santaQueue = [];
+    let activeFlight = null;
 
     function tickSprites(now) {
       const elapsed = (now - animStart) / 1000;
@@ -304,18 +376,27 @@
       const tF = Math.floor(elapsed * 4.5) % 8;
       if (tF !== lastTreeF) { setGridFrame(treeEl, tF); lastTreeF = tF; }
 
-      const sF = Math.floor(elapsed * (bursting ? 10 : snowmanSpeed)) % 8;
+      const sF = Math.floor(elapsed * (bursting ? 10 : 5)) % 8;
       if (sF !== lastSnowF) { setGridFrame(snowmanEl, sF); lastSnowF = sF; }
 
-      const gF = bursting ? (Math.floor(elapsed * 11) % 8) : (Math.floor(elapsed * giftBoxSpeed) % 3);
+      const eF = Math.floor(elapsed * (bursting ? 11 : 6)) % 8;
+      if (eF !== lastElfF) { setGridFrame(elfEl, eF); lastElfF = eF; }
+
+      const gF = bursting ? (Math.floor(elapsed * 11) % 8) : (Math.floor(elapsed * 2.5) % 3);
       if (gF !== lastGiftF) { setGridFrame(giftBoxEl, gF); lastGiftF = gF; }
+
+      if (activeFlight) {
+        const santaF = Math.floor(elapsed * 10) % 8;
+        if (santaF !== lastSantaF) { setGridFrame(santaSpriteEl, santaF); lastSantaF = santaF; }
+        updateSantaFlight(now);
+      }
 
       requestAnimationFrame(tickSprites);
     }
     requestAnimationFrame(tickSprites);
 
     // ==========================================
-    // 2. 3D Parallax Snowfall & Golden Starburst Canvas
+    // 2. 3D Parallax Snowfall + Sleigh Magic Trail + Starburst Canvas
     // ==========================================
     const canvas = document.getElementById('snowCanvas');
     const ctx = canvas.getContext('2d');
@@ -331,7 +412,7 @@
     window.addEventListener('resize', resizeCanvas);
 
     for (let i = 0; i < 68; i += 1) {
-      const depth = Math.random(); // 0 = far, 1 = close bokeh
+      const depth = Math.random();
       flakes.push({
         x: Math.random() * canvas.width,
         y: Math.random() * canvas.height,
@@ -344,30 +425,43 @@
       });
     }
 
-    function spawnGoldenBurst(count = 42) {
-      const rect = rigEl.getBoundingClientRect();
-      const cx = rect.left + rect.width * 0.52;
-      const cy = rect.top + rect.height * 0.48;
+    function spawnSparklesAt(cx, cy, count = 42, spread = 5.2) {
       const colors = ['#fde047', '#f5d061', '#fb7185', '#ffffff', '#34d399'];
       for (let i = 0; i < count; i += 1) {
         const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-        const spd = 2.2 + Math.random() * 5.2;
+        const spd = 1.6 + Math.random() * spread;
         bursts.push({
           x: cx,
           y: cy,
           vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - 2.2,
+          vy: Math.sin(ang) * spd - 1.8,
           size: 3 + Math.random() * 5,
           life: 1,
-          decay: 0.014 + Math.random() * 0.014,
+          decay: 0.015 + Math.random() * 0.015,
           color: colors[i % colors.length],
+        });
+      }
+    }
+
+    function spawnTrailDust(x, y) {
+      const colors = ['#fde047', '#fef08a', '#ffffff', '#fb7185'];
+      for (let i = 0; i < 2; i += 1) {
+        bursts.push({
+          x: x + (Math.random() - 0.5) * 18,
+          y: y + (Math.random() - 0.5) * 14,
+          vx: -1.4 - Math.random() * 1.6,
+          vy: (Math.random() - 0.5) * 1.1 + 0.4,
+          size: 2.2 + Math.random() * 3.8,
+          life: 0.9,
+          decay: 0.025 + Math.random() * 0.015,
+          color: colors[Math.floor(Math.random() * colors.length)],
         });
       }
     }
 
     function tickSnow(now) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const windBoost = now < blizzardUntil ? 2.6 : 1;
+      const windBoost = now < blizzardUntil ? 2.5 : 1;
 
       if (snowEnabled) {
         for (const f of flakes) {
@@ -394,7 +488,7 @@
         const b = bursts[i];
         b.x += b.vx;
         b.y += b.vy;
-        b.vy += 0.08;
+        b.vy += 0.06;
         b.life -= b.decay;
         if (b.life <= 0) { bursts.splice(i, 1); continue; }
         ctx.save();
@@ -422,21 +516,111 @@
     requestAnimationFrame(tickSnow);
 
     // ==========================================
-    // 3. Banner & Festive Celebration Triggers
+    // 3. Santa Sleigh Flyby + Gift Parcel Drop Choreography
     // ==========================================
     let bannerTimer = null;
-    function showBanner(text, ms = 4500) {
+    function showBanner(text, ms = 4800) {
       bannerEl.textContent = text;
       bannerEl.classList.add('show');
       clearTimeout(bannerTimer);
       bannerTimer = setTimeout(() => bannerEl.classList.remove('show'), ms);
     }
 
-    function triggerGiftCelebration(sender, giftName, repeatCount = 1) {
-      giftBurstUntil = performance.now() + 4200;
-      blizzardUntil = performance.now() + 3600;
-      spawnGoldenBurst(48);
-      showBanner(`🎄 ขอบคุณ ${sender} ส่ง ${giftName} x${repeatCount}! 🎁`, 4800);
+    function enqueueSantaDrop(sender, giftName, repeatCount = 1) {
+      santaQueue.push({ sender, giftName, repeatCount });
+      if (!activeFlight) startNextSantaFlight();
+    }
+
+    function startNextSantaFlight() {
+      if (santaQueue.length === 0) {
+        activeFlight = null;
+        santaFlyerEl.classList.remove('is-flying');
+        parcelEl.classList.remove('is-dropping');
+        return;
+      }
+      const job = santaQueue.shift();
+      const vw = window.innerWidth || 800;
+      const vh = window.innerHeight || 600;
+      const rigRect = rigEl.getBoundingClientRect();
+      const targetX = rigRect.left + rigRect.width * 0.56;
+      const targetY = Math.max(120, rigRect.top + rigRect.height * 0.58);
+      const flightY = Math.max(36, Math.min(vh * 0.24, rigRect.top - 150));
+
+      activeFlight = {
+        job,
+        startTime: performance.now(),
+        durationMs: 4200,
+        startX: -340,
+        endX: vw + 120,
+        flightY,
+        targetX,
+        targetY,
+        dropped: false,
+        dropStart: 0,
+        dropDurationMs: 780,
+        landed: false,
+        dropOriginX: targetX,
+        dropOriginY: flightY + 115,
+      };
+      santaFlyerEl.classList.add('is-flying');
+      blizzardUntil = performance.now() + 4500;
+      showBanner(`🎅 ซานต้ากำลังนำ ${job.giftName} x${job.repeatCount} จาก ${job.sender} มาส่ง!`, 2600);
+    }
+
+    function updateSantaFlight(now) {
+      const f = activeFlight;
+      if (!f) return;
+      const t = (now - f.startTime) / f.durationMs;
+
+      if (t >= 1) {
+        santaFlyerEl.classList.remove('is-flying');
+        parcelEl.classList.remove('is-dropping');
+        activeFlight = null;
+        startNextSantaFlight();
+        return;
+      }
+
+      // Smooth sleigh arc across sky
+      const x = f.startX + (f.endX - f.startX) * t;
+      const waveY = Math.sin(t * Math.PI * 3) * 16;
+      const y = f.flightY + waveY;
+      const tilt = Math.cos(t * Math.PI * 3) * 4;
+      santaFlyerEl.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${tilt.toFixed(1)}deg)`;
+
+      // Emit golden magic stardust from behind the sleigh
+      if (Math.random() < 0.72) {
+        spawnTrailDust(x + 36, y + 112);
+      }
+
+      // Trigger gift drop when Santa's sleigh passes over the Christmas diorama
+      const sleighCenterX = x + 135;
+      if (!f.dropped && sleighCenterX >= f.targetX - 45) {
+        f.dropped = true;
+        f.dropStart = now;
+        f.dropOriginX = sleighCenterX;
+        f.dropOriginY = y + 118;
+        parcelEl.classList.add('is-dropping');
+        spawnSparklesAt(f.dropOriginX, f.dropOriginY, 16, 3.2);
+      }
+
+      // Animate falling 3D gift parcel with gravity + spin
+      if (f.dropped && !f.landed) {
+        const dt = Math.min(1, (now - f.dropStart) / f.dropDurationMs);
+        const easeY = dt * dt; // gravity acceleration
+        const px = f.dropOriginX + (f.targetX - f.dropOriginX) * dt - 46;
+        const py = f.dropOriginY + (f.targetY - f.dropOriginY) * easeY - 46;
+        const rot = dt * 360;
+        const sc = 0.72 + dt * 0.42;
+        parcelEl.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg) scale(${sc.toFixed(2)})`;
+
+        if (dt >= 1) {
+          f.landed = true;
+          parcelEl.classList.remove('is-dropping');
+          giftBurstUntil = now + 3600;
+          spawnSparklesAt(f.targetX, f.targetY, 54, 5.8);
+          showBanner(`🎄 ขอบคุณ ${f.job.sender} ส่ง ${f.job.giftName} x${f.job.repeatCount}! 🎁`, 4800);
+        }
+      }
     }
 
     // ==========================================
@@ -492,16 +676,18 @@
 
     // Interactive Preview Controls (?controls=1)
     document.getElementById('btnTestGift').addEventListener('click', () => {
-      triggerGiftCelebration('nong_fern_14', 'Santa Gift', 5);
+      enqueueSantaDrop('nong_fern_14', 'Santa Gift', 5);
     });
     document.getElementById('btnTestBlizzard').addEventListener('click', () => {
       blizzardUntil = performance.now() + 4500;
-      spawnGoldenBurst(64);
+      const r = rigEl.getBoundingClientRect();
+      spawnSparklesAt(r.left + r.width / 2, r.top + r.height / 2, 60, 5.5);
       showBanner('❄️ Merry Christmas! หิมะวิบวับกำลังตก ✦', 4000);
     });
     document.getElementById('btnTestFollow').addEventListener('click', () => {
-      spawnGoldenBurst(24);
-      showBanner('✨ ยินดีต้อนรับ @armkang_fan สู่ไลฟ์คริสต์มาส!', 4000);
+      const r = rigEl.getBoundingClientRect();
+      spawnSparklesAt(r.left + r.width / 2, r.top + r.height / 2, 26, 4);
+      showBanner('✨ เอลฟ์มามอทโตะยินดีต้อนรับ @armkang_fan!', 4000);
     });
     document.getElementById('btnToggleSnow').addEventListener('click', () => {
       snowEnabled = !snowEnabled;
@@ -532,31 +718,32 @@
     socket.on('gift:received', (evt) => {
       const g = evt?.gift;
       if (!g) return;
-      triggerGiftCelebration(g.nickname || g.uniqueId || 'คุณลูกค้า', g.giftName || 'Gift', g.repeatCount || 1);
+      enqueueSantaDrop(g.nickname || g.uniqueId || 'คุณลูกค้า', g.giftName || 'Gift', g.repeatCount || 1);
     });
 
     socket.on('transfer:queued', (evt) => {
       const item = evt?.item;
       if (!item) return;
-      triggerGiftCelebration(item.nickname || item.uniqueId, item.packageName || 'VIP Package', 1);
+      enqueueSantaDrop(item.nickname || item.uniqueId, item.packageName || 'VIP Package', 1);
     });
 
     socket.on('overlays:event', (evt) => {
       if (!evt) return;
       const who = evt.data?.nickname || evt.data?.uniqueId || '';
       if (evt.type === 'follow') {
-        spawnGoldenBurst(22);
+        const r = rigEl.getBoundingClientRect();
+        spawnSparklesAt(r.left + r.width / 2, r.top + r.height / 2, 24, 4);
         showBanner(who ? `✨ ขอบคุณ ${who} ที่ติดตามไลฟ์คริสต์มาส!` : '✨ ขอบคุณที่ติดตาม!');
       } else if (evt.type === 'share') {
         showBanner(who ? `❄️ ขอบคุณ ${who} ที่แชร์ไลฟ์!` : '❄️ ขอบคุณที่แชร์ไลฟ์!');
       }
     });
 
-    // Greeting on load
+    // Greeting or Demo Flyby on load
     if (params.get('demo') === '1') {
-      setTimeout(() => triggerGiftCelebration('nong_fern_14', 'Christmas Gift', 5), 250);
+      setTimeout(() => enqueueSantaDrop('nong_fern_14', 'Christmas Gift', 5), 150);
     } else {
-      showBanner('🎄 Merry Christmas! ARMKANGHORA ✦', 3800);
+      showBanner('🎄 Merry Christmas! เอลฟ์มามอทโตะพร้อมแล้ว ✦', 3800);
     }
   </script>
 </body>
