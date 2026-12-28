@@ -149,6 +149,10 @@ app.get('/overlay-queue-list', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'overlay-queue-list.html'));
 });
 
+app.get('/overlay-current', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'overlay-current.html'));
+});
+
 app.get('/overlay-marmotto', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'overlay-marmotto.html'));
 });

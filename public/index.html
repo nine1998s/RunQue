@@ -1126,6 +1126,15 @@
             </div>
 
             <div class="overlay-row">
+              <div class="overlay-label">🎯 Overlay เฉพาะคิวปัจจุบัน + คำถามขนาดใหญ่ชัดเจน (ไม่แสดงคิวต่อ):</div>
+              <div class="overlay-bar">
+                <span class="overlay-url" id="overlayCurrentUrlText"></span>
+                <button class="btn-gold" id="copyOverlayCurrentBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
+                <a id="openOverlayCurrentLink" href="/overlay-current" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
+              </div>
+            </div>
+
+            <div class="overlay-row">
               <div class="overlay-label">Overlay เฉพาะโหลของขวัญ + Top คนให้ของขวัญ:</div>
               <div class="overlay-bar">
                 <span class="overlay-url" id="overlayJarUrlText"></span>
@@ -1418,6 +1427,7 @@
     let overlayUrl = `${window.location.origin}/overlay`;
     let overlayQueueUrl = `${window.location.origin}/overlay-queue`;
     let overlayQueueListUrl = `${window.location.origin}/overlay-queue-list`;
+    let overlayCurrentUrl = `${window.location.origin}/overlay-current`;
     let overlayJarUrl = `${window.location.origin}/overlay-jar`;
     let overlayMarmottoUrl = `${window.location.origin}/overlay-marmotto`;
     let overlayMarmottoGiftsUrl = `${window.location.origin}/overlay-marmotto-gifts`;
@@ -1431,6 +1441,7 @@
       overlayUrl = `${window.location.origin}/overlay${keyQ}`;
       overlayQueueUrl = `${window.location.origin}/overlay-queue${keyQ}`;
       overlayQueueListUrl = `${window.location.origin}/overlay-queue-list${keyQ}`;
+      overlayCurrentUrl = `${window.location.origin}/overlay-current${keyQ}`;
       overlayJarUrl = `${window.location.origin}/overlay-jar${keyQ}`;
       overlayMarmottoUrl = `${window.location.origin}/overlay-marmotto${keyQ}`;
       overlayMarmottoGiftsUrl = `${window.location.origin}/overlay-marmotto-gifts${keyQ}`;
@@ -1439,6 +1450,7 @@
       document.getElementById('overlayUrlText').textContent = overlayUrl;
       document.getElementById('overlayQueueUrlText').textContent = overlayQueueUrl;
       document.getElementById('overlayQueueListUrlText').textContent = overlayQueueListUrl;
+      document.getElementById('overlayCurrentUrlText').textContent = overlayCurrentUrl;
       document.getElementById('overlayJarUrlText').textContent = overlayJarUrl;
       document.getElementById('overlayMarmottoUrlText').textContent = overlayMarmottoUrl;
       document.getElementById('overlayMarmottoGiftsUrlText').textContent = overlayMarmottoGiftsUrl;
@@ -1447,6 +1459,7 @@
       document.getElementById('openPayLink').href = payPath;
       document.getElementById('openOverlayQueueLink').href = `/overlay-queue${keyQ}`;
       document.getElementById('openOverlayQueueListLink').href = `/overlay-queue-list${keyQ}`;
+      document.getElementById('openOverlayCurrentLink').href = `/overlay-current${keyQ}`;
       document.getElementById('openOverlayJarLink').href = `/overlay-jar${keyQ}`;
       document.getElementById('openOverlayMarmottoLink').href = `/overlay-marmotto${keyQ ? `${keyQ}&controls=1` : '?controls=1'}`;
       document.getElementById('openOverlayMarmottoGiftsLink').href = `/overlay-marmotto-gifts${keyQ ? `${keyQ}&controls=1` : '?controls=1'}`;
@@ -1980,6 +1993,11 @@
     document.getElementById('copyOverlayQueueListBtn').addEventListener('click', async () => {
       await navigator.clipboard.writeText(overlayQueueListUrl);
       showToast('คัดลอกลิงก์ Overlay ดูรายการคิวแล้ว!');
+    });
+
+    document.getElementById('copyOverlayCurrentBtn').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(overlayCurrentUrl);
+      showToast('คัดลอกลิงก์ Overlay เฉพาะคิวปัจจุบันแล้ว!');
     });
 
     document.getElementById('copyOverlayJarBtn').addEventListener('click', async () => {

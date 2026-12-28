@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARMKANGHORA • Current Queue Spotlight Overlay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600;700&family=Prompt:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: transparent;
+      font-family: 'Prompt', 'Mitr', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #ffffff;
+      overflow: hidden;
+      padding: 14px;
+    }
+
+    /* Fixed-width spotlight container so it never stretches left/right in TikTok LIVE Studio */
+    .spotlight-card {
+      position: relative;
+      width: var(--card-w, 560px);
+      min-width: var(--card-w, 560px);
+      max-width: var(--card-w, 560px);
+      border-radius: 24px;
+      padding: 20px 24px 22px;
+      background: linear-gradient(155deg, rgba(14, 13, 22, 0.94) 0%, rgba(22, 18, 34, 0.94) 100%);
+      border: 2.5px solid rgba(212, 175, 55, 0.78);
+      box-shadow:
+        0 16px 38px rgba(0, 0, 0, 0.58),
+        0 0 24px rgba(212, 175, 55, 0.2),
+        inset 0 1px 0 rgba(255, 240, 195, 0.22);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+
+    .spotlight-card.is-hidden {
+      opacity: 0;
+      transform: translateY(10px) scale(0.97);
+      pointer-events: none;
+    }
+
+    .spotlight-card.pop-in {
+      animation: spotPop 0.45s cubic-bezier(0.22, 1.35, 0.36, 1);
+    }
+
+    @keyframes spotPop {
+      0% { transform: scale(0.95) translateY(8px); opacity: 0.5; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    /* Header strip: Status Pill + Gift/Package Badge + Time */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #d4af37, #f5d061);
+      color: #14101a;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(212, 175, 55, 0.38);
+    }
+
+    .live-pill.is-free {
+      background: linear-gradient(90deg, #10b981, #34d399);
+      color: #06281e;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+    }
+
+    .live-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #dc2626;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.28);
+      animation: dotPulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes dotPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.65; }
+    }
+
+    .meta-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .gift-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(245, 208, 97, 0.42);
+      color: #fde68a;
+      font-size: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 260px;
+    }
+
+    .gift-pill img {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .time-pill {
+      font-size: 15px;
+      font-weight: 600;
+      color: #cbd5e1;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Viewer Name — HUGE & Ultra-Clear */
+    .user-name {
+      font-size: 34px;
+      font-weight: 800;
+      line-height: 1.32;
+      padding: 2px 0;
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 12px;
+    }
+
+    .user-handle {
+      font-size: 24px;
+      font-weight: 600;
+      color: #f3d98b;
+      margin-left: 6px;
+    }
+
+    /* Question Box — GIANT, High-Contrast, Zero Thai Vowel Clipping */
+    .question-box {
+      width: 100%;
+      min-height: 128px;
+      border-radius: 18px;
+      padding: 16px 20px;
+      background: #ffffff;
+      border: 3px solid #d4af37;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.9);
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .question-text {
+      width: 100%;
+      color: #111827;
+      font-size: 42px;
+      font-weight: 800;
+      line-height: 1.44;
+      letter-spacing: 0.1px;
+      word-break: break-word;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      line-clamp: 3;
+      overflow: hidden;
+      padding: 2px 0;
+    }
+
+    .question-text.len-md { font-size: 36px; line-height: 1.42; }
+    .question-text.len-lg { font-size: 30px; line-height: 1.42; }
+
+    .question-box.is-waiting-note {
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px dashed rgba(245, 208, 97, 0.45);
+      box-shadow: none;
+      justify-content: center;
+      min-height: 92px;
+    }
+
+    .question-box.is-waiting-note .question-text {
+      color: #e2e8f0;
+      font-size: 24px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    /* Empty Standby State */
+    .empty-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 170px;
+      gap: 8px;
+    }
+
+    .empty-title {
+      font-size: 28px;
+      font-weight: 800;
+      color: #f3d98b;
+    }
+
+    .empty-sub {
+      font-size: 20px;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    /* ==========================================================
+       THEME: MARMOT (Storybook Cream + Cocoa)
+       ========================================================== */
+    body[data-theme="marmot"] .spotlight-card {
+      background: linear-gradient(180deg, #FDF5E6 0%, #FAEAD0 100%);
+      border: 3.5px solid #69432C;
+      box-shadow:
+        inset 0 0 0 3px #FFFFFF,
+        0 6px 0 #9AD2F2,
+        0 14px 28px rgba(59, 38, 27, 0.28);
+      color: #3E2211;
+    }
+    body[data-theme="marmot"] .live-pill {
+      background: #69432C;
+      color: #FFFFFF;
+      box-shadow: 0 3px 0 rgba(59, 38, 27, 0.25);
+    }
+    body[data-theme="marmot"] .gift-pill {
+      background: linear-gradient(180deg, #F5DEC0 0%, #DFAC74 100%);
+      border: 2px solid #5C361E;
+      color: #3E2211;
+    }
+    body[data-theme="marmot"] .time-pill { color: #795744; }
+    body[data-theme="marmot"] .user-name {
+      color: #3B200E;
+      text-shadow: 0 2px 0 #FFFFFF;
+    }
+    body[data-theme="marmot"] .user-handle { color: #7A4B2A; }
+    body[data-theme="marmot"] .question-box {
+      background: #FFFFFF;
+      border: 3px solid #69432C;
+      box-shadow: 0 4px 0 #D6E8F9;
+    }
+    body[data-theme="marmot"] .question-text { color: #1F1108; }
+    body[data-theme="marmot"] .question-box.is-waiting-note {
+      background: rgba(255, 255, 255, 0.58);
+      border: 2.5px dashed #8C6245;
+    }
+    body[data-theme="marmot"] .question-box.is-waiting-note .question-text { color: #69432C; }
+    body[data-theme="marmot"] .empty-title { color: #472B1A; }
+    body[data-theme="marmot"] .empty-sub { color: #795744; }
+
+    /* ==========================================================
+       THEME: PIXAR (Sky Blue + Sunny)
+       ========================================================== */
+    body[data-theme="pixar"] .spotlight-card {
+      background: linear-gradient(160deg, #e0f2fe 0%, #bae6fd 100%);
+      border: 3px solid #2563eb;
+      box-shadow: 0 6px 0 #60a5fa, 0 14px 28px rgba(30, 58, 138, 0.25);
+      color: #0f294a;
+    }
+    body[data-theme="pixar"] .live-pill { background: #2563eb; color: #ffffff; }
+    body[data-theme="pixar"] .gift-pill { background: #fef08a; border-color: #eab308; color: #713f12; }
+    body[data-theme="pixar"] .time-pill { color: #1e40af; }
+    body[data-theme="pixar"] .user-name { color: #0f294a; text-shadow: 0 2px 0 #ffffff; }
+    body[data-theme="pixar"] .user-handle { color: #1d4ed8; }
+    body[data-theme="pixar"] .question-box { border-color: #2563eb; }
+    body[data-theme="pixar"] .empty-title { color: #1e3a8a; }
+    body[data-theme="pixar"] .empty-sub { color: #3b82f6; }
+
+    /* ==========================================================
+       THEME: SHINCHAN (Crayon Cream + Red)
+       ========================================================== */
+    body[data-theme="shinchan"] .spotlight-card {
+      background: #FFF9DB;
+      border: 3.5px solid #49352A;
+      box-shadow: 6px 6px 0 #FF9D35;
+      color: #2b1810;
+    }
+    body[data-theme="shinchan"] .live-pill { background: #FF4B43; color: #ffffff; }
+    body[data-theme="shinchan"] .gift-pill { background: #FFF3A8; border: 2px solid #49352A; color: #2b1810; }
+    body[data-theme="shinchan"] .time-pill { color: #6b5040; }
+    body[data-theme="shinchan"] .user-name { color: #2b1810; text-shadow: none; }
+    body[data-theme="shinchan"] .user-handle { color: #b5301f; }
+    body[data-theme="shinchan"] .question-box { border: 3px dashed #49352A; }
+    body[data-theme="shinchan"] .empty-title { color: #FF4B43; }
+    body[data-theme="shinchan"] .empty-sub { color: #6b5040; }
+  </style>
+</head>
+<body data-theme="default">
+  <div class="spotlight-card" id="spotlightCard">
+    <div class="empty-box">
+      <div class="empty-title">✦ รอคิวปัจจุบัน...</div>
+      <div class="empty-sub">ส่งของขวัญหรือโอนจองคิวได้เลยครับ</div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const tenantKey = params.get('key') || '';
+    const tenantSlug = params.get('u') || '';
+    const qTheme = params.get('theme') || '';
+    const hideWhenEmpty = params.get('hideWhenEmpty') === '1';
+    const hideEmptyNote = params.get('hideEmptyNote') === '1';
+    const customWidth = Number(params.get('width'));
+    const cardEl = document.getElementById('spotlightCard');
+
+    if (Number.isFinite(customWidth) && customWidth >= 340 && customWidth <= 960) {
+      cardEl.style.setProperty('--card-w', `${Math.round(customWidth)}px`);
+    }
+
+    const VALID_THEMES = ['default', 'pixar', 'shinchan', 'royal_arcane', 'marmot'];
+    let lastRenderKey = '';
+    let lastCurrentId = null;
+
+    function esc(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatTime(iso) {
+      if (!iso) return '';
+      return new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function renderGiftBadge(item, isFree) {
+      if (isFree) return `<span class="gift-pill">🆓 คิวฟรี</span>`;
+      if (item.source === 'transfer') {
+        const baht = Number(item.amountBaht || 0).toLocaleString();
+        return `<span class="gift-pill">💳 ${esc(item.packageName || item.giftName)} • ${baht}฿</span>`;
+      }
+      const icon = item.giftPictureUrl
+        ? `<img src="${esc(item.giftPictureUrl)}" referrerpolicy="no-referrer" alt="" onerror="this.outerHTML='🎁'" />`
+        : '🎁';
+      return `<span class="gift-pill">${icon} ${esc(item.giftName || 'Gift')} x${item.repeatCount || 1}</span>`;
+    }
+
+    function renderSpotlight(state) {
+      const theme = VALID_THEMES.includes(qTheme)
+        ? qTheme
+        : (VALID_THEMES.includes(state?.settings?.overlayTheme) ? state.settings.overlayTheme : 'default');
+      document.body.dataset.theme = theme;
+
+      const paidCur = state?.current || null;
+      const freeCur = (!paidCur && state?.freeQueue?.enabled && state?.freeQueue?.current)
+        ? state.freeQueue.current
+        : null;
+      const cur = paidCur || freeCur;
+      const isFree = Boolean(!paidCur && freeCur);
+
+      if (!cur) {
+        lastCurrentId = null;
+        if (hideWhenEmpty) {
+          cardEl.classList.add('is-hidden');
+          return;
+        }
+        cardEl.classList.remove('is-hidden');
+        const emptyKey = `empty:${theme}`;
+        if (emptyKey === lastRenderKey) return;
+        lastRenderKey = emptyKey;
+        cardEl.innerHTML = `
+          <div class="empty-box">
+            <div class="empty-title">✦ รอคิวปัจจุบัน...</div>
+            <div class="empty-sub">ส่งของขวัญหรือโอนจองคิวได้เลยครับ</div>
+          </div>
+        `;
+        return;
+      }
+
+      cardEl.classList.remove('is-hidden');
+      const nick = String(cur.nickname || '').trim();
+      const uid = String(cur.uniqueId || '').trim();
+      const hasSeparateHandle = nick && uid && nick.toLowerCase() !== uid.toLowerCase();
+      const rawNote = String(cur.note || '')
+        .split(/\r?\n|\s+•\s+/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .slice(-2)
+        .join(' • ');
+
+      const renderKey = `${theme}|${cur.id}|${isFree}|${nick}|${uid}|${rawNote}|${cur.repeatCount}|${cur.startedAt}`;
+      if (renderKey === lastRenderKey) return;
+      lastRenderKey = renderKey;
+
+      let lenClass = '';
+      if (rawNote.length > 65) lenClass = 'len-lg';
+      else if (rawNote.length > 30) lenClass = 'len-md';
+
+      let noteHtml = '';
+      if (rawNote) {
+        noteHtml = `
+          <div class="question-box">
+            <div class="question-text ${lenClass}">📝 ${esc(rawNote)}</div>
+          </div>
+        `;
+      } else if (!hideEmptyNote) {
+        noteHtml = `
+          <div class="question-box is-waiting-note">
+            <div class="question-text">💬 รอพิมพ์คำถามในแชท...</div>
+          </div>
+        `;
+      }
+
+      cardEl.innerHTML = `
+        <div class="top-bar">
+          <div class="live-pill ${isFree ? 'is-free' : ''}">
+            <span class="live-dot"></span>
+            <span>${isFree ? 'คิวฟรีปัจจุบัน' : 'กำลังดูดวงให้'}</span>
+          </div>
+          <div class="meta-right">
+            ${renderGiftBadge(cur, isFree)}
+            ${cur.startedAt ? `<span class="time-pill">เริ่ม ${formatTime(cur.startedAt)}</span>` : ''}
+          </div>
+        </div>
+        <div class="user-name">
+          ${esc(nick || `@${uid}`)}${hasSeparateHandle ? `<span class="user-handle">@${esc(uid)}</span>` : ''}
+        </div>
+        ${noteHtml}
+      `;
+
+      if (cur.id !== lastCurrentId) {
+        lastCurrentId = cur.id;
+        cardEl.classList.remove('pop-in');
+        void cardEl.offsetWidth;
+        cardEl.classList.add('pop-in');
+      }
+    }
+
+    const socketQuery = {};
+    if (tenantKey) socketQuery.key = tenantKey;
+    if (tenantSlug) socketQuery.u = tenantSlug;
+    const socket = io({ query: socketQuery });
+    socket.on('state:update', renderSpotlight);
+  </script>
+</body>
+</html>
