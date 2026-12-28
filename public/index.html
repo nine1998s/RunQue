@@ -1161,6 +1161,15 @@
               </div>
             </div>
 
+            <div class="overlay-row">
+              <div class="overlay-label">🎄 Overlay Christmas 3D Animation (สไตล์ Blender + หิมะตก + กล่องของขวัญระเบิด):</div>
+              <div class="overlay-bar">
+                <span class="overlay-url" id="overlayChristmasUrlText"></span>
+                <button class="btn-gold" id="copyOverlayChristmasBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
+                <a id="openOverlayChristmasLink" href="/overlay-christmas?controls=1" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">ทดสอบ</button></a>
+              </div>
+            </div>
+
             <div class="overlay-row" style="margin-bottom:0;">
               <div class="overlay-label">Overlay รวม (คิว + โหลในหน้าเดียว):</div>
               <div class="overlay-bar">
@@ -1431,6 +1440,7 @@
     let overlayJarUrl = `${window.location.origin}/overlay-jar`;
     let overlayMarmottoUrl = `${window.location.origin}/overlay-marmotto`;
     let overlayMarmottoGiftsUrl = `${window.location.origin}/overlay-marmotto-gifts`;
+    let overlayChristmasUrl = `${window.location.origin}/overlay-christmas`;
     let payUrl = `${window.location.origin}/pay`;
     let authProfile = null;
 
@@ -1445,6 +1455,7 @@
       overlayJarUrl = `${window.location.origin}/overlay-jar${keyQ}`;
       overlayMarmottoUrl = `${window.location.origin}/overlay-marmotto${keyQ}`;
       overlayMarmottoGiftsUrl = `${window.location.origin}/overlay-marmotto-gifts${keyQ}`;
+      overlayChristmasUrl = `${window.location.origin}/overlay-christmas${keyQ}`;
       payUrl = `${window.location.origin}${payPath}`;
 
       document.getElementById('overlayUrlText').textContent = overlayUrl;
@@ -1454,6 +1465,7 @@
       document.getElementById('overlayJarUrlText').textContent = overlayJarUrl;
       document.getElementById('overlayMarmottoUrlText').textContent = overlayMarmottoUrl;
       document.getElementById('overlayMarmottoGiftsUrlText').textContent = overlayMarmottoGiftsUrl;
+      document.getElementById('overlayChristmasUrlText').textContent = overlayChristmasUrl;
       document.getElementById('payUrlText').textContent = payUrl;
 
       document.getElementById('openPayLink').href = payPath;
@@ -1463,6 +1475,7 @@
       document.getElementById('openOverlayJarLink').href = `/overlay-jar${keyQ}`;
       document.getElementById('openOverlayMarmottoLink').href = `/overlay-marmotto${keyQ ? `${keyQ}&controls=1` : '?controls=1'}`;
       document.getElementById('openOverlayMarmottoGiftsLink').href = `/overlay-marmotto-gifts${keyQ ? `${keyQ}&controls=1` : '?controls=1'}`;
+      document.getElementById('openOverlayChristmasLink').href = `/overlay-christmas${keyQ ? `${keyQ}&controls=1` : '?controls=1'}`;
       document.getElementById('openOverlayLink').href = `/overlay${keyQ}`;
 
       if (profile) {
@@ -2013,6 +2026,11 @@
     document.getElementById('copyOverlayMarmottoGiftsBtn').addEventListener('click', async () => {
       await navigator.clipboard.writeText(overlayMarmottoGiftsUrl);
       showToast('คัดลอกลิงก์ Overlay มามอทโตะ + ของขวัญ 3D แล้ว!');
+    });
+
+    document.getElementById('copyOverlayChristmasBtn').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(overlayChristmasUrl);
+      showToast('คัดลอกลิงก์ Overlay Christmas 3D แล้ว!');
     });
 
     document.getElementById('copyPayBtn').addEventListener('click', async () => {

@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARMKANGHORA • Blender 3D Christmas Overlay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600;700&family=Prompt:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" as="image" href="/christmas3d/sheets/tree.png" />
+  <link rel="preload" as="image" href="/christmas3d/sheets/snowman.png" />
+  <link rel="preload" as="image" href="/christmas3d/sheets/giftbox.png" />
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: 'Prompt', 'Mitr', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      user-select: none;
+    }
+
+    /* Fullscreen 3D Depth Parallax Snow & Gold Stardust Canvas */
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Main Stage */
+    .xmas-scene {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    /* Draggable 3D Diorama Rig */
+    .xmas-rig {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      will-change: transform;
+      cursor: grab;
+      touch-action: none;
+      transform-origin: bottom center;
+    }
+    .xmas-rig.is-dragging { cursor: grabbing; }
+
+    /* Festive Ribbon Banner above Diorama (Gift / Follow Alert) */
+    .xmas-banner {
+      position: relative;
+      z-index: 10;
+      margin-bottom: 6px;
+      padding: 8px 20px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(136, 19, 34, 0.95) 0%, rgba(88, 12, 24, 0.96) 100%);
+      border: 2px solid #f5d061;
+      color: #fef3c7;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      max-width: 440px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow:
+        0 10px 26px rgba(0, 0, 0, 0.45),
+        0 0 22px rgba(245, 208, 97, 0.35),
+        inset 0 1px 0 rgba(255, 245, 200, 0.45);
+      opacity: 0;
+      transform: translateY(10px) scale(0.9);
+      pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+    .xmas-banner.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* 3D Diorama Row: Snowman + Tree + Bursting Gift Box */
+    .diorama-row {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0 18px 10px;
+    }
+
+    /* Warm Golden Christmas Rim Glow */
+    .diorama-glow {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 340px;
+      height: 180px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(251, 191, 36, 0.38) 0%, rgba(220, 38, 38, 0.14) 48%, transparent 74%);
+      filter: blur(10px);
+      pointer-events: none;
+      z-index: 0;
+      animation: xmasGlowPulse 3s ease-in-out infinite alternate;
+    }
+    .xmas-rig.is-burst .diorama-glow {
+      background: radial-gradient(ellipse at center, rgba(253, 224, 71, 0.65) 0%, rgba(244, 63, 94, 0.24) 50%, transparent 74%);
+      transform: translateX(-50%) scale(1.16);
+    }
+
+    /* Soft Snow Mound Pedestal under the 3D characters */
+    .snow-mound {
+      position: absolute;
+      bottom: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 340px;
+      height: 40px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at 50% 35%, rgba(255, 255, 255, 0.94) 0%, rgba(219, 234, 254, 0.85) 55%, rgba(147, 197, 253, 0.25) 85%, transparent 100%);
+      box-shadow:
+        0 10px 24px rgba(0, 0, 0, 0.38),
+        inset 0 4px 10px rgba(255, 255, 255, 0.95);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Blender 3D Sprite Base */
+    .xmas-sprite {
+      position: relative;
+      background-repeat: no-repeat;
+      background-size: 400% 200%;
+      background-position: 0% 0%;
+      filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.36));
+      will-change: background-position, transform;
+    }
+
+    #treeSprite {
+      width: 240px;
+      height: 240px;
+      z-index: 3;
+      background-image: url('/christmas3d/sheets/tree.png');
+    }
+
+    #snowmanSprite {
+      width: 175px;
+      height: 175px;
+      margin-right: -34px;
+      margin-bottom: 2px;
+      z-index: 4;
+      background-image: url('/christmas3d/sheets/snowman.png');
+      transition: transform 0.25s ease;
+    }
+    .xmas-rig.is-burst #snowmanSprite {
+      transform: translateY(-6px) scale(1.06);
+    }
+
+    #giftBoxSprite {
+      width: 162px;
+      height: 162px;
+      margin-left: -38px;
+      margin-bottom: 2px;
+      z-index: 5;
+      background-image: url('/christmas3d/sheets/giftbox.png');
+      transition: transform 0.35s cubic-bezier(0.22, 1.5, 0.36, 1), filter 0.3s ease;
+    }
+    .xmas-rig.is-burst #giftBoxSprite {
+      transform: translateY(-14px) scale(1.22);
+      filter: drop-shadow(0 0 22px rgba(253, 224, 71, 0.85)) drop-shadow(0 14px 20px rgba(0, 0, 0, 0.42));
+    }
+
+    /* Optional Compact Festive Current Queue Pill */
+    .xmas-queue-pill {
+      position: relative;
+      z-index: 6;
+      margin-top: -6px;
+      padding: 6px 18px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.86);
+      border: 2px solid rgba(245, 208, 97, 0.72);
+      color: #f8fafc;
+      font-size: 14.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 380px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+    .xmas-queue-pill b { color: #fde68a; }
+    body.no-queue .xmas-queue-pill { display: none !important; }
+
+    /* Optional Interactive Preview Bar (?controls=1) */
+    .xmas-controls {
+      display: none;
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 14px;
+      background: rgba(15, 18, 28, 0.9);
+      border: 1.5px solid rgba(245, 208, 97, 0.5);
+      backdrop-filter: blur(8px);
+    }
+    body.show-controls .xmas-controls { display: flex; }
+    .xmas-controls button {
+      background: rgba(185, 28, 28, 0.28);
+      border: 1px solid rgba(245, 208, 97, 0.55);
+      color: #fef3c7;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .xmas-controls button:hover {
+      background: rgba(217, 119, 6, 0.42);
+    }
+
+    @keyframes xmasGlowPulse {
+      0% { opacity: 0.72; transform: translateX(-50%) scale(0.96); }
+      100% { opacity: 1; transform: translateX(-50%) scale(1.06); }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snowCanvas"></canvas>
+
+  <div class="xmas-controls" id="xmasControls">
+    <button id="btnTestGift">🎁 ทดสอบของขวัญระเบิด</button>
+    <button id="btnTestBlizzard">❄️ พายุหิมะวิบวับ</button>
+    <button id="btnTestFollow">✨ ทักทายผู้ติดตาม</button>
+    <button id="btnToggleSnow">🌨️ เปิด/ปิดหิมะ</button>
+  </div>
+
+  <div class="xmas-scene">
+    <div class="xmas-rig" id="xmasRig">
+      <div class="xmas-banner" id="xmasBanner">🎄 Merry Christmas! ARMKANGHORA ✦</div>
+      <div class="diorama-row">
+        <div class="diorama-glow"></div>
+        <div class="snow-mound"></div>
+        <div class="xmas-sprite" id="snowmanSprite" role="img" aria-label="Blender 3D Snowman"></div>
+        <div class="xmas-sprite" id="treeSprite" role="img" aria-label="Blender 3D Christmas Tree"></div>
+        <div class="xmas-sprite" id="giftBoxSprite" role="img" aria-label="Blender 3D Christmas Gift Box"></div>
+      </div>
+      <div class="xmas-queue-pill" id="xmasQueuePill">🎄 <span>Merry Christmas • รอคิวถัดไป</span></div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const tenantKey = params.get('key') || '';
+    const tenantSlug = params.get('u') || '';
+    let snowEnabled = params.get('snow') !== '0';
+    const scaleParam = Math.max(0.5, Math.min(2.2, Number(params.get('scale')) || 1));
+    if (params.get('queue') === '0') document.body.classList.add('no-queue');
+    if (params.get('controls') === '1') document.body.classList.add('show-controls');
+
+    const rigEl = document.getElementById('xmasRig');
+    const bannerEl = document.getElementById('xmasBanner');
+    const queuePillEl = document.getElementById('xmasQueuePill');
+    const treeEl = document.getElementById('treeSprite');
+    const snowmanEl = document.getElementById('snowmanSprite');
+    const giftBoxEl = document.getElementById('giftBoxSprite');
+
+    // ==========================================
+    // 1. 4x2 Blender 3D Spritesheet Animator
+    // ==========================================
+    function setGridFrame(el, idx, cols = 4, rows = 2) {
+      const c = idx % cols;
+      const r = Math.floor(idx / cols);
+      el.style.backgroundPosition = `${(c / (cols - 1)) * 100}% ${(r / (rows - 1)) * 100}%`;
+    }
+
+    let giftBurstUntil = 0;
+    let snowmanSpeed = 5;
+    let giftBoxSpeed = 2.5;
+    const animStart = performance.now();
+    let lastTreeF = -1, lastSnowF = -1, lastGiftF = -1;
+
+    function tickSprites(now) {
+      const elapsed = (now - animStart) / 1000;
+      const bursting = now < giftBurstUntil;
+      rigEl.classList.toggle('is-burst', bursting);
+
+      const tF = Math.floor(elapsed * 4.5) % 8;
+      if (tF !== lastTreeF) { setGridFrame(treeEl, tF); lastTreeF = tF; }
+
+      const sF = Math.floor(elapsed * (bursting ? 10 : snowmanSpeed)) % 8;
+      if (sF !== lastSnowF) { setGridFrame(snowmanEl, sF); lastSnowF = sF; }
+
+      const gF = bursting ? (Math.floor(elapsed * 11) % 8) : (Math.floor(elapsed * giftBoxSpeed) % 3);
+      if (gF !== lastGiftF) { setGridFrame(giftBoxEl, gF); lastGiftF = gF; }
+
+      requestAnimationFrame(tickSprites);
+    }
+    requestAnimationFrame(tickSprites);
+
+    // ==========================================
+    // 2. 3D Parallax Snowfall & Golden Starburst Canvas
+    // ==========================================
+    const canvas = document.getElementById('snowCanvas');
+    const ctx = canvas.getContext('2d');
+    const flakes = [];
+    const bursts = [];
+    let blizzardUntil = 0;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth || 800;
+      canvas.height = window.innerHeight || 600;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    for (let i = 0; i < 68; i += 1) {
+      const depth = Math.random(); // 0 = far, 1 = close bokeh
+      flakes.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: 1.4 + depth * 4.8,
+        vy: 0.45 + depth * 1.4,
+        vx: (Math.random() - 0.5) * 0.6,
+        phase: Math.random() * Math.PI * 2,
+        gold: Math.random() < 0.16,
+        alpha: 0.35 + depth * 0.55,
+      });
+    }
+
+    function spawnGoldenBurst(count = 42) {
+      const rect = rigEl.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.52;
+      const cy = rect.top + rect.height * 0.48;
+      const colors = ['#fde047', '#f5d061', '#fb7185', '#ffffff', '#34d399'];
+      for (let i = 0; i < count; i += 1) {
+        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const spd = 2.2 + Math.random() * 5.2;
+        bursts.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 2.2,
+          size: 3 + Math.random() * 5,
+          life: 1,
+          decay: 0.014 + Math.random() * 0.014,
+          color: colors[i % colors.length],
+        });
+      }
+    }
+
+    function tickSnow(now) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const windBoost = now < blizzardUntil ? 2.6 : 1;
+
+      if (snowEnabled) {
+        for (const f of flakes) {
+          f.phase += 0.015;
+          f.y += f.vy * windBoost;
+          f.x += (f.vx + Math.sin(f.phase) * 0.45) * windBoost;
+          if (f.y > canvas.height + 10) { f.y = -10; f.x = Math.random() * canvas.width; }
+          if (f.x > canvas.width + 10) f.x = -10;
+          if (f.x < -10) f.x = canvas.width + 10;
+
+          ctx.save();
+          ctx.globalAlpha = f.alpha;
+          ctx.fillStyle = f.gold ? '#fde68a' : '#ffffff';
+          ctx.shadowBlur = f.gold ? 10 : 5;
+          ctx.shadowColor = f.gold ? '#f59e0b' : '#bae6fd';
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      for (let i = bursts.length - 1; i >= 0; i -= 1) {
+        const b = bursts[i];
+        b.x += b.vx;
+        b.y += b.vy;
+        b.vy += 0.08;
+        b.life -= b.decay;
+        if (b.life <= 0) { bursts.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, b.life);
+        ctx.fillStyle = b.color;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = b.color;
+        ctx.translate(b.x, b.y);
+        ctx.beginPath();
+        ctx.moveTo(0, -b.size);
+        ctx.lineTo(b.size * 0.32, -b.size * 0.32);
+        ctx.lineTo(b.size, 0);
+        ctx.lineTo(b.size * 0.32, b.size * 0.32);
+        ctx.lineTo(0, b.size);
+        ctx.lineTo(-b.size * 0.32, b.size * 0.32);
+        ctx.lineTo(-b.size, 0);
+        ctx.lineTo(-b.size * 0.32, -b.size * 0.32);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      requestAnimationFrame(tickSnow);
+    }
+    requestAnimationFrame(tickSnow);
+
+    // ==========================================
+    // 3. Banner & Festive Celebration Triggers
+    // ==========================================
+    let bannerTimer = null;
+    function showBanner(text, ms = 4500) {
+      bannerEl.textContent = text;
+      bannerEl.classList.add('show');
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => bannerEl.classList.remove('show'), ms);
+    }
+
+    function triggerGiftCelebration(sender, giftName, repeatCount = 1) {
+      giftBurstUntil = performance.now() + 4200;
+      blizzardUntil = performance.now() + 3600;
+      spawnGoldenBurst(48);
+      showBanner(`🎄 ขอบคุณ ${sender} ส่ง ${giftName} x${repeatCount}! 🎁`, 4800);
+    }
+
+    // ==========================================
+    // 4. Free Drag & Drop with localStorage Persistence
+    // ==========================================
+    const POS_KEY = 'aqt_xmas_overlay_pos';
+    let dragPos = { x: 0, y: 0 };
+    let isDragging = false;
+    let dragMoved = false;
+    let startPtr = { x: 0, y: 0 };
+    let startPos = { x: 0, y: 0 };
+
+    function applyRigTransform() {
+      rigEl.style.transform = `translate3d(${dragPos.x}px, ${dragPos.y}px, 0) scale(${scaleParam})`;
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
+      if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+        dragPos = { x: saved.x, y: saved.y };
+      }
+    } catch (_) {}
+    applyRigTransform();
+
+    rigEl.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      isDragging = true;
+      dragMoved = false;
+      startPtr = { x: e.clientX, y: e.clientY };
+      startPos = { x: dragPos.x, y: dragPos.y };
+      rigEl.classList.add('is-dragging');
+      rigEl.setPointerCapture?.(e.pointerId);
+    });
+    rigEl.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - startPtr.x;
+      const dy = e.clientY - startPtr.y;
+      if (Math.hypot(dx, dy) > 5) dragMoved = true;
+      if (!dragMoved) return;
+      dragPos = { x: startPos.x + dx, y: startPos.y + dy };
+      applyRigTransform();
+    });
+    function endDrag(e) {
+      if (!isDragging) return;
+      isDragging = false;
+      rigEl.classList.remove('is-dragging');
+      try { rigEl.releasePointerCapture?.(e.pointerId); } catch (_) {}
+      if (dragMoved) {
+        try { localStorage.setItem(POS_KEY, JSON.stringify(dragPos)); } catch (_) {}
+      }
+    }
+    rigEl.addEventListener('pointerup', endDrag);
+    rigEl.addEventListener('pointercancel', endDrag);
+
+    // Interactive Preview Controls (?controls=1)
+    document.getElementById('btnTestGift').addEventListener('click', () => {
+      triggerGiftCelebration('nong_fern_14', 'Santa Gift', 5);
+    });
+    document.getElementById('btnTestBlizzard').addEventListener('click', () => {
+      blizzardUntil = performance.now() + 4500;
+      spawnGoldenBurst(64);
+      showBanner('❄️ Merry Christmas! หิมะวิบวับกำลังตก ✦', 4000);
+    });
+    document.getElementById('btnTestFollow').addEventListener('click', () => {
+      spawnGoldenBurst(24);
+      showBanner('✨ ยินดีต้อนรับ @armkang_fan สู่ไลฟ์คริสต์มาส!', 4000);
+    });
+    document.getElementById('btnToggleSnow').addEventListener('click', () => {
+      snowEnabled = !snowEnabled;
+    });
+
+    // ==========================================
+    // 5. Multi-Tenant Socket.IO Live Events
+    // ==========================================
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    const socketQuery = {};
+    if (tenantKey) socketQuery.key = tenantKey;
+    if (tenantSlug) socketQuery.u = tenantSlug;
+    const socket = io({ query: socketQuery });
+
+    socket.on('state:update', (st) => {
+      const cur = st?.current || (st?.freeQueue?.enabled ? st.freeQueue.current : null);
+      if (cur) {
+        const who = cur.nickname || `@${cur.uniqueId}`;
+        queuePillEl.innerHTML = `🎄 คิวปัจจุบัน: <b>${esc(who)}</b>`;
+      } else {
+        queuePillEl.innerHTML = `🎄 <span>Merry Christmas • รอคิวถัดไป</span>`;
+      }
+    });
+
+    socket.on('gift:received', (evt) => {
+      const g = evt?.gift;
+      if (!g) return;
+      triggerGiftCelebration(g.nickname || g.uniqueId || 'คุณลูกค้า', g.giftName || 'Gift', g.repeatCount || 1);
+    });
+
+    socket.on('transfer:queued', (evt) => {
+      const item = evt?.item;
+      if (!item) return;
+      triggerGiftCelebration(item.nickname || item.uniqueId, item.packageName || 'VIP Package', 1);
+    });
+
+    socket.on('overlays:event', (evt) => {
+      if (!evt) return;
+      const who = evt.data?.nickname || evt.data?.uniqueId || '';
+      if (evt.type === 'follow') {
+        spawnGoldenBurst(22);
+        showBanner(who ? `✨ ขอบคุณ ${who} ที่ติดตามไลฟ์คริสต์มาส!` : '✨ ขอบคุณที่ติดตาม!');
+      } else if (evt.type === 'share') {
+        showBanner(who ? `❄️ ขอบคุณ ${who} ที่แชร์ไลฟ์!` : '❄️ ขอบคุณที่แชร์ไลฟ์!');
+      }
+    });
+
+    // Greeting on load
+    if (params.get('demo') === '1') {
+      setTimeout(() => triggerGiftCelebration('nong_fern_14', 'Christmas Gift', 5), 250);
+    } else {
+      showBanner('🎄 Merry Christmas! ARMKANGHORA ✦', 3800);
+    }
+  </script>
+</body>
+</html>

@@ -161,6 +161,10 @@ app.get('/overlay-marmotto-gifts', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'overlay-marmotto-gifts.html'));
 });
 
+app.get('/overlay-christmas', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'overlay-christmas.html'));
+});
+
 app.get(['/overlays', '/tiktok/obsoverlays'], (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'overlays.html'));
 });
