@@ -80,7 +80,11 @@
       z-index: 2;
       --marmotto-width: 220px;
       filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.32));
-      cursor: pointer;
+      cursor: grab;
+      touch-action: none;
+    }
+    .actor-wrap.is-dragging #marmottoSprite {
+      cursor: grabbing;
     }
 
     /* Luxury Black-Gold Speech Bubble (ARMKANGHORA style) */
@@ -318,8 +322,62 @@
       }
     }
 
-    // Click interaction in browser preview
+    // Free Drag & Drop anywhere on screen (Mouse + Touch) with localStorage persistence
+    const POS_KEY = 'aqt_marmotto_overlay_pos';
+    let dragPos = { x: 0, y: 0 };
+    let isDragging = false;
+    let dragMoved = false;
+    let dragStartPointer = { x: 0, y: 0 };
+    let dragStartPos = { x: 0, y: 0 };
+
+    function applyActorTransform(instant = true) {
+      actorWrap.style.transition = instant ? 'none' : 'transform 0.25s ease';
+      actorWrap.style.transform = `translate3d(${dragPos.x + roamX}px, ${dragPos.y}px, 0)`;
+    }
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
+      if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+        dragPos = { x: saved.x, y: saved.y };
+        applyActorTransform(true);
+      }
+    } catch (_) {}
+
+    spriteEl.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      isDragging = true;
+      dragMoved = false;
+      dragStartPointer = { x: e.clientX, y: e.clientY };
+      dragStartPos = { x: dragPos.x, y: dragPos.y };
+      actorWrap.classList.add('is-dragging');
+      spriteEl.setPointerCapture?.(e.pointerId);
+    });
+
+    spriteEl.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - dragStartPointer.x;
+      const dy = e.clientY - dragStartPointer.y;
+      if (Math.hypot(dx, dy) > 5) dragMoved = true;
+      if (!dragMoved) return;
+      dragPos = { x: dragStartPos.x + dx, y: dragStartPos.y + dy };
+      applyActorTransform(true);
+    });
+
+    function endOverlayDrag(e) {
+      if (!isDragging) return;
+      isDragging = false;
+      actorWrap.classList.remove('is-dragging');
+      try { spriteEl.releasePointerCapture?.(e.pointerId); } catch (_) {}
+      if (dragMoved) {
+        try { localStorage.setItem(POS_KEY, JSON.stringify(dragPos)); } catch (_) {}
+      }
+    }
+    spriteEl.addEventListener('pointerup', endOverlayDrag);
+    spriteEl.addEventListener('pointercancel', endOverlayDrag);
+
+    // Click interaction in browser preview (ignored if user just dragged)
     spriteEl.addEventListener('click', () => {
+      if (dragMoved) { dragMoved = false; return; }
       triggerReaction(Math.random() > 0.5 ? 'waving' : 'jumping', {
         bubble: '✦ มามอทโตะพร้อมช่วยดูดวงครับ!',
         tone: 'gold',
@@ -350,6 +408,7 @@
       if (baseState !== 'idle') return;
       if (Date.now() - lastPointerTime < 6000) return;
 
+      if (isDragging) return;
       if (enableRoam && Math.random() < 0.45) {
         const maxShift = Math.max(40, Math.min(220, (window.innerWidth - spriteSize) * 0.35));
         const nextX = Math.round((Math.random() * 2 - 1) * maxShift);
@@ -361,7 +420,7 @@
           actorWrap.style.transition = `transform ${durMs}ms linear`;
           marmotto.play(dirState);
           roamX = nextX;
-          actorWrap.style.transform = `translateX(${roamX}px)`;
+          actorWrap.style.transform = `translate3d(${dragPos.x + roamX}px, ${dragPos.y}px, 0)`;
           clearTimeout(roamTimer);
           roamTimer = setTimeout(() => {
             reactionLockUntil = 0;
