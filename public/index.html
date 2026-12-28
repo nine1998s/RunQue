@@ -8,7 +8,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/marmotto/marmotto.css" />
+  <link rel="preload" as="image" href="/marmotto/assets/marmotto-spritesheet.webp" />
   <script src="/socket.io/socket.io.js"></script>
+  <script src="/marmotto/marmotto.js"></script>
   <style>
     :root {
       --bg: #000000;
@@ -1131,6 +1134,15 @@
               </div>
             </div>
 
+            <div class="overlay-row">
+              <div class="overlay-label">🐾 Overlay Animation มามอทโตะ (ขยับตามสถานะไลฟ์ + มองตามเมาส์):</div>
+              <div class="overlay-bar">
+                <span class="overlay-url" id="overlayMarmottoUrlText"></span>
+                <button class="btn-gold" id="copyOverlayMarmottoBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
+                <a id="openOverlayMarmottoLink" href="/overlay-marmotto?controls=1" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">ทดสอบ</button></a>
+              </div>
+            </div>
+
             <div class="overlay-row" style="margin-bottom:0;">
               <div class="overlay-label">Overlay รวม (คิว + โหลในหน้าเดียว):</div>
               <div class="overlay-bar">
@@ -1373,6 +1385,15 @@
     </section>
   </div>
 
+  <div id="marmottoDock" style="position:fixed; right:18px; bottom:18px; z-index:45; display:flex; flex-direction:column; align-items:center; gap:4px; pointer-events:none;">
+    <div id="marmottoDockBubble" style="display:none; max-width:210px; padding:5px 11px; border-radius:12px; background:rgba(12,10,18,0.92); border:1px solid rgba(212,175,55,0.65); color:#f3d98b; font-size:11.5px; font-weight:600; text-align:center; box-shadow:0 6px 18px rgba(0,0,0,0.45); pointer-events:auto;"></div>
+    <div style="position:relative; pointer-events:auto; display:flex; flex-direction:column; align-items:center;">
+      <button type="button" id="marmottoToggleBtn" title="ซ่อน/แสดง มามอทโตะ" style="position:absolute; top:-6px; right:-6px; z-index:3; width:22px; height:22px; border-radius:50%; border:1px solid rgba(212,175,55,0.45); background:rgba(12,10,18,0.88); color:#f3d98b; font-size:11px; cursor:pointer; display:flex; align-items:center; justify-content:center;">–</button>
+      <div id="dashMarmotto" role="img" aria-label="มามอทโตะ ARMKANGHORA" style="--marmotto-width:118px; cursor:pointer; filter:drop-shadow(0 8px 16px rgba(0,0,0,0.55));"></div>
+      <div id="marmottoStatusPill" style="margin-top:-6px; padding:2px 10px; border-radius:999px; background:rgba(12,10,18,0.88); border:1px solid rgba(212,175,55,0.38); color:#cbd5e1; font-size:10.5px; font-weight:600; white-space:nowrap;">✦ ยืนพัก</div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -1389,6 +1410,7 @@
     let overlayQueueUrl = `${window.location.origin}/overlay-queue`;
     let overlayQueueListUrl = `${window.location.origin}/overlay-queue-list`;
     let overlayJarUrl = `${window.location.origin}/overlay-jar`;
+    let overlayMarmottoUrl = `${window.location.origin}/overlay-marmotto`;
     let payUrl = `${window.location.origin}/pay`;
     let authProfile = null;
 
@@ -1400,18 +1422,21 @@
       overlayQueueUrl = `${window.location.origin}/overlay-queue${keyQ}`;
       overlayQueueListUrl = `${window.location.origin}/overlay-queue-list${keyQ}`;
       overlayJarUrl = `${window.location.origin}/overlay-jar${keyQ}`;
+      overlayMarmottoUrl = `${window.location.origin}/overlay-marmotto${keyQ}`;
       payUrl = `${window.location.origin}${payPath}`;
 
       document.getElementById('overlayUrlText').textContent = overlayUrl;
       document.getElementById('overlayQueueUrlText').textContent = overlayQueueUrl;
       document.getElementById('overlayQueueListUrlText').textContent = overlayQueueListUrl;
       document.getElementById('overlayJarUrlText').textContent = overlayJarUrl;
+      document.getElementById('overlayMarmottoUrlText').textContent = overlayMarmottoUrl;
       document.getElementById('payUrlText').textContent = payUrl;
 
       document.getElementById('openPayLink').href = payPath;
       document.getElementById('openOverlayQueueLink').href = `/overlay-queue${keyQ}`;
       document.getElementById('openOverlayQueueListLink').href = `/overlay-queue-list${keyQ}`;
       document.getElementById('openOverlayJarLink').href = `/overlay-jar${keyQ}`;
+      document.getElementById('openOverlayMarmottoLink').href = `/overlay-marmotto${keyQ ? `${keyQ}&controls=1` : '?controls=1'}`;
       document.getElementById('openOverlayLink').href = `/overlay${keyQ}`;
 
       if (profile) {
@@ -1949,6 +1974,11 @@
       showToast('คัดลอกลิงก์ Overlay เฉพาะโหลของขวัญแล้ว!');
     });
 
+    document.getElementById('copyOverlayMarmottoBtn').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(overlayMarmottoUrl);
+      showToast('คัดลอกลิงก์ Overlay Animation มามอทโตะแล้ว!');
+    });
+
     document.getElementById('copyPayBtn').addEventListener('click', async () => {
       await navigator.clipboard.writeText(payUrl);
       showToast('คัดลอกลิงก์หน้าชำระเงินแล้ว!');
@@ -2007,21 +2037,106 @@
       if (res.ok) showToast('รีเซ็ตของขวัญในโหลเรียบร้อยแล้ว');
     });
 
-    socket.on('state:update', (state) => { appState = state; renderState(); });
-    socket.on('tiktok:status', (status) => { renderTikTokStatus(status); });
+    // Interactive ARMKANGHORA Marmotto Companion (tracks mouse + reflects live state)
+    const dashMarmottoEl = document.getElementById('dashMarmotto');
+    const marmottoPillEl = document.getElementById('marmottoStatusPill');
+    const marmottoBubbleEl = document.getElementById('marmottoDockBubble');
+    const marmottoToggleBtn = document.getElementById('marmottoToggleBtn');
+    const dashMarmotto = (window.Marmotto && dashMarmottoEl)
+      ? new Marmotto(dashMarmottoEl, {
+          spriteUrl: '/marmotto/assets/marmotto-spritesheet.webp',
+          followPointer: true,
+        })
+      : null;
+    let dashMarmottoBase = 'idle';
+    let dashMarmottoLockUntil = 0;
+    let dashMarmottoBubbleTimer = null;
+    let dashMarmottoHidden = false;
+    const MARMOTTO_LABELS = {
+      idle: '✦ ยืนพัก',
+      waving: '👋 ทักทาย',
+      waiting: '💬 รอคำถาม',
+      running: '🔮 กำลังทำงาน',
+      review: '🧾 ตรวจสลิป',
+      jumping: '🎉 ดีใจ!',
+      failed: '⚠️ ขัดข้อง',
+    };
+    function showDashMarmottoBubble(text, ms = 3600) {
+      if (!marmottoBubbleEl || dashMarmottoHidden || !text) return;
+      marmottoBubbleEl.textContent = text;
+      marmottoBubbleEl.style.display = 'block';
+      clearTimeout(dashMarmottoBubbleTimer);
+      dashMarmottoBubbleTimer = setTimeout(() => { marmottoBubbleEl.style.display = 'none'; }, ms);
+    }
+    function syncDashMarmottoState(ttStatus = null) {
+      if (!dashMarmotto) return;
+      if (ttStatus && ttStatus.status === 'error') {
+        dashMarmottoBase = 'failed';
+      } else {
+        const pending = Array.isArray(appState.pendingSlips) ? appState.pendingSlips.length : 0;
+        const cur = appState.current || appState.freeQueue?.current || null;
+        if (pending > 0) dashMarmottoBase = 'review';
+        else if (cur) dashMarmottoBase = cur.note ? 'running' : 'waiting';
+        else dashMarmottoBase = 'idle';
+      }
+      if (Date.now() >= dashMarmottoLockUntil && dashMarmotto.state !== dashMarmottoBase) {
+        dashMarmotto.play(dashMarmottoBase);
+      }
+      if (marmottoPillEl) marmottoPillEl.textContent = MARMOTTO_LABELS[dashMarmottoBase] || '✦ ยืนพัก';
+    }
+    function reactDashMarmotto(state, bubbleText) {
+      if (!dashMarmotto || dashMarmottoHidden) return;
+      dashMarmottoLockUntil = Date.now() + 1400;
+      if (marmottoPillEl) marmottoPillEl.textContent = MARMOTTO_LABELS[state] || '✦';
+      if (bubbleText) showDashMarmottoBubble(bubbleText);
+      dashMarmotto.play(state, {
+        loop: false,
+        onEnd: () => {
+          dashMarmottoLockUntil = 0;
+          dashMarmotto.play(dashMarmottoBase);
+          if (marmottoPillEl) marmottoPillEl.textContent = MARMOTTO_LABELS[dashMarmottoBase] || '✦ ยืนพัก';
+        },
+      });
+    }
+    if (dashMarmotto) {
+      reactDashMarmotto('waving', 'สวัสดีครับ ARMKANGHORA ✦');
+      dashMarmottoEl.addEventListener('click', () => {
+        reactDashMarmotto(Math.random() > 0.5 ? 'waving' : 'jumping', 'พร้อมช่วยดูแลคิวไลฟ์ครับ!');
+      });
+      marmottoToggleBtn.addEventListener('click', () => {
+        dashMarmottoHidden = !dashMarmottoHidden;
+        dashMarmottoEl.style.display = dashMarmottoHidden ? 'none' : 'inline-block';
+        marmottoBubbleEl.style.display = 'none';
+        marmottoToggleBtn.textContent = dashMarmottoHidden ? '🐾' : '–';
+        marmottoPillEl.style.display = dashMarmottoHidden ? 'none' : 'block';
+      });
+    }
+
+    socket.on('state:update', (state) => { appState = state; renderState(); syncDashMarmottoState(); });
+    socket.on('tiktok:status', (status) => { renderTikTokStatus(status); syncDashMarmottoState(status); });
     socket.on('gift:received', (evt) => {
-      if (evt.added) showToast(`🎁 @${evt.gift.uniqueId} ส่ง ${evt.gift.giftName} เข้าคิวแล้ว!`);
-      else if (evt.reason) showToast(`⚠️ @${evt.gift.uniqueId} ส่ง ${evt.gift.giftName} แต่ไม่เข้าคิว: ${evt.reason}`);
+      if (evt.added) {
+        showToast(`🎁 @${evt.gift.uniqueId} ส่ง ${evt.gift.giftName} เข้าคิวแล้ว!`);
+        reactDashMarmotto('jumping', `🎁 @${evt.gift.uniqueId} ส่ง ${evt.gift.giftName}!`);
+      } else if (evt.reason) showToast(`⚠️ @${evt.gift.uniqueId} ส่ง ${evt.gift.giftName} แต่ไม่เข้าคิว: ${evt.reason}`);
     });
     socket.on('transfer:queued', (evt) => {
-      if (evt?.item) showToast(`💳 @${evt.item.uniqueId} โอน ${evt.item.packageName} (${evt.item.amountBaht}฿) เข้าคิวแล้ว!`);
+      if (evt?.item) {
+        showToast(`💳 @${evt.item.uniqueId} โอน ${evt.item.packageName} (${evt.item.amountBaht}฿) เข้าคิวแล้ว!`);
+        reactDashMarmotto('jumping', `💳 @${evt.item.uniqueId} จองคิวแล้ว!`);
+      }
     });
     socket.on('slip:pending', (evt) => {
-      if (evt?.pending) showToast(`🧾 มีสลิปใหม่รอตรวจสอบจาก @${evt.pending.uniqueId} (${evt.pending.amountBaht}฿)`);
+      if (evt?.pending) {
+        showToast(`🧾 มีสลิปใหม่รอตรวจสอบจาก @${evt.pending.uniqueId} (${evt.pending.amountBaht}฿)`);
+        showDashMarmottoBubble(`🧾 มีสลิปรอตรวจจาก @${evt.pending.uniqueId}`);
+      }
     });
     socket.on('free:joined', (evt) => {
-      if (evt?.added) showToast(`🆓 @${evt.uniqueId} เข้าคิวฟรีแล้ว!`);
-      else if (evt?.reason) showToast(`⚠️ @${evt.uniqueId}: ${evt.reason}`);
+      if (evt?.added) {
+        showToast(`🆓 @${evt.uniqueId} เข้าคิวฟรีแล้ว!`);
+        reactDashMarmotto('waving', `🆓 @${evt.uniqueId} เข้าคิวฟรี!`);
+      } else if (evt?.reason) showToast(`⚠️ @${evt.uniqueId}: ${evt.reason}`);
     });
 
     // Free Queue Actions

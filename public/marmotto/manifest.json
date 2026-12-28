@@ -1,0 +1,192 @@
+{
+  "name": "Marmotto",
+  "brand": "ARMKANGHORA",
+  "version": "1.0",
+  "type": "rendered-3D-style 2D animated sprite",
+  "atlas": {
+    "webp": "assets/marmotto-spritesheet.webp",
+    "png": "assets/marmotto-spritesheet.png",
+    "width": 1536,
+    "height": 2288,
+    "columns": 8,
+    "rows": 11,
+    "cellWidth": 192,
+    "cellHeight": 208
+  },
+  "neutral": {
+    "row": 0,
+    "column": 6,
+    "x": 1152,
+    "y": 0
+  },
+  "states": {
+    "idle": {
+      "row": 0,
+      "frames": 6,
+      "fps": 5,
+      "loop": true
+    },
+    "running-right": {
+      "row": 1,
+      "frames": 8,
+      "fps": 10,
+      "loop": true
+    },
+    "running-left": {
+      "row": 2,
+      "frames": 8,
+      "fps": 10,
+      "loop": true
+    },
+    "waving": {
+      "row": 3,
+      "frames": 4,
+      "fps": 5,
+      "loop": false
+    },
+    "jumping": {
+      "row": 4,
+      "frames": 5,
+      "fps": 9,
+      "loop": false
+    },
+    "failed": {
+      "row": 5,
+      "frames": 8,
+      "fps": 7,
+      "loop": false
+    },
+    "waiting": {
+      "row": 6,
+      "frames": 6,
+      "fps": 5,
+      "loop": true
+    },
+    "running": {
+      "row": 7,
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    "review": {
+      "row": 8,
+      "frames": 6,
+      "fps": 5,
+      "loop": true
+    }
+  },
+  "lookDirections": [
+    {
+      "degrees": 0.0,
+      "row": 9,
+      "column": 0,
+      "x": 0,
+      "y": 1872
+    },
+    {
+      "degrees": 22.5,
+      "row": 9,
+      "column": 1,
+      "x": 192,
+      "y": 1872
+    },
+    {
+      "degrees": 45.0,
+      "row": 9,
+      "column": 2,
+      "x": 384,
+      "y": 1872
+    },
+    {
+      "degrees": 67.5,
+      "row": 9,
+      "column": 3,
+      "x": 576,
+      "y": 1872
+    },
+    {
+      "degrees": 90.0,
+      "row": 9,
+      "column": 4,
+      "x": 768,
+      "y": 1872
+    },
+    {
+      "degrees": 112.5,
+      "row": 9,
+      "column": 5,
+      "x": 960,
+      "y": 1872
+    },
+    {
+      "degrees": 135.0,
+      "row": 9,
+      "column": 6,
+      "x": 1152,
+      "y": 1872
+    },
+    {
+      "degrees": 157.5,
+      "row": 9,
+      "column": 7,
+      "x": 1344,
+      "y": 1872
+    },
+    {
+      "degrees": 180.0,
+      "row": 10,
+      "column": 0,
+      "x": 0,
+      "y": 2080
+    },
+    {
+      "degrees": 202.5,
+      "row": 10,
+      "column": 1,
+      "x": 192,
+      "y": 2080
+    },
+    {
+      "degrees": 225.0,
+      "row": 10,
+      "column": 2,
+      "x": 384,
+      "y": 2080
+    },
+    {
+      "degrees": 247.5,
+      "row": 10,
+      "column": 3,
+      "x": 576,
+      "y": 2080
+    },
+    {
+      "degrees": 270.0,
+      "row": 10,
+      "column": 4,
+      "x": 768,
+      "y": 2080
+    },
+    {
+      "degrees": 292.5,
+      "row": 10,
+      "column": 5,
+      "x": 960,
+      "y": 2080
+    },
+    {
+      "degrees": 315.0,
+      "row": 10,
+      "column": 6,
+      "x": 1152,
+      "y": 2080
+    },
+    {
+      "degrees": 337.5,
+      "row": 10,
+      "column": 7,
+      "x": 1344,
+      "y": 2080
+    }
+  ]
+}

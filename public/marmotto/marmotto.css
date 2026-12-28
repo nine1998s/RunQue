@@ -1,0 +1,11 @@
+.marmotto {
+  display:inline-block;
+  width:var(--marmotto-width,160px);
+  aspect-ratio:192/208;
+  background-repeat:no-repeat;
+  background-size:800% 1100%;
+  background-position:0% 0%;
+  vertical-align:middle;
+  user-select:none;
+  touch-action:manipulation;
+}

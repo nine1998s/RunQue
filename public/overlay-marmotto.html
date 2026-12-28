@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARMKANGHORA • Marmotto Overlay Animation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/marmotto/marmotto.css" />
+  <link rel="preload" as="image" href="/marmotto/assets/marmotto-spritesheet.webp" />
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: 'Prompt', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      user-select: none;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .actor-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      will-change: transform;
+      transition: transform 0.25s ease;
+    }
+
+    /* Subtle luxury ground shadow under Marmotto */
+    .actor-shadow {
+      width: calc(var(--marmotto-width, 220px) * 0.56);
+      height: calc(var(--marmotto-width, 220px) * 0.11);
+      margin-top: calc(var(--marmotto-width, 220px) * -0.06);
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.36) 0%, rgba(0, 0, 0, 0.12) 55%, transparent 75%);
+      pointer-events: none;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .actor-wrap.is-jumping .actor-shadow {
+      transform: scale(0.75);
+      opacity: 0.5;
+    }
+
+    /* Golden aura pulse on gifts / big celebrations */
+    .actor-glow {
+      position: absolute;
+      bottom: 8%;
+      width: calc(var(--marmotto-width, 220px) * 0.9);
+      height: calc(var(--marmotto-width, 220px) * 0.9);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(212, 175, 55, 0.42) 0%, rgba(212, 175, 55, 0.12) 48%, transparent 72%);
+      opacity: 0;
+      transform: scale(0.7);
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      z-index: 0;
+    }
+    .actor-wrap.is-celebrate .actor-glow {
+      opacity: 1;
+      transform: scale(1.06);
+    }
+
+    #marmottoSprite {
+      position: relative;
+      z-index: 2;
+      --marmotto-width: 220px;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.32));
+      cursor: pointer;
+    }
+
+    /* Luxury Black-Gold Speech Bubble (ARMKANGHORA style) */
+    .speech-bubble {
+      position: relative;
+      z-index: 4;
+      margin-bottom: 8px;
+      max-width: 300px;
+      padding: 8px 16px;
+      border-radius: 16px;
+      background: rgba(12, 10, 18, 0.9);
+      border: 1.5px solid rgba(212, 175, 55, 0.72);
+      color: #F7E7C4;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.35;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 240, 195, 0.2);
+      opacity: 0;
+      transform: translateY(8px) scale(0.92);
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.28s cubic-bezier(0.22, 1.4, 0.36, 1);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .speech-bubble.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -6px;
+      left: 50%;
+      width: 10px;
+      height: 10px;
+      background: rgba(12, 10, 18, 0.94);
+      border-right: 1.5px solid rgba(212, 175, 55, 0.72);
+      border-bottom: 1.5px solid rgba(212, 175, 55, 0.72);
+      transform: translateX(-50%) rotate(45deg);
+    }
+    .speech-bubble.tone-gold {
+      background: linear-gradient(135deg, rgba(35, 24, 10, 0.94), rgba(18, 13, 22, 0.94));
+      border-color: #F5D061;
+      color: #FFE999;
+    }
+    .speech-bubble.tone-err {
+      background: rgba(48, 12, 18, 0.92);
+      border-color: #F87171;
+      color: #FECACA;
+    }
+
+    body.no-bubble .speech-bubble {
+      display: none !important;
+    }
+
+    /* Optional interactive test bar (?controls=1) */
+    .preview-controls {
+      display: none;
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: rgba(12, 10, 18, 0.88);
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      backdrop-filter: blur(8px);
+    }
+    body.show-controls .preview-controls {
+      display: flex;
+    }
+    .preview-controls button {
+      background: rgba(212, 175, 55, 0.14);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      color: #F7E7C4;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .preview-controls button:hover {
+      background: rgba(212, 175, 55, 0.32);
+    }
+  </style>
+</head>
+<body>
+  <div class="preview-controls" id="previewControls">
+    <button data-act="idle">ยืนพัก</button>
+    <button data-act="waving">โบกมือ</button>
+    <button data-act="waiting">รอคำตอบ</button>
+    <button data-act="running">กำลังทำงาน</button>
+    <button data-act="review">ตรวจสอบ</button>
+    <button data-act="jumping">กระโดดดีใจ</button>
+    <button data-act="failed">ผิดพลาด</button>
+    <button data-act="running-left">วิ่งซ้าย</button>
+    <button data-act="running-right">วิ่งขวา</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="actor-wrap" id="actorWrap">
+      <div class="speech-bubble" id="speechBubble"></div>
+      <div class="actor-glow"></div>
+      <div id="marmottoSprite" role="img" aria-label="มามอทโตะ ARMKANGHORA"></div>
+      <div class="actor-shadow"></div>
+    </div>
+  </div>
+
+  <script src="/marmotto/marmotto.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const tenantKey = params.get('key') || '';
+    const tenantSlug = params.get('u') || '';
+    const spriteSize = Math.max(80, Math.min(480, Number(params.get('size')) || 220));
+    const showBubble = params.get('bubble') !== '0';
+    const enableRoam = params.get('roam') === '1';
+    const lockedState = params.get('state') || '';
+    if (!showBubble) document.body.classList.add('no-bubble');
+    if (params.get('controls') === '1') document.body.classList.add('show-controls');
+
+    const spriteEl = document.getElementById('marmottoSprite');
+    const actorWrap = document.getElementById('actorWrap');
+    const bubbleEl = document.getElementById('speechBubble');
+    spriteEl.style.setProperty('--marmotto-width', `${spriteSize}px`);
+
+    const marmotto = new Marmotto(spriteEl, {
+      spriteUrl: '/marmotto/assets/marmotto-spritesheet.webp',
+      followPointer: true,
+    });
+
+    let baseState = 'idle';
+    let reactionLockUntil = 0;
+    let bubbleTimer = null;
+    let roamX = 0;
+    let roamTimer = null;
+    let lastPointerTime = 0;
+
+    window.addEventListener('pointermove', () => {
+      lastPointerTime = Date.now();
+    }, { passive: true });
+
+    function showSpeech(text, { duration = 4200, tone = '' } = {}) {
+      if (!showBubble || !text) return;
+      bubbleEl.textContent = text;
+      bubbleEl.className = 'speech-bubble show' + (tone ? ` tone-${tone}` : '');
+      clearTimeout(bubbleTimer);
+      if (duration > 0) {
+        bubbleTimer = setTimeout(() => {
+          bubbleEl.classList.remove('show');
+        }, duration);
+      }
+    }
+
+    function applyBaseState() {
+      if (lockedState && Marmotto.states[lockedState]) {
+        marmotto.play(lockedState);
+        return;
+      }
+      if (Date.now() < reactionLockUntil) return;
+      actorWrap.classList.remove('is-jumping', 'is-celebrate');
+      if (marmotto.state !== baseState || marmotto.mode !== 'state') {
+        marmotto.play(baseState);
+      }
+    }
+
+    function triggerReaction(state, { bubble = '', tone = '', repeat = 1, celebrate = false, duration = 4200 } = {}) {
+      if (lockedState) return;
+      if (!Marmotto.states[state]) return;
+      const spec = Marmotto.states[state];
+      const oneCycleMs = Math.ceil((spec.frames / spec.fps) * 1000);
+      reactionLockUntil = Date.now() + oneCycleMs * repeat + 350;
+
+      actorWrap.classList.toggle('is-jumping', state === 'jumping');
+      actorWrap.classList.toggle('is-celebrate', Boolean(celebrate));
+      if (bubble) showSpeech(bubble, { duration, tone });
+
+      let remaining = repeat;
+      const runOnce = () => {
+        marmotto.play(state, {
+          loop: false,
+          onEnd: () => {
+            remaining -= 1;
+            if (remaining > 0) {
+              runOnce();
+            } else {
+              reactionLockUntil = 0;
+              actorWrap.classList.remove('is-jumping', 'is-celebrate');
+              applyBaseState();
+            }
+          },
+        });
+      };
+      runOnce();
+    }
+
+    // Compute steady system state from Queue & TikTok status
+    let latestQueueState = null;
+    let latestTikTokStatus = null;
+
+    function recomputeBaseState() {
+      if (latestTikTokStatus && latestTikTokStatus.status === 'error') {
+        baseState = 'failed';
+        if (Date.now() >= reactionLockUntil) {
+          marmotto.play('failed', { loop: true });
+          showSpeech('⚠️ เชื่อมต่อไลฟ์ขัดข้อง', { duration: 5000, tone: 'err' });
+        }
+        return;
+      }
+      const st = latestQueueState || {};
+      const pendingSlips = Array.isArray(st.pendingSlips) ? st.pendingSlips : [];
+      const activeCur = st.current || st.freeQueue?.current || null;
+
+      if (pendingSlips.length > 0) {
+        baseState = 'review';
+        applyBaseState();
+        showSpeech(`🧾 มีสลิปรอตรวจสอบ ${pendingSlips.length} รายการ`, { duration: 4500, tone: 'gold' });
+      } else if (activeCur) {
+        if (activeCur.note) {
+          baseState = 'running';
+          applyBaseState();
+        } else {
+          baseState = 'waiting';
+          applyBaseState();
+        }
+      } else {
+        baseState = 'idle';
+        applyBaseState();
+      }
+    }
+
+    // Click interaction in browser preview
+    spriteEl.addEventListener('click', () => {
+      triggerReaction(Math.random() > 0.5 ? 'waving' : 'jumping', {
+        bubble: '✦ มามอทโตะพร้อมช่วยดูดวงครับ!',
+        tone: 'gold',
+        celebrate: true,
+      });
+    });
+
+    // Optional preview controls (?controls=1)
+    document.getElementById('previewControls').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-act]');
+      if (!btn) return;
+      const act = btn.dataset.act;
+      const spec = Marmotto.states[act];
+      if (!spec) return;
+      if (spec.loop) {
+        baseState = act;
+        reactionLockUntil = 0;
+        marmotto.play(act);
+        showSpeech(`ท่า: ${btn.textContent}`, { duration: 2500 });
+      } else {
+        triggerReaction(act, { bubble: `ท่า: ${btn.textContent}`, celebrate: act === 'jumping' });
+      }
+    });
+
+    // Gentle autonomous glance / optional roam while idle in OBS (when mouse isn't moving)
+    setInterval(() => {
+      if (lockedState || Date.now() < reactionLockUntil) return;
+      if (baseState !== 'idle') return;
+      if (Date.now() - lastPointerTime < 6000) return;
+
+      if (enableRoam && Math.random() < 0.45) {
+        const maxShift = Math.max(40, Math.min(220, (window.innerWidth - spriteSize) * 0.35));
+        const nextX = Math.round((Math.random() * 2 - 1) * maxShift);
+        const dirState = nextX >= roamX ? 'running-right' : 'running-left';
+        const dist = Math.abs(nextX - roamX);
+        if (dist > 24) {
+          const durMs = Math.max(900, Math.min(2400, dist * 11));
+          reactionLockUntil = Date.now() + durMs + 150;
+          actorWrap.style.transition = `transform ${durMs}ms linear`;
+          marmotto.play(dirState);
+          roamX = nextX;
+          actorWrap.style.transform = `translateX(${roamX}px)`;
+          clearTimeout(roamTimer);
+          roamTimer = setTimeout(() => {
+            reactionLockUntil = 0;
+            actorWrap.style.transition = 'transform 0.25s ease';
+            applyBaseState();
+          }, durMs);
+          return;
+        }
+      }
+
+      // Subtle curious glance around then back to idle
+      const glanceAngles = [45, 67.5, 90, 270, 292.5, 315];
+      const deg = glanceAngles[Math.floor(Math.random() * glanceAngles.length)];
+      marmotto.lookDirection(deg);
+      setTimeout(() => {
+        if (baseState === 'idle' && Date.now() >= reactionLockUntil && Date.now() - lastPointerTime >= 4000) {
+          marmotto.play('idle');
+        }
+      }, 1500);
+    }, 11000);
+
+    // Connect to RunQue Multi-Tenant Socket.IO
+    const socketQuery = {};
+    if (tenantKey) socketQuery.key = tenantKey;
+    if (tenantSlug) socketQuery.u = tenantSlug;
+    const socket = io({ query: socketQuery });
+
+    socket.on('state:update', (state) => {
+      latestQueueState = state;
+      recomputeBaseState();
+    });
+
+    socket.on('tiktok:status', (status) => {
+      latestTikTokStatus = status;
+      if (status?.status === 'connected') {
+        triggerReaction('waving', { bubble: `🔴 เชื่อมต่อ @${status.username || 'LIVE'} แล้ว!`, tone: 'gold' });
+      }
+      recomputeBaseState();
+    });
+
+    socket.on('gift:received', (evt) => {
+      const g = evt?.gift;
+      if (!g) return;
+      const coins = Number(g.diamondCount || 0) * Math.max(1, Number(g.repeatCount || 1));
+      const sender = g.nickname || g.uniqueId || 'คุณลูกค้า';
+      const giftName = g.giftName || 'ของขวัญ';
+      triggerReaction('jumping', {
+        repeat: coins >= 100 ? 2 : 1,
+        celebrate: true,
+        tone: 'gold',
+        bubble: `🎁 ขอบคุณ ${sender} ส่ง ${giftName}!`,
+      });
+    });
+
+    socket.on('transfer:queued', (evt) => {
+      const item = evt?.item;
+      if (!item) return;
+      triggerReaction('jumping', {
+        repeat: 2,
+        celebrate: true,
+        tone: 'gold',
+        bubble: `💳 ขอบคุณ ${item.nickname || item.uniqueId} จองคิว!`,
+      });
+    });
+
+    socket.on('slip:pending', (evt) => {
+      const p = evt?.pending;
+      showSpeech(`🧾 มีสลิปใหม่จาก ${p?.uniqueId || 'ลูกค้า'} รอตรวจ`, { duration: 4800, tone: 'gold' });
+      baseState = 'review';
+      applyBaseState();
+    });
+
+    socket.on('free:joined', (evt) => {
+      if (evt?.added) {
+        triggerReaction('waving', { bubble: `🆓 ยินดีต้อนรับ @${evt.uniqueId} เข้าคิวฟรี!` });
+      }
+    });
+
+    socket.on('overlays:event', (evt) => {
+      if (!evt) return;
+      const who = evt.data?.nickname || evt.data?.uniqueId || '';
+      if (evt.type === 'follow') {
+        triggerReaction('waving', { bubble: who ? `✨ ขอบคุณ ${who} ที่ติดตาม!` : '✨ ขอบคุณที่ติดตาม!' });
+      } else if (evt.type === 'share') {
+        triggerReaction('waving', { bubble: who ? `💫 ขอบคุณ ${who} ที่แชร์ไลฟ์!` : '💫 ขอบคุณที่แชร์ไลฟ์!' });
+      } else if (evt.type === 'subscribe' || evt.type === 'goal_reached') {
+        triggerReaction('jumping', { repeat: 2, celebrate: true, tone: 'gold', bubble: '🎉 ขอบคุณมากเลยครับ!' });
+      }
+    });
+
+    // Initial greeting wave on load (unless locked to a specific state)
+    if (lockedState && Marmotto.states[lockedState]) {
+      marmotto.play(lockedState);
+    } else {
+      triggerReaction('waving', { bubble: '✦ สวัสดีครับ ARMKANGHORA!' });
+    }
+  </script>
+</body>
+</html>
