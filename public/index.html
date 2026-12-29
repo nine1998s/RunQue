@@ -984,6 +984,9 @@
         <button type="button" class="tab-btn" data-tab="history" onclick="switchTab('history')">
           📜 ประวัติคิว <span class="tab-count" id="historyCount">0</span>
         </button>
+        <button type="button" class="tab-btn" data-tab="gifts" onclick="switchTab('gifts')">
+          🎁 ประวัติของขวัญ <span class="tab-count" id="giftLogCount">0</span>
+        </button>
       </nav>
 
       <div class="kpi-strip">
@@ -1365,6 +1368,37 @@
           <div class="log-list" id="freeUsedList" style="max-height:240px;"></div>
         </div>
 
+        <!-- Combo Gift Rules Card (e.g., Heart Me + Whale = Queue) -->
+        <div class="card card-gold" style="grid-column: 1 / -1;" id="comboRulesCard">
+          <div class="card-header">
+            <div class="card-title">
+              🎯 เงื่อนไขคอมโบของขวัญเข้าคิว (เช่น ใจส้ม + วาฬ = เข้าคิว)
+              <span class="badge" id="comboRulesCount">0 เงื่อนไข</span>
+            </div>
+            <button type="button" class="btn-ghost" id="resetComboProgressBtn" style="padding:5px 11px; font-size:12px;">🔄 รีเซ็ตยอดสะสมคอมโบ</button>
+          </div>
+          <p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">
+            เมื่อคนดูส่งของขวัญครบตามชุดที่กำหนด ระบบจะนำเข้าคิวให้อัตโนมัติ (ใช้ได้แม้ตั้งขั้นต่ำเหรียญสูงกว่าของขวัญชิ้นย่อย)
+          </p>
+
+          <form id="addComboRuleForm" style="padding:12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border); margin-bottom:14px;">
+            <div class="form-grid" style="margin-bottom:8px;">
+              <label class="field form-full">
+                ชื่อคอมโบ (แสดงในคิว)
+                <input id="comboRuleName" type="text" placeholder="เช่น ชุดใจส้ม + วาฬ (ดูดวงพิเศษ)" required />
+              </label>
+            </div>
+            <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">รายการของขวัญที่ต้องส่งให้ครบ:</div>
+            <div id="comboReqRows" style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;"></div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn-ghost" id="addComboReqRowBtn" style="padding:6px 12px; font-size:12.5px;">+ เพิ่มของขวัญในชุด</button>
+              <button type="submit" class="btn-gold">💾 สร้างเงื่อนไขคอมโบ</button>
+            </div>
+          </form>
+
+          <div id="comboRulesList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+
         <!-- Voice Announcer Settings (3 Modes: Free Browser TTS / Gemini 2.5 TTS / ElevenLabs BYOK) -->
         <div class="card card-gold" style="grid-column: 1 / -1;" id="voiceSettingsCard">
           <div class="card-header">
@@ -1553,9 +1587,38 @@
       <div class="card">
         <div class="card-header">
           <div class="card-title">📜 ประวัติคิวที่จบแล้ว</div>
-          <button class="btn-ghost" id="clearHistoryBtn" style="padding:6px 12px; font-size:12.5px;">ล้างประวัติ</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-amber" onclick="undoQueue()" style="padding:6px 12px; font-size:12.5px;">↩️ ดึงคิวล่าสุดกลับ</button>
+            <button class="btn-ghost" id="clearHistoryBtn" style="padding:6px 12px; font-size:12.5px;">ล้างประวัติ</button>
+          </div>
         </div>
         <div class="log-list" id="historyList"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================
+         TAB 5: GIFT HISTORY (Filterable by Gift Name & Sender)
+         ====================================================== -->
+    <section class="tab-panel" id="panel-gifts">
+      <div class="card card-gold">
+        <div class="card-header">
+          <div class="card-title">🎁 ประวัติของขวัญ &amp; คัดแยกตามชนิดของขวัญ</div>
+          <button class="btn-ghost" id="clearGiftLogsBtn" style="padding:6px 12px; font-size:12.5px;">ล้างประวัติของขวัญ</button>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+          <select id="giftFilterSelect" style="min-width:210px; flex:1;">
+            <option value="">🎁 ของขวัญทุกชนิด (ทั้งหมด)</option>
+          </select>
+          <input id="giftSenderSearch" type="text" placeholder="🔍 ค้นหาชื่อผู้ส่ง (@username)..." style="min-width:200px; flex:1;" />
+          <div class="seg-switch">
+            <button type="button" class="seg-btn active" id="giftViewModeLog" onclick="setGiftViewMode('log')">📋 รายการส่ง</button>
+            <button type="button" class="seg-btn" id="giftViewModeGroup" onclick="setGiftViewMode('group')">👥 สรุปตามรายชื่อ</button>
+          </div>
+        </div>
+
+        <div id="giftFilterPills" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px;"></div>
+        <div class="log-list" id="giftLogsList" style="max-height:520px;"></div>
       </div>
     </section>
   </div>
@@ -1802,13 +1865,15 @@
       let currentHtml = '';
 
       if (!c && !fc) {
+        const canUndo = (appState.history || []).length > 0;
         currentHtml = `
           <div class="current-empty">
             <div style="font-size:15.5px; color:var(--text-soft); margin-bottom:10px;">ยังไม่มีคิวที่กำลังดำเนินการ</div>
             <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
               ${paidWaiting.length > 0 ? `<button class="btn-green" onclick="nextQueue()">▶ เริ่มคิวเปย์/โอน (#1)</button>` : ''}
               ${freeWaiting.length > 0 ? `<button class="btn-cyan" onclick="nextFreeQueue()">▶ เริ่มคิวฟรี (F1)</button>` : ''}
-              ${paidWaiting.length === 0 && freeWaiting.length === 0 ? `<div style="font-size:12.5px;">รอคนดูส่งของขวัญ โอนจองคิวผ่าน /pay หรือจองคิวฟรี</div>` : ''}
+              ${canUndo ? `<button class="btn-amber" onclick="undoQueue()">↩️ ดึงคิวล่าสุดกลับ</button>` : ''}
+              ${paidWaiting.length === 0 && freeWaiting.length === 0 && !canUndo ? `<div style="font-size:12.5px;">รอคนดูส่งของขวัญ โอนจองคิวผ่าน /pay หรือจองคิวฟรี</div>` : ''}
             </div>
           </div>
         `;
@@ -1847,11 +1912,12 @@
               </div>
 
               <div class="current-actions">
-                <button class="btn-green btn-next-big" onclick="nextQueue()">
+                <button class="btn-green btn-next-big" id="btnNextQueueMain" onclick="nextQueue()">
                   ✓ จบคิว &amp; รันคิวถัดไป ${paidWaiting.length > 0 ? `(${paidWaiting.length} รออยู่)` : ''}
                 </button>
                 <button class="btn-amber" onclick="skipCurrent()" ${paidWaiting.length === 0 ? 'disabled' : ''} title="สลับคิวนี้ไปต่อหลังคิวถัดไป">⏭ ข้าม</button>
                 <button class="btn-ghost" onclick="finishCurrentOnly()">จบคิวนี้ (พักก่อน)</button>
+                ${(appState.history || []).length > 0 ? `<button class="btn-ghost" onclick="undoQueue()" title="กรณีมือลั่นกดจบคิวเร็วเกินไป">↩️ ดึงคิวล่าสุดกลับ</button>` : ''}
               </div>
             </div>
           `;
@@ -2111,10 +2177,233 @@
             <span style="color:var(--muted); font-size:12px;">${formatTime(u.usedAt)}</span>
           </div>
         `).join('');
+
+      // Combo Rules List
+      renderComboRules();
+      // Gift History Filter & List
+      renderGiftHistory();
+    }
+
+    let giftViewMode = 'log'; // 'log' | 'group'
+    let selectedGiftFilter = '';
+    function setGiftViewMode(mode) {
+      giftViewMode = mode;
+      document.getElementById('giftViewModeLog').classList.toggle('active', mode === 'log');
+      document.getElementById('giftViewModeGroup').classList.toggle('active', mode === 'group');
+      renderGiftHistory();
+    }
+    function selectGiftFilter(name) {
+      selectedGiftFilter = name || '';
+      const sel = document.getElementById('giftFilterSelect');
+      if (sel) sel.value = selectedGiftFilter;
+      renderGiftHistory();
+    }
+    document.getElementById('giftFilterSelect').addEventListener('change', (e) => {
+      selectedGiftFilter = e.target.value || '';
+      renderGiftHistory();
+    });
+    document.getElementById('giftSenderSearch').addEventListener('input', () => renderGiftHistory());
+    document.getElementById('clearGiftLogsBtn').addEventListener('click', async () => {
+      if (confirm('ต้องการล้างประวัติของขวัญทั้งหมดใช่ไหม?')) {
+        await api('/api/gifts/history/clear', 'POST');
+        showToast('ล้างประวัติของขวัญแล้ว');
+      }
+    });
+
+    function renderGiftHistory() {
+      const logs = Array.isArray(appState.giftLogs) ? appState.giftLogs : [];
+      document.getElementById('giftLogCount').textContent = logs.length;
+
+      // Build gift summary by giftName
+      const byGift = new Map();
+      for (const g of logs) {
+        const name = String(g.giftName || 'Gift');
+        const cur = byGift.get(name) || { name, count: 0, coins: 0, icon: g.giftPictureUrl || '' };
+        cur.count += Math.max(1, Number(g.repeatCount) || 1);
+        cur.coins += Number(g.totalCoins) || 0;
+        if (!cur.icon && g.giftPictureUrl) cur.icon = g.giftPictureUrl;
+        byGift.set(name, cur);
+      }
+      const giftList = Array.from(byGift.values()).sort((a, b) => b.count - a.count);
+
+      const sel = document.getElementById('giftFilterSelect');
+      if (sel) {
+        const prev = selectedGiftFilter;
+        sel.innerHTML = `<option value="">🎁 ของขวัญทุกชนิด (${logs.length} รายการ)</option>` +
+          giftList.map((gf) => `<option value="${escapeHtml(gf.name)}">${escapeHtml(gf.name)} (รวม ${gf.count} ชิ้น • ${gf.coins.toLocaleString()} 🪙)</option>`).join('');
+        sel.value = giftList.some((gf) => gf.name === prev) ? prev : '';
+        selectedGiftFilter = sel.value;
+      }
+
+      const pillsEl = document.getElementById('giftFilterPills');
+      if (pillsEl) {
+        pillsEl.innerHTML =
+          `<button type="button" class="filter-pill ${selectedGiftFilter === '' ? 'active' : ''}" onclick="selectGiftFilter('')">ทั้งหมด (${logs.length})</button>` +
+          giftList.slice(0, 14).map((gf) => `
+            <button type="button" class="filter-pill ${selectedGiftFilter === gf.name ? 'active' : ''}" onclick="selectGiftFilter('${escapeHtml(gf.name).replace(/'/g, "\\'")}')">
+              ${gf.icon ? `<img src="${escapeHtml(gf.icon)}" style="width:14px;height:14px;vertical-align:middle;margin-right:4px;" onerror="this.remove()" />` : '🎁 '}
+              ${escapeHtml(gf.name)} (${gf.count})
+            </button>
+          `).join('');
+      }
+
+      const q = (document.getElementById('giftSenderSearch')?.value || '').trim().toLowerCase();
+      const filtered = logs.filter((g) => {
+        if (selectedGiftFilter && String(g.giftName) !== selectedGiftFilter) return false;
+        if (q) {
+          const hay = `${g.nickname || ''} ${g.uniqueId || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const listEl = document.getElementById('giftLogsList');
+      if (!listEl) return;
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div style="text-align:center; color:var(--muted); padding:24px; font-size:13px;">ยังไม่มีประวัติของขวัญตามตัวกรองที่เลือก</div>`;
+        return;
+      }
+
+      if (giftViewMode === 'group') {
+        const grouped = new Map();
+        for (const g of filtered) {
+          const key = String(g.uniqueId || g.nickname || 'viewer').toLowerCase();
+          const cur = grouped.get(key) || {
+            uniqueId: g.uniqueId,
+            nickname: g.nickname,
+            totalCount: 0,
+            totalCoins: 0,
+            gifts: new Map(),
+            lastAt: g.createdAt,
+          };
+          const rep = Math.max(1, Number(g.repeatCount) || 1);
+          cur.totalCount += rep;
+          cur.totalCoins += Number(g.totalCoins) || 0;
+          cur.gifts.set(g.giftName, (cur.gifts.get(g.giftName) || 0) + rep);
+          grouped.set(key, cur);
+        }
+        const rows = Array.from(grouped.values()).sort((a, b) => b.totalCoins - a.totalCoins || b.totalCount - a.totalCount);
+        listEl.innerHTML = rows.map((u, idx) => {
+          const giftSummary = Array.from(u.gifts.entries()).map(([gn, cnt]) => `${escapeHtml(gn)} x${cnt}`).join(', ');
+          return `
+            <div class="log-item">
+              <span>
+                <b style="color:var(--gold-light);">#${idx + 1} ${escapeHtml(u.nickname)}</b>
+                <span style="color:var(--muted);">(@${escapeHtml(u.uniqueId)})</span> —
+                <span style="color:#7dd3fc;">${giftSummary}</span>
+              </span>
+              <span style="color:var(--gold-light); font-weight:700; white-space:nowrap;">รวม ${u.totalCount} ชิ้น • ${u.totalCoins.toLocaleString()} 🪙</span>
+            </div>
+          `;
+        }).join('');
+        return;
+      }
+
+      listEl.innerHTML = filtered.slice(0, 300).map((g) => `
+        <div class="log-item">
+          <span style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+            ${g.giftPictureUrl ? `<img src="${escapeHtml(g.giftPictureUrl)}" style="width:18px;height:18px;object-fit:contain;border-radius:4px;" onerror="this.outerHTML='🎁'" />` : '🎁'}
+            <b>${escapeHtml(g.nickname)}</b> <span style="color:var(--muted);">(@${escapeHtml(g.uniqueId)})</span>
+            <span>ส่ง <b style="color:#7dd3fc;">${escapeHtml(g.giftName)}</b> x${g.repeatCount}</span>
+            <span style="color:var(--gold-light);">(${Number(g.totalCoins).toLocaleString()} 🪙)</span>
+          </span>
+          <span style="color:var(--muted); font-size:12px; white-space:nowrap;">${formatTime(g.createdAt)}</span>
+        </div>
+      `).join('');
+    }
+
+    function addComboReqRow(giftName = '', count = 1) {
+      const box = document.getElementById('comboReqRows');
+      if (!box) return;
+      const row = document.createElement('div');
+      row.className = 'combo-req-row';
+      row.style.cssText = 'display:flex; gap:8px; align-items:center; flex-wrap:wrap;';
+      row.innerHTML = `
+        <input type="text" class="combo-req-name" placeholder="ชื่อของขวัญ TikTok เป๊ะๆ เช่น Heart Me หรือ Whale Diving" value="${escapeHtml(giftName)}" style="flex:1; min-width:180px;" required />
+        <input type="number" class="combo-req-count" min="1" value="${Math.max(1, Number(count) || 1)}" style="width:85px;" title="จำนวน" />
+        <button type="button" class="icon-btn danger" onclick="this.parentElement.remove()">✕</button>
+      `;
+      box.appendChild(row);
+    }
+    addComboReqRow('Heart Me', 1);
+    addComboReqRow('Whale Diving', 1);
+    document.getElementById('addComboReqRowBtn').addEventListener('click', () => addComboReqRow('', 1));
+
+    document.getElementById('addComboRuleForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('comboRuleName').value.trim();
+      const reqs = Array.from(document.querySelectorAll('#comboReqRows .combo-req-row')).map((r) => ({
+        giftName: r.querySelector('.combo-req-name')?.value?.trim() || '',
+        count: Number(r.querySelector('.combo-req-count')?.value) || 1,
+      })).filter((x) => x.giftName);
+      const res = await api('/api/combo-rules', 'POST', { name, requirements: reqs });
+      if (res.ok) {
+        document.getElementById('comboRuleName').value = '';
+        showToast('เพิ่มเงื่อนไขคอมโบเข้าคิวแล้ว!');
+      } else {
+        showToast(res.error || 'เพิ่มเงื่อนไขไม่สำเร็จ');
+      }
+    });
+
+    document.getElementById('resetComboProgressBtn').addEventListener('click', async () => {
+      if (confirm('รีเซ็ตยอดสะสมคอมโบของคนดูทุกคน?')) {
+        await api('/api/combo-rules/reset-progress', 'POST');
+        showToast('รีเซ็ตยอดสะสมคอมโบแล้ว');
+      }
+    });
+
+    async function toggleComboRule(id, enabled) { await api(`/api/combo-rules/${id}`, 'PUT', { enabled }); }
+    async function deleteComboRule(id) { if (confirm('ลบเงื่อนไขคอมโบนี้?')) await api(`/api/combo-rules/${id}`, 'DELETE'); }
+
+    function renderComboRules() {
+      const rules = Array.isArray(appState.comboRules) ? appState.comboRules : [];
+      const countEl = document.getElementById('comboRulesCount');
+      if (countEl) countEl.textContent = `${rules.length} เงื่อนไข`;
+      const listEl = document.getElementById('comboRulesList');
+      if (!listEl) return;
+      if (rules.length === 0) {
+        listEl.innerHTML = `<div style="text-align:center; color:var(--muted); padding:12px; font-size:12.5px;">ยังไม่มีเงื่อนไขคอมโบ — เพิ่มด้านบนได้เลย</div>`;
+        return;
+      }
+      listEl.innerHTML = rules.map((r) => {
+        const reqText = (r.requirements || []).map((x) => `${escapeHtml(x.giftName)} x${x.count}`).join(' + ');
+        return `
+          <div class="log-item" style="align-items:center;">
+            <span>
+              <b style="color:var(--gold-light);">🎯 ${escapeHtml(r.name)}</b> —
+              <span style="color:#7dd3fc;">${reqText}</span>
+            </span>
+            <div style="display:flex; gap:6px; flex-shrink:0;">
+              <button type="button" class="icon-btn" style="${r.enabled ? 'color:#34d399; border-color:#10b981;' : 'color:var(--muted);'}" onclick="toggleComboRule('${r.id}', ${!r.enabled})">
+                ${r.enabled ? 'เปิดอยู่' : 'ปิดอยู่'}
+              </button>
+              <button type="button" class="icon-btn danger" onclick="deleteComboRule('${r.id}')">ลบ</button>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     // Actions
-    async function nextQueue() { await api('/api/queue/next'); showToast('เลื่อนคิวถัดไปเรียบร้อย'); }
+    let nextQueueLockUntil = 0;
+    async function nextQueue() {
+      const now = Date.now();
+      if (now < nextQueueLockUntil) return;
+      nextQueueLockUntil = now + 650;
+      const btn = document.getElementById('btnNextQueueMain');
+      if (btn) btn.disabled = true;
+      try {
+        await api('/api/queue/next');
+        showToast('เลื่อนคิวถัดไปเรียบร้อย');
+      } finally {
+        setTimeout(() => { if (btn) btn.disabled = false; }, 550);
+      }
+    }
+    async function undoQueue() {
+      const res = await api('/api/queue/undo', 'POST');
+      if (res.ok) showToast(`↩️ ดึงคิว @${res.item?.uniqueId || ''} กลับมาแล้ว!`);
+      else showToast(res.error || 'ไม่มีคิวล่าสุดให้ดึงกลับ');
+    }
     async function skipCurrent() { await api('/api/queue/skip'); showToast('ข้ามคิวแล้ว (สลับไปต่อหลังคิวถัดไป)'); }
     async function finishCurrentOnly() { await api('/api/queue/finish-current'); showToast('จบคิวปัจจุบันแล้ว'); }
     async function removeItem(id) { await api(`/api/queue/waiting/${id}`, 'DELETE'); }

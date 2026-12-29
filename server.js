@@ -475,6 +475,44 @@ app.post('/api/queue/next', requireAuth, (req, res) => {
   res.json({ ok: true, state });
 });
 
+app.post('/api/queue/undo', requireAuth, (req, res) => {
+  const out = req.tenant.queueManager.undoFinishQueue();
+  if (!out.restored) {
+    return res.status(400).json({ ok: false, error: 'ไม่มีคิวล่าสุดในประวัติให้ดึงกลับ' });
+  }
+  res.json({ ok: true, item: out.item, state: out.state });
+});
+
+app.post('/api/combo-rules', requireAuth, (req, res) => {
+  try {
+    const rule = req.tenant.queueManager.addComboRule(req.body || {});
+    res.json({ ok: true, rule });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+app.put('/api/combo-rules/:id', requireAuth, (req, res) => {
+  const rule = req.tenant.queueManager.toggleComboRule(req.params.id, req.body?.enabled);
+  if (!rule) return res.status(404).json({ ok: false, error: 'ไม่พบเงื่อนไขคอมโบนี้' });
+  res.json({ ok: true, rule });
+});
+
+app.delete('/api/combo-rules/:id', requireAuth, (req, res) => {
+  const comboRules = req.tenant.queueManager.deleteComboRule(req.params.id);
+  res.json({ ok: true, comboRules });
+});
+
+app.post('/api/combo-rules/reset-progress', requireAuth, (req, res) => {
+  const state = req.tenant.queueManager.resetComboProgress();
+  res.json({ ok: true, state });
+});
+
+app.post('/api/gifts/history/clear', requireAuth, (req, res) => {
+  const state = req.tenant.queueManager.clearGiftLogs();
+  res.json({ ok: true, state });
+});
+
 app.put('/api/voice/settings', requireAuth, (req, res) => {
   const voiceSettings = req.tenant.queueManager.updateVoiceSettings(req.body || {});
   res.json({ ok: true, voiceSettings });

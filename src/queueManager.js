@@ -6,6 +6,7 @@ const { DEFAULT_VOICE_SETTINGS, VALID_VOICE_PROVIDERS, GEMINI_VOICES } = require
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const STATE_FILE = path.join(DATA_DIR, 'queue-state.json');
 const MAX_HISTORY = 100;
+const MAX_GIFT_LOGS = 1000;
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 
 const DEFAULT_PACKAGES = [
@@ -79,6 +80,8 @@ class QueueManager {
       settings: { ...DEFAULT_SETTINGS },
       voiceSettings: { ...DEFAULT_VOICE_SETTINGS },
       packages: DEFAULT_PACKAGES.map((p) => ({ ...p, activeDays: [...p.activeDays] })),
+      comboRules: [],
+      comboProgress: {},
       paymentSettings: { ...DEFAULT_PAYMENT_SETTINGS },
       pendingSlips: [],
       usedTransRefs: [],
@@ -87,6 +90,7 @@ class QueueManager {
         waiting: [],
         usedUsers: [],
       },
+      giftLogs: [],
       giftJar: {
         totalCount: 0,
         recentGifts: [],
@@ -124,6 +128,8 @@ class QueueManager {
             Array.isArray(parsed.packages) && parsed.packages.length > 0
               ? parsed.packages
               : DEFAULT_PACKAGES.map((p) => ({ ...p, activeDays: [...p.activeDays] })),
+          comboRules: Array.isArray(parsed.comboRules) ? parsed.comboRules : [],
+          comboProgress: parsed.comboProgress && typeof parsed.comboProgress === 'object' ? parsed.comboProgress : {},
           paymentSettings: {
             ...DEFAULT_PAYMENT_SETTINGS,
             ...(parsed.paymentSettings || {}),
@@ -140,6 +146,7 @@ class QueueManager {
             waiting: Array.isArray(parsed.freeQueue?.waiting) ? parsed.freeQueue.waiting : [],
             usedUsers: Array.isArray(parsed.freeQueue?.usedUsers) ? parsed.freeQueue.usedUsers : [],
           },
+          giftLogs: Array.isArray(parsed.giftLogs) ? parsed.giftLogs : [],
           giftJar: {
             totalCount: Number(parsed.giftJar?.totalCount) || 0,
             recentGifts: Array.isArray(parsed.giftJar?.recentGifts) ? parsed.giftJar.recentGifts : [],
@@ -200,6 +207,8 @@ class QueueManager {
       isPaused: this.state.isPaused,
       settings: this.state.settings,
       packages: this.state.packages,
+      comboRules: this.state.comboRules || [],
+      comboProgress: this.state.comboProgress || {},
       paymentSettings: {
         ...this.state.paymentSettings,
         // Mask API key slightly when sending to public? Admin needs it, public /api/pay/info will use separate endpoint
@@ -207,6 +216,7 @@ class QueueManager {
       voiceSettings: this.getPublicVoiceSettings(),
       pendingSlips: this.state.pendingSlips,
       freeQueue: this.state.freeQueue,
+      giftLogs: this.state.giftLogs || [],
       giftJar: {
         totalCount: this.state.giftJar?.totalCount || 0,
         recentGifts: this.state.giftJar?.recentGifts || [],
@@ -264,7 +274,33 @@ class QueueManager {
     existing.giftCount += repeat;
     this.state.giftJar.topSenders[key] = existing;
 
+    if (!Array.isArray(this.state.giftLogs)) {
+      this.state.giftLogs = [];
+    }
+    this.state.giftLogs.unshift({
+      id: crypto.randomUUID(),
+      userId: String(gift.userId || uniqueId),
+      uniqueId,
+      nickname,
+      giftId: gift.giftId || null,
+      giftName: String(gift.giftName || 'Gift'),
+      giftPictureUrl: gift.giftPictureUrl || '',
+      diamondCount: Number(gift.diamondCount) || 0,
+      repeatCount: repeat,
+      totalCoins: coins,
+      createdAt: new Date().toISOString(),
+    });
+    if (this.state.giftLogs.length > MAX_GIFT_LOGS) {
+      this.state.giftLogs = this.state.giftLogs.slice(0, MAX_GIFT_LOGS);
+    }
+
     this._emit();
+  }
+
+  clearGiftLogs() {
+    this.state.giftLogs = [];
+    this._emit();
+    return this.getState();
   }
 
   resetGiftJar() {
@@ -320,8 +356,151 @@ class QueueManager {
       return { added: false, reason: 'Queue is currently paused' };
     }
 
-    const totalCoins = (Number(gift.diamondCount) || 0) * (Number(gift.repeatCount) || 1);
+    const repeatCount = Math.max(1, Number(gift.repeatCount) || 1);
+    const totalCoins = (Number(gift.diamondCount) || 0) * repeatCount;
     const { minCoins, allowedGifts, allowDuplicateUser, autoStartFirst } = this.state.settings;
+    const uniqueId = String(gift.uniqueId || gift.nickname || 'unknown');
+    const giftNameLower = String(gift.giftName || '').trim().toLowerCase();
+
+    // Check Gift Combo Rules first (e.g. Heart Me + Whale = Queue!)
+    const activeRules = (this.state.comboRules || []).filter((r) => r && r.enabled && Array.isArray(r.requirements) && r.requirements.length > 0);
+    const matchingRules = activeRules.filter((r) =>
+      r.requirements.some((req) => String(req.giftName || '').trim().toLowerCase() === giftNameLower)
+    );
+
+    if (matchingRules.length > 0) {
+      if (!this.state.comboProgress || typeof this.state.comboProgress !== 'object') {
+        this.state.comboProgress = {};
+      }
+      const userKey = String(gift.userId || uniqueId).trim().toLowerCase();
+      if (!this.state.comboProgress[userKey]) {
+        this.state.comboProgress[userKey] = {
+          uniqueId,
+          nickname: String(gift.nickname || uniqueId),
+          rules: {},
+        };
+      }
+      const userProg = this.state.comboProgress[userKey];
+      userProg.uniqueId = uniqueId;
+      userProg.nickname = String(gift.nickname || uniqueId);
+
+      let completedRule = null;
+      let completedCoins = totalCoins;
+      let progressText = '';
+
+      for (const rule of matchingRules) {
+        if (!userProg.rules[rule.id]) {
+          userProg.rules[rule.id] = { counts: {}, coinsAcc: 0, updatedAt: new Date().toISOString() };
+        }
+        const rp = userProg.rules[rule.id];
+        rp.counts[giftNameLower] = (Number(rp.counts[giftNameLower]) || 0) + repeatCount;
+        rp.coinsAcc = (Number(rp.coinsAcc) || 0) + totalCoins;
+        rp.updatedAt = new Date().toISOString();
+
+        const allMet = rule.requirements.every((req) => {
+          const rk = String(req.giftName || '').trim().toLowerCase();
+          return (Number(rp.counts[rk]) || 0) >= Math.max(1, Number(req.count) || 1);
+        });
+
+        if (allMet && !completedRule) {
+          for (const req of rule.requirements) {
+            const rk = String(req.giftName || '').trim().toLowerCase();
+            rp.counts[rk] = Math.max(0, (Number(rp.counts[rk]) || 0) - Math.max(1, Number(req.count) || 1));
+          }
+          completedCoins = Math.max(totalCoins, Number(rp.coinsAcc) || 0);
+          rp.coinsAcc = 0;
+          completedRule = rule;
+        } else if (!progressText) {
+          progressText = rule.requirements
+            .map((req) => {
+              const rk = String(req.giftName || '').trim().toLowerCase();
+              const cur = Math.min(Number(rp.counts[rk]) || 0, Math.max(1, Number(req.count) || 1));
+              return `${req.giftName} ${cur}/${Math.max(1, Number(req.count) || 1)}`;
+            })
+            .join(' + ');
+        }
+      }
+
+      if (!completedRule) {
+        this._emit();
+        return {
+          added: false,
+          comboProgress: true,
+          reason: `สะสมคอมโบ (${progressText})`,
+        };
+      }
+
+      if (!allowDuplicateUser) {
+        const inCurrent =
+          this.state.current &&
+          this.state.current.uniqueId.toLowerCase() === uniqueId.toLowerCase();
+        const inWaiting = this.state.waiting.some(
+          (item) => item.uniqueId.toLowerCase() === uniqueId.toLowerCase()
+        );
+        if (inCurrent || inWaiting) {
+          return {
+            added: false,
+            reason: `User @${uniqueId} is already in the queue`,
+          };
+        }
+      }
+
+      let initialNote = gift.note ? String(gift.note).trim() : '';
+      let noteSource = initialNote ? 'manual' : null;
+      if (!initialNote && this.state.settings.captureChatQuestions) {
+        const now = Date.now();
+        const keys = [String(gift.userId || '').toLowerCase(), String(uniqueId || '').toLowerCase()].filter(Boolean);
+        for (const k of keys) {
+          const rec = this.recentChats.get(k);
+          if (rec && now - rec.timestamp <= 2 * 60 * 1000) {
+            initialNote = rec.comment;
+            noteSource = 'pre_gift';
+            break;
+          }
+        }
+      }
+
+      const comboSummary = completedRule.requirements
+        .map((r) => `${r.giftName}${Number(r.count) > 1 ? ` x${r.count}` : ''}`)
+        .join(' + ');
+      const comboItem = {
+        id: crypto.randomUUID(),
+        source: 'tiktok',
+        userId: String(gift.userId || uniqueId),
+        uniqueId,
+        nickname: String(gift.nickname || uniqueId),
+        profilePictureUrl: gift.profilePictureUrl || '',
+        giftId: gift.giftId || null,
+        giftName: `🎯 ${completedRule.name} (${comboSummary})`,
+        giftPictureUrl: gift.giftPictureUrl || '',
+        repeatCount: 1,
+        diamondCount: completedCoins,
+        totalCoins: completedCoins,
+        isCombo: true,
+        comboRuleName: completedRule.name,
+        packageName: null,
+        amountBaht: 0,
+        note: initialNote,
+        noteSource,
+        isManual: Boolean(gift.isManual),
+        createdAt: new Date().toISOString(),
+        startedAt: null,
+        finishedAt: null,
+        status: 'waiting',
+      };
+
+      if (autoStartFirst && !this.state.current) {
+        comboItem.status = 'active';
+        comboItem.startedAt = new Date().toISOString();
+        this.state.current = comboItem;
+      } else {
+        this.state.waiting.push(comboItem);
+        this._sortWaiting();
+      }
+
+      this._emit();
+      return { added: true, item: comboItem, comboCompleted: completedRule.name };
+    }
 
     if (totalCoins < (Number(minCoins) || 0)) {
       return {
@@ -331,7 +510,6 @@ class QueueManager {
     }
 
     if (Array.isArray(allowedGifts) && allowedGifts.length > 0) {
-      const giftNameLower = String(gift.giftName || '').trim().toLowerCase();
       const matched = allowedGifts.some(
         (g) => String(g).trim().toLowerCase() === giftNameLower
       );
@@ -343,7 +521,6 @@ class QueueManager {
       }
     }
 
-    const uniqueId = String(gift.uniqueId || gift.nickname || 'unknown');
     if (!allowDuplicateUser) {
       const inCurrent =
         this.state.current &&
@@ -728,6 +905,80 @@ class QueueManager {
       this.state.current = next;
     }
 
+    this._emit();
+    return this.getState();
+  }
+
+  undoFinishQueue() {
+    if (!Array.isArray(this.state.history) || this.state.history.length === 0) {
+      return { restored: false, state: this.getState() };
+    }
+
+    const lastFinished = this.state.history.shift();
+    if (this.state.current) {
+      const demoted = {
+        ...this.state.current,
+        status: 'waiting',
+        startedAt: null,
+      };
+      this.state.waiting.unshift(demoted);
+    }
+
+    this.state.current = {
+      ...lastFinished,
+      status: 'active',
+      finishedAt: null,
+      startedAt: lastFinished.startedAt || new Date().toISOString(),
+    };
+
+    this._emit();
+    return { restored: true, item: this.state.current, state: this.getState() };
+  }
+
+  addComboRule({ name, requirements }) {
+    const cleanName = String(name || '').trim();
+    const cleanReqs = Array.isArray(requirements)
+      ? requirements
+          .map((r) => ({
+            giftName: String(r.giftName || '').trim(),
+            count: Math.max(1, Number(r.count) || 1),
+          }))
+          .filter((r) => r.giftName)
+      : [];
+    if (!cleanName || cleanReqs.length === 0) {
+      throw new Error('กรุณาระบุชื่อคอมโบและของขวัญอย่างน้อย 1 รายการ');
+    }
+    if (!Array.isArray(this.state.comboRules)) this.state.comboRules = [];
+    const rule = {
+      id: `combo-${crypto.randomUUID()}`,
+      name: cleanName,
+      enabled: true,
+      requirements: cleanReqs,
+    };
+    this.state.comboRules.push(rule);
+    this._emit();
+    return rule;
+  }
+
+  toggleComboRule(id, enabled) {
+    const rule = (this.state.comboRules || []).find((r) => r.id === id);
+    if (!rule) return null;
+    rule.enabled = Boolean(enabled);
+    this._emit();
+    return rule;
+  }
+
+  deleteComboRule(id) {
+    const before = (this.state.comboRules || []).length;
+    this.state.comboRules = (this.state.comboRules || []).filter((r) => r.id !== id);
+    if (this.state.comboRules.length !== before) {
+      this._emit();
+    }
+    return this.state.comboRules;
+  }
+
+  resetComboProgress() {
+    this.state.comboProgress = {};
     this._emit();
     return this.getState();
   }
