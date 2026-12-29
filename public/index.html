@@ -1617,7 +1617,7 @@
           </div>
         </div>
 
-        <div id="giftFilterPills" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px;"></div>
+        <div id="giftFilterPills" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(128px, 1fr)); gap:8px; margin-bottom:14px;"></div>
         <div class="log-list" id="giftLogsList" style="max-height:520px;"></div>
       </div>
     </section>
@@ -1792,8 +1792,9 @@
         const price = Number(item.amountBaht || 0).toLocaleString();
         return `💳 ${escapeHtml(item.packageName || item.giftName)} • <span style="color:var(--gold-light);">${price} บาท</span>`;
       }
-      const iconHtml = item.giftPictureUrl
-        ? `<img src="${escapeHtml(item.giftPictureUrl)}" alt="" style="width:18px;height:18px;object-fit:contain;vertical-align:middle;border-radius:4px;" onerror="this.outerHTML='🎁'" />`
+      const imgUrl = resolveGiftImage(item.giftName, item.giftPictureUrl);
+      const iconHtml = imgUrl
+        ? `<img src="${escapeHtml(imgUrl)}" referrerpolicy="no-referrer" alt="" style="width:20px;height:20px;object-fit:contain;vertical-align:middle;border-radius:4px;" onerror="this.outerHTML='🎁'" />`
         : '🎁';
       return `<span style="display:inline-flex;align-items:center;gap:5px;">${iconHtml}<span>${escapeHtml(item.giftName)} x${item.repeatCount} (${item.totalCoins} 🪙)</span></span>`;
     }
@@ -2186,6 +2187,23 @@
 
     let giftViewMode = 'log'; // 'log' | 'group'
     let selectedGiftFilter = '';
+    let tiktokGiftImageMap = {};
+
+    function resolveGiftImage(giftName, existingUrl = '') {
+      if (existingUrl) return existingUrl;
+      const key = String(giftName || '').trim().toLowerCase();
+      return tiktokGiftImageMap[key] || '';
+    }
+
+    fetch('/api/gifts/catalog')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.ok && d.images) {
+          tiktokGiftImageMap = d.images;
+          renderGiftHistory();
+        }
+      })
+      .catch(() => {});
     function setGiftViewMode(mode) {
       giftViewMode = mode;
       document.getElementById('giftViewModeLog').classList.toggle('active', mode === 'log');
@@ -2214,17 +2232,18 @@
       const logs = Array.isArray(appState.giftLogs) ? appState.giftLogs : [];
       document.getElementById('giftLogCount').textContent = logs.length;
 
-      // Build gift summary by giftName
+      // Build gift summary by giftName with real TikTok gift image resolution
       const byGift = new Map();
       for (const g of logs) {
         const name = String(g.giftName || 'Gift');
-        const cur = byGift.get(name) || { name, count: 0, coins: 0, icon: g.giftPictureUrl || '' };
+        const resolvedImg = resolveGiftImage(name, g.giftPictureUrl);
+        const cur = byGift.get(name) || { name, count: 0, coins: 0, icon: resolvedImg };
         cur.count += Math.max(1, Number(g.repeatCount) || 1);
         cur.coins += Number(g.totalCoins) || 0;
-        if (!cur.icon && g.giftPictureUrl) cur.icon = g.giftPictureUrl;
+        if (!cur.icon && resolvedImg) cur.icon = resolvedImg;
         byGift.set(name, cur);
       }
-      const giftList = Array.from(byGift.values()).sort((a, b) => b.count - a.count);
+      const giftList = Array.from(byGift.values()).sort((a, b) => b.coins - a.coins || b.count - a.count);
 
       const sel = document.getElementById('giftFilterSelect');
       if (sel) {
@@ -2237,12 +2256,20 @@
 
       const pillsEl = document.getElementById('giftFilterPills');
       if (pillsEl) {
+        const cardStyle = (active) => `display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:10px 8px; border-radius:12px; cursor:pointer; text-align:center; transition:0.15s; background:${active ? 'rgba(212,175,55,0.18)' : 'var(--surface-2)'}; border:1.5px solid ${active ? 'var(--gold)' : 'var(--border)'}; color:${active ? 'var(--gold-light)' : 'var(--text)'};`;
         pillsEl.innerHTML =
-          `<button type="button" class="filter-pill ${selectedGiftFilter === '' ? 'active' : ''}" onclick="selectGiftFilter('')">ทั้งหมด (${logs.length})</button>` +
-          giftList.slice(0, 14).map((gf) => `
-            <button type="button" class="filter-pill ${selectedGiftFilter === gf.name ? 'active' : ''}" onclick="selectGiftFilter('${escapeHtml(gf.name).replace(/'/g, "\\'")}')">
-              ${gf.icon ? `<img src="${escapeHtml(gf.icon)}" style="width:14px;height:14px;vertical-align:middle;margin-right:4px;" onerror="this.remove()" />` : '🎁 '}
-              ${escapeHtml(gf.name)} (${gf.count})
+          `<button type="button" onclick="selectGiftFilter('')" style="${cardStyle(selectedGiftFilter === '')}">
+            <div style="font-size:28px; line-height:42px; height:42px;">🎁</div>
+            <div style="font-size:12.5px; font-weight:700;">ทั้งหมด</div>
+            <div style="font-size:11px; color:var(--muted);">${logs.length} รายการ</div>
+          </button>` +
+          giftList.slice(0, 18).map((gf) => `
+            <button type="button" onclick="selectGiftFilter('${escapeHtml(gf.name).replace(/'/g, "\\'")}')" style="${cardStyle(selectedGiftFilter === gf.name)}">
+              ${gf.icon
+                ? `<img src="${escapeHtml(gf.icon)}" referrerpolicy="no-referrer" alt="${escapeHtml(gf.name)}" style="width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.45));" onerror="this.outerHTML='<div style=\\'font-size:28px;line-height:42px;height:42px;\\'>🎁</div>'" />`
+                : `<div style="font-size:28px; line-height:42px; height:42px;">🎁</div>`}
+              <div style="font-size:12px; font-weight:700; width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(gf.name)}</div>
+              <div style="font-size:11px; color:var(--gold-light); font-weight:600;">x${gf.count} · ${gf.coins.toLocaleString()} 🪙</div>
             </button>
           `).join('');
       }
@@ -2299,17 +2326,20 @@
         return;
       }
 
-      listEl.innerHTML = filtered.slice(0, 300).map((g) => `
+      listEl.innerHTML = filtered.slice(0, 300).map((g) => {
+        const imgUrl = resolveGiftImage(g.giftName, g.giftPictureUrl);
+        return `
         <div class="log-item">
-          <span style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
-            ${g.giftPictureUrl ? `<img src="${escapeHtml(g.giftPictureUrl)}" style="width:18px;height:18px;object-fit:contain;border-radius:4px;" onerror="this.outerHTML='🎁'" />` : '🎁'}
+          <span style="display:flex; align-items:center; gap:9px; flex-wrap:wrap;">
+            ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" referrerpolicy="no-referrer" style="width:28px;height:28px;object-fit:contain;border-radius:6px;" onerror="this.outerHTML='🎁'" />` : '🎁'}
             <b>${escapeHtml(g.nickname)}</b> <span style="color:var(--muted);">(@${escapeHtml(g.uniqueId)})</span>
             <span>ส่ง <b style="color:#7dd3fc;">${escapeHtml(g.giftName)}</b> x${g.repeatCount}</span>
             <span style="color:var(--gold-light);">(${Number(g.totalCoins).toLocaleString()} 🪙)</span>
           </span>
           <span style="color:var(--muted); font-size:12px; white-space:nowrap;">${formatTime(g.createdAt)}</span>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function addComboReqRow(giftName = '', count = 1) {

@@ -513,6 +513,16 @@ app.post('/api/gifts/history/clear', requireAuth, (req, res) => {
   res.json({ ok: true, state });
 });
 
+app.get('/api/gifts/catalog', requireAuth, async (req, res) => {
+  const ts = req.tenant.tiktokService;
+  await ts.loadGiftCatalog().catch(() => {});
+  const byName = {};
+  for (const [k, v] of ts.giftCatalogByName.entries()) {
+    if (v?.imageUrl) byName[k] = v.imageUrl;
+  }
+  res.json({ ok: true, count: Object.keys(byName).length, images: byName });
+});
+
 app.put('/api/voice/settings', requireAuth, (req, res) => {
   const voiceSettings = req.tenant.queueManager.updateVoiceSettings(req.body || {});
   res.json({ ok: true, voiceSettings });
