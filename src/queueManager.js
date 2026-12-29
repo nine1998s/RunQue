@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { DEFAULT_VOICE_SETTINGS, VALID_VOICE_PROVIDERS, GEMINI_VOICES } = require('./ttsService');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const STATE_FILE = path.join(DATA_DIR, 'queue-state.json');
@@ -76,6 +77,7 @@ class QueueManager {
       history: [],
       isPaused: false,
       settings: { ...DEFAULT_SETTINGS },
+      voiceSettings: { ...DEFAULT_VOICE_SETTINGS },
       packages: DEFAULT_PACKAGES.map((p) => ({ ...p, activeDays: [...p.activeDays] })),
       paymentSettings: { ...DEFAULT_PAYMENT_SETTINGS },
       pendingSlips: [],
@@ -125,6 +127,10 @@ class QueueManager {
           paymentSettings: {
             ...DEFAULT_PAYMENT_SETTINGS,
             ...(parsed.paymentSettings || {}),
+          },
+          voiceSettings: {
+            ...DEFAULT_VOICE_SETTINGS,
+            ...(parsed.voiceSettings || {}),
           },
           pendingSlips: Array.isArray(parsed.pendingSlips) ? parsed.pendingSlips : [],
           usedTransRefs: Array.isArray(parsed.usedTransRefs) ? parsed.usedTransRefs : [],
@@ -198,6 +204,7 @@ class QueueManager {
         ...this.state.paymentSettings,
         // Mask API key slightly when sending to public? Admin needs it, public /api/pay/info will use separate endpoint
       },
+      voiceSettings: this.getPublicVoiceSettings(),
       pendingSlips: this.state.pendingSlips,
       freeQueue: this.state.freeQueue,
       giftJar: {
@@ -621,6 +628,69 @@ class QueueManager {
       return true;
     }
     return false;
+  }
+
+  getPublicVoiceSettings() {
+    const v = { ...DEFAULT_VOICE_SETTINGS, ...(this.state.voiceSettings || {}) };
+    return {
+      enabled: Boolean(v.enabled),
+      provider: VALID_VOICE_PROVIDERS.includes(v.provider) ? v.provider : 'browser',
+      template: v.template,
+      transferTemplate: v.transferTemplate,
+      freeTemplate: v.freeTemplate,
+      playOnDashboard: v.playOnDashboard !== false,
+      playOnOverlay: v.playOnOverlay !== false,
+      chime: v.chime !== false,
+      volume: Number(v.volume ?? 1),
+      browserRate: Number(v.browserRate ?? 1.08),
+      browserPitch: Number(v.browserPitch ?? 1.15),
+      geminiVoice: GEMINI_VOICES.includes(v.geminiVoice) ? v.geminiVoice : 'Puck',
+      geminiStylePrompt: v.geminiStylePrompt,
+      hasGeminiKey: Boolean(v.geminiApiKey),
+      hasServerGeminiKey: Boolean(process.env.GEMINI_API_KEY),
+      elevenLabsVoiceId: v.elevenLabsVoiceId || '',
+      elevenLabsModel: v.elevenLabsModel || 'eleven_multilingual_v2',
+      elevenLabsStability: Number(v.elevenLabsStability ?? 0.4),
+      elevenLabsStyle: Number(v.elevenLabsStyle ?? 0.7),
+      hasElevenLabsKey: Boolean(v.elevenLabsApiKey),
+    };
+  }
+
+  getRawVoiceSettings() {
+    return { ...DEFAULT_VOICE_SETTINGS, ...(this.state.voiceSettings || {}) };
+  }
+
+  updateVoiceSettings(partial = {}) {
+    const cur = this.getRawVoiceSettings();
+    if (partial.enabled !== undefined) cur.enabled = Boolean(partial.enabled);
+    if (VALID_VOICE_PROVIDERS.includes(partial.provider)) cur.provider = partial.provider;
+    if (partial.template !== undefined) cur.template = String(partial.template).trim().slice(0, 220) || DEFAULT_VOICE_SETTINGS.template;
+    if (partial.transferTemplate !== undefined) cur.transferTemplate = String(partial.transferTemplate).trim().slice(0, 220) || DEFAULT_VOICE_SETTINGS.transferTemplate;
+    if (partial.freeTemplate !== undefined) cur.freeTemplate = String(partial.freeTemplate).trim().slice(0, 220) || DEFAULT_VOICE_SETTINGS.freeTemplate;
+    if (partial.playOnDashboard !== undefined) cur.playOnDashboard = Boolean(partial.playOnDashboard);
+    if (partial.playOnOverlay !== undefined) cur.playOnOverlay = Boolean(partial.playOnOverlay);
+    if (partial.chime !== undefined) cur.chime = Boolean(partial.chime);
+    if (partial.volume !== undefined) cur.volume = Math.max(0, Math.min(1, Number(partial.volume) || 1));
+    if (partial.browserRate !== undefined) cur.browserRate = Math.max(0.6, Math.min(1.6, Number(partial.browserRate) || 1.08));
+    if (partial.browserPitch !== undefined) cur.browserPitch = Math.max(0.5, Math.min(1.8, Number(partial.browserPitch) || 1.15));
+    if (GEMINI_VOICES.includes(partial.geminiVoice)) cur.geminiVoice = partial.geminiVoice;
+    if (partial.geminiStylePrompt !== undefined) cur.geminiStylePrompt = String(partial.geminiStylePrompt).trim().slice(0, 260);
+    if (partial.clearGeminiKey) cur.geminiApiKey = '';
+    else if (partial.geminiApiKey !== undefined && String(partial.geminiApiKey).trim()) {
+      cur.geminiApiKey = String(partial.geminiApiKey).trim();
+    }
+    if (partial.clearElevenLabsKey) cur.elevenLabsApiKey = '';
+    else if (partial.elevenLabsApiKey !== undefined && String(partial.elevenLabsApiKey).trim()) {
+      cur.elevenLabsApiKey = String(partial.elevenLabsApiKey).trim();
+    }
+    if (partial.elevenLabsVoiceId !== undefined) cur.elevenLabsVoiceId = String(partial.elevenLabsVoiceId).trim().slice(0, 80);
+    if (partial.elevenLabsModel !== undefined) cur.elevenLabsModel = String(partial.elevenLabsModel).trim().slice(0, 60) || 'eleven_multilingual_v2';
+    if (partial.elevenLabsStability !== undefined) cur.elevenLabsStability = Math.max(0, Math.min(1, Number(partial.elevenLabsStability)));
+    if (partial.elevenLabsStyle !== undefined) cur.elevenLabsStyle = Math.max(0, Math.min(1, Number(partial.elevenLabsStyle)));
+
+    this.state.voiceSettings = cur;
+    this._emit();
+    return this.getPublicVoiceSettings();
   }
 
   updatePaymentSettings(partial) {

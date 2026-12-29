@@ -5,6 +5,7 @@ const multer = require('multer');
 const { Server } = require('socket.io');
 const { generatePromptPayQR, verifySlip } = require('./src/paymentService');
 const { SupabaseStore, isSupabaseConfigured, SUPABASE_URL } = require('./src/supabaseStore');
+const { buildAnnouncementText, synthesizeAnnouncement } = require('./src/ttsService');
 const TenantManager = require('./src/tenantManager');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -448,9 +449,77 @@ app.post('/api/tiktok/disconnect', requireAuth, async (req, res) => {
   res.json({ ok: true, status });
 });
 
+async function triggerQueueAnnouncement(tenant, item, isFree = false) {
+  try {
+    if (!tenant || !item) return;
+    const rawVoice = tenant.queueManager.getRawVoiceSettings();
+    if (!rawVoice.enabled) return;
+    const text = buildAnnouncementText(item, rawVoice, isFree);
+    if (!text) return;
+    const announcement = await synthesizeAnnouncement(text, rawVoice);
+    tenant.emit('queue:announce', {
+      ...announcement,
+      itemId: item.id,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (err) {
+    console.error('[VoiceAnnouncer] Broadcast error:', err.message);
+  }
+}
+
 app.post('/api/queue/next', requireAuth, (req, res) => {
   const state = req.tenant.queueManager.nextQueue();
+  if (state.current) {
+    triggerQueueAnnouncement(req.tenant, state.current, false);
+  }
   res.json({ ok: true, state });
+});
+
+app.put('/api/voice/settings', requireAuth, (req, res) => {
+  const voiceSettings = req.tenant.queueManager.updateVoiceSettings(req.body || {});
+  res.json({ ok: true, voiceSettings });
+});
+
+app.post('/api/voice/test', requireAuth, async (req, res) => {
+  try {
+    const rawVoice = req.tenant.queueManager.getRawVoiceSettings();
+    // Allow testing unsaved form overrides cleanly without overwriting saved API keys unless supplied
+    const body = req.body || {};
+    const testCfg = {
+      ...rawVoice,
+      ...(body.provider ? { provider: body.provider } : {}),
+      ...(body.template ? { template: body.template } : {}),
+      ...(body.browserRate !== undefined ? { browserRate: Number(body.browserRate) } : {}),
+      ...(body.browserPitch !== undefined ? { browserPitch: Number(body.browserPitch) } : {}),
+      ...(body.volume !== undefined ? { volume: Number(body.volume) } : {}),
+      ...(body.chime !== undefined ? { chime: Boolean(body.chime) } : {}),
+      ...(body.geminiVoice ? { geminiVoice: body.geminiVoice } : {}),
+      ...(body.geminiStylePrompt !== undefined ? { geminiStylePrompt: body.geminiStylePrompt } : {}),
+      ...(body.geminiApiKey ? { geminiApiKey: String(body.geminiApiKey).trim() } : {}),
+      ...(body.elevenLabsApiKey ? { elevenLabsApiKey: String(body.elevenLabsApiKey).trim() } : {}),
+      ...(body.elevenLabsVoiceId ? { elevenLabsVoiceId: String(body.elevenLabsVoiceId).trim() } : {}),
+      ...(body.elevenLabsModel ? { elevenLabsModel: String(body.elevenLabsModel).trim() } : {}),
+      ...(body.elevenLabsStability !== undefined ? { elevenLabsStability: Number(body.elevenLabsStability) } : {}),
+      ...(body.elevenLabsStyle !== undefined ? { elevenLabsStyle: Number(body.elevenLabsStyle) } : {}),
+    };
+    const sampleItem = {
+      id: 'test-sample',
+      source: 'gift',
+      nickname: body.sampleUser || 'น้องเฟิร์น',
+      uniqueId: 'nong_fern_14',
+      giftName: body.sampleGift || 'Rose',
+      repeatCount: Number(body.sampleCount) || 5,
+      totalCoins: 5,
+    };
+    const text = buildAnnouncementText(sampleItem, testCfg, false);
+    const announcement = await synthesizeAnnouncement(text, testCfg);
+    if (body.broadcastOverlay) {
+      req.tenant.emit('queue:announce', { ...announcement, isTest: true, timestamp: new Date().toISOString() });
+    }
+    res.json({ ok: true, announcement });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message });
+  }
 });
 
 app.post('/api/queue/skip', requireAuth, (req, res) => {
@@ -602,6 +671,9 @@ app.put('/api/free-queue/settings', requireAuth, (req, res) => {
 
 app.post('/api/free-queue/next', requireAuth, (req, res) => {
   const state = req.tenant.queueManager.nextFreeQueue();
+  if (state?.freeQueue?.current) {
+    triggerQueueAnnouncement(req.tenant, state.freeQueue.current, true);
+  }
   res.json({ ok: true, state });
 });
 

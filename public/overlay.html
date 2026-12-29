@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Mali:wght@500;700&family=Mitr:wght@400;500;600;700&family=Noto+Serif+Thai:wght@500;700&family=Prompt:wght@600;700;800&display=swap"
     rel="stylesheet" />
   <script src="/socket.io/socket.io.js"></script>
+  <script src="/voice-player.js"></script>
   <style>
     * {
       box-sizing: border-box;
@@ -3314,6 +3315,10 @@
     socket.on('jar:reset', () => {
       clearJarVisuals();
       renderJarTopSenders([]);
+    });
+
+    socket.on('queue:announce', (payload) => {
+      window.RunQueVoicePlayer?.playAnnouncement(payload, 'overlay');
     });
 
     function jarFallbackIcon() {

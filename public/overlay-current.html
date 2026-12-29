@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600;700&family=Prompt:wght@600;700;800&display=swap" rel="stylesheet" />
   <script src="/socket.io/socket.io.js"></script>
+  <script src="/voice-player.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -451,6 +452,9 @@
     if (tenantSlug) socketQuery.u = tenantSlug;
     const socket = io({ query: socketQuery });
     socket.on('state:update', renderSpotlight);
+    socket.on('queue:announce', (payload) => {
+      window.RunQueVoicePlayer?.playAnnouncement(payload, 'overlay');
+    });
   </script>
 </body>
 </html>
