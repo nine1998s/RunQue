@@ -125,9 +125,9 @@ function pcmToWavBuffer(pcmBuffer, sampleRate = 24000, channels = 1, bitsPerSamp
 }
 
 async function synthesizeGemini(text, cfg) {
-  const apiKey = String(cfg.geminiApiKey || process.env.GEMINI_API_KEY || '').trim();
+  const apiKey = String(cfg.geminiApiKey || '').trim();
   if (!apiKey) {
-    throw new Error('ยังไม่ได้ใส่ Gemini API Key (กรุณาใส่ในหน้าตั้งค่าเสียงหรือ GEMINI_API_KEY)');
+    throw new Error('กรุณาใส่ Gemini API Key ของคุณในหน้าตั้งค่าเสียง');
   }
   const voiceName = GEMINI_VOICES.includes(cfg.geminiVoice) ? cfg.geminiVoice : 'Puck';
   const stylePrompt = String(cfg.geminiStylePrompt || DEFAULT_VOICE_SETTINGS.geminiStylePrompt).trim();
@@ -175,9 +175,9 @@ async function synthesizeGemini(text, cfg) {
 }
 
 async function synthesizeGeminiLive(text, cfg, overrideModel = null) {
-  const apiKey = String(cfg.geminiApiKey || process.env.GEMINI_API_KEY || '').trim();
+  const apiKey = String(cfg.geminiApiKey || '').trim();
   if (!apiKey) {
-    throw new Error('ยังไม่ได้ใส่ Gemini API Key (กรุณาใส่ในหน้าตั้งค่าเสียงหรือ GEMINI_API_KEY)');
+    throw new Error('กรุณาใส่ Gemini API Key ของคุณในหน้าตั้งค่าเสียง');
   }
 
   const WebSocketImpl = (() => {

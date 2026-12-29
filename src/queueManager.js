@@ -647,7 +647,6 @@ class QueueManager {
       geminiVoice: GEMINI_VOICES.includes(v.geminiVoice) ? v.geminiVoice : 'Puck',
       geminiStylePrompt: v.geminiStylePrompt,
       hasGeminiKey: Boolean(v.geminiApiKey),
-      hasServerGeminiKey: Boolean(process.env.GEMINI_API_KEY),
       elevenLabsVoiceId: v.elevenLabsVoiceId || '',
       elevenLabsModel: v.elevenLabsModel || 'eleven_multilingual_v2',
       elevenLabsStability: Number(v.elevenLabsStability ?? 0.4),

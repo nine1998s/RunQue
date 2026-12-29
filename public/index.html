@@ -1440,11 +1440,14 @@
               </div>
             </div>
 
-            <!-- Provider Panel 2: Gemini 2.5 Flash TTS -->
+            <!-- Provider Panel 2: Gemini TTS / Live (BYOK per user) -->
             <div id="voicePanelGemini" style="display:none; margin-top:12px; padding:12px; border-radius:12px; background:var(--surface-2); border:1px solid rgba(56,189,248,0.35);">
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
-                <span style="font-size:12.5px; font-weight:700; color:#38bdf8;">✨ ตั้งค่า Gemini 2.5 Flash TTS</span>
-                <span id="geminiKeyStatus" style="font-size:11.5px; color:var(--muted);"></span>
+                <span style="font-size:12.5px; font-weight:700; color:#38bdf8;">✨ ตั้งค่า Gemini Voice (ใช้ API Key ของคุณเอง)</span>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span id="geminiKeyStatus" style="font-size:11.5px; color:var(--muted);"></span>
+                  <button type="button" id="clearGeminiKeyBtn" class="btn-red" style="display:none; padding:2px 8px; font-size:11px;">ลบ Key</button>
+                </div>
               </div>
               <div class="form-grid" style="margin-bottom:0;">
                 <label class="field">
@@ -2052,12 +2055,14 @@
         updateVoiceProviderPanels();
       }
       const gemStatus = document.getElementById('geminiKeyStatus');
+      const clearGemBtn = document.getElementById('clearGeminiKeyBtn');
       if (gemStatus) {
         gemStatus.textContent = vs.hasGeminiKey
           ? '✅ บันทึก Gemini API Key ของคุณไว้แล้ว'
-          : vs.hasServerGeminiKey
-            ? '✅ พร้อมใช้งานด้วยคีย์กลางของระบบ'
-            : '⚠️ กรุณาใส่ Gemini API Key เพื่อใช้งานโหมดนี้';
+          : '⚠️ กรุณาใส่ Gemini API Key ของคุณเพื่อใช้งานโหมดนี้';
+      }
+      if (clearGemBtn) {
+        clearGemBtn.style.display = vs.hasGeminiKey ? 'inline-block' : 'none';
       }
       const elStatus = document.getElementById('elevenKeyStatus');
       if (elStatus) {
@@ -2314,6 +2319,12 @@
       if (elKey) payload.elevenLabsApiKey = elKey;
       return payload;
     }
+
+    document.getElementById('clearGeminiKeyBtn').addEventListener('click', async () => {
+      if (!confirm('ต้องการลบ Gemini API Key ของคุณออกจากระบบใช่ไหม?')) return;
+      const res = await api('/api/voice/settings', 'PUT', { clearGeminiKey: true });
+      if (res.ok) showToast('ลบ Gemini API Key แล้ว');
+    });
 
     document.getElementById('voiceForm').addEventListener('submit', async (e) => {
       e.preventDefault();
