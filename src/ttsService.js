@@ -13,6 +13,31 @@ const GEMINI_VOICES = [
 ];
 
 const DEFAULT_GEMINI_LIVE_MODEL = 'gemini-2.5-flash-native-audio-preview-12-2025';
+let cachedLiveModelId = null;
+
+async function discoverGeminiLiveModel(apiKey) {
+  if (cachedLiveModelId) return cachedLiveModelId;
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+    if (!res.ok) return DEFAULT_GEMINI_LIVE_MODEL;
+    const json = await res.json();
+    const models = Array.isArray(json?.models) ? json.models : [];
+    const bidiModels = models.filter((m) =>
+      Array.isArray(m.supportedGenerationMethods) &&
+      m.supportedGenerationMethods.some((g) => /bidiGenerateContent/i.test(g))
+    );
+    const preferred =
+      bidiModels.find((m) => /native-audio/i.test(m.name) && /2\.5/i.test(m.name)) ||
+      bidiModels.find((m) => /native-audio/i.test(m.name)) ||
+      bidiModels.find((m) => /live/i.test(m.name)) ||
+      bidiModels[0];
+    if (preferred?.name) {
+      cachedLiveModelId = String(preferred.name).replace(/^models\//, '');
+      return cachedLiveModelId;
+    }
+  } catch (_) {}
+  return DEFAULT_GEMINI_LIVE_MODEL;
+}
 
 const DEFAULT_VOICE_SETTINGS = {
   enabled: false,
@@ -149,20 +174,20 @@ async function synthesizeGemini(text, cfg) {
   return { audioBase64: wavBuf.toString('base64'), mimeType: 'audio/wav' };
 }
 
-function synthesizeGeminiLive(text, cfg) {
+async function synthesizeGeminiLive(text, cfg, overrideModel = null) {
   const apiKey = String(cfg.geminiApiKey || process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) {
-    return Promise.reject(new Error('ยังไม่ได้ใส่ Gemini API Key (กรุณาใส่ในหน้าตั้งค่าเสียงหรือ GEMINI_API_KEY)'));
+    throw new Error('ยังไม่ได้ใส่ Gemini API Key (กรุณาใส่ในหน้าตั้งค่าเสียงหรือ GEMINI_API_KEY)');
   }
 
-  const WebSocketImpl = globalThis.WebSocket || (() => {
-    try { return require('ws'); } catch (_) { return null; }
+  const WebSocketImpl = (() => {
+    try { return require('ws'); } catch (_) { return globalThis.WebSocket || null; }
   })();
   if (!WebSocketImpl) {
-    return Promise.reject(new Error('ไม่พบ WebSocket client ใน Node.js'));
+    throw new Error('ไม่พบ WebSocket client ใน Node.js');
   }
 
-  const modelId = String(cfg.geminiLiveModel || DEFAULT_GEMINI_LIVE_MODEL).trim() || DEFAULT_GEMINI_LIVE_MODEL;
+  const modelId = overrideModel || String(cfg.geminiLiveModel || '').trim() || await discoverGeminiLiveModel(apiKey);
   const voiceName = GEMINI_VOICES.includes(cfg.geminiVoice) ? cfg.geminiVoice : 'Puck';
   const stylePrompt = String(cfg.geminiStylePrompt || DEFAULT_VOICE_SETTINGS.geminiStylePrompt).trim();
   const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(apiKey)}`;
@@ -201,9 +226,18 @@ function synthesizeGeminiLive(text, cfg) {
       reject(new Error(msg));
     };
 
-    const handleMessage = (raw) => {
+    const toUtf8 = async (raw) => {
+      if (typeof raw === 'string') return raw;
+      if (Buffer.isBuffer(raw)) return raw.toString('utf8');
+      if (raw instanceof ArrayBuffer) return Buffer.from(raw).toString('utf8');
+      if (ArrayBuffer.isView(raw)) return Buffer.from(raw.buffer, raw.byteOffset, raw.byteLength).toString('utf8');
+      if (typeof Blob !== 'undefined' && raw instanceof Blob) return Buffer.from(await raw.arrayBuffer()).toString('utf8');
+      return String(raw || '');
+    };
+
+    const handleMessage = async (raw) => {
       try {
-        const str = Buffer.isBuffer(raw) ? raw.toString('utf8') : String(raw || '');
+        const str = await toUtf8(raw);
         const msg = JSON.parse(str);
 
         if (msg.error) {
@@ -265,29 +299,23 @@ function synthesizeGeminiLive(text, cfg) {
       }));
     };
 
+    const onClose = (code, reasonBuf) => {
+      if (settled) return;
+      if (pcmChunks.length > 0) return finishOk();
+      const reason = Buffer.isBuffer(reasonBuf) ? reasonBuf.toString('utf8') : String(reasonBuf || '');
+      fail(`Gemini Live ปิดการเชื่อมต่อ (${modelId}, code=${code || '?'}${reason ? `: ${reason}` : ''})`);
+    };
+
     if (typeof ws.on === 'function') {
       ws.on('open', onOpen);
       ws.on('message', handleMessage);
       ws.on('error', (err) => fail(`Gemini Live WS error: ${err.message}`));
-      ws.on('close', () => {
-        if (!settled) {
-          if (pcmChunks.length > 0) finishOk();
-          else fail('Gemini Live ปิดการเชื่อมต่อก่อนส่งเสียงครบ');
-        }
-      });
+      ws.on('close', onClose);
     } else {
       ws.addEventListener('open', onOpen);
-      ws.addEventListener('message', async (ev) => {
-        const data = ev.data instanceof Blob ? Buffer.from(await ev.data.arrayBuffer()) : ev.data;
-        handleMessage(data);
-      });
+      ws.addEventListener('message', (ev) => handleMessage(ev.data));
       ws.addEventListener('error', () => fail('Gemini Live WS connection error'));
-      ws.addEventListener('close', () => {
-        if (!settled) {
-          if (pcmChunks.length > 0) finishOk();
-          else fail('Gemini Live ปิดการเชื่อมต่อก่อนส่งเสียงครบ');
-        }
-      });
+      ws.addEventListener('close', (ev) => onClose(ev.code, ev.reason));
     }
   });
 }
