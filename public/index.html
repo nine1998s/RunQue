@@ -1691,6 +1691,22 @@
               <!-- Group 1: Payment & Queue Overlays -->
               <div class="link-group" data-link-cat="core">
                 <div class="link-card-item featured">
+                  <div class="link-preview-box" onclick="openOverlayPreview('/assets/previews/overlay-custom.png', '🔮✨ Overlay Custom อิสระ 100% (ธีมสายมู)', 'เลือกเปิด/ปิด ย้ายตำแหน่ง ย่อขยายได้ทุกจุด เปลี่ยนโทนสายมู 4 สไตล์ พร้อมคัดลอกลิงก์ OBS')">
+                    <img loading="lazy" src="/assets/previews/overlay-custom.png" alt="Preview Overlay Custom สายมู" />
+                    <span class="link-preview-zoom">🔍 ดูภาพใหญ่</span>
+                  </div>
+                  <div>
+                    <div class="link-card-title">🔮✨ Overlay Custom อิสระ 100% (ธีมสายมู)</div>
+                    <div class="link-card-sub">เปิด/ปิด ลากย้าย ย่อขยายได้ทุกชิ้นส่วน • 4 โทนสายมู + ปุ่มคัดลอกลิงก์ OBS</div>
+                  </div>
+                  <div class="overlay-bar">
+                    <span class="overlay-url" id="overlayCustomUrlText"></span>
+                    <button class="btn-gold" id="copyOverlayCustomBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
+                    <a id="openOverlayCustomLink" href="/overlay-custom?edit=1" target="_blank" style="text-decoration:none;"><button class="btn-cyan" type="button" style="padding:5px 9px; font-size:12px;">🛠️ ปรับแต่ง</button></a>
+                  </div>
+                </div>
+
+                <div class="link-card-item featured">
                   <div class="link-preview-box" onclick="openOverlayPreview('/assets/previews/pay.png', '💳 หน้าชำระเงิน QR Code (ปักหมุดให้คนดู)', 'ลูกค้าสแกนโอน + ส่งสลิปเข้าคิวอัตโนมัติ')">
                     <img loading="lazy" src="/assets/previews/pay.png" alt="Preview หน้าชำระเงิน QR Code" />
                     <span class="link-preview-zoom">🔍 ดูภาพใหญ่</span>
@@ -2619,6 +2635,7 @@
     let overlayMarmottoGiftsUrl = `${window.location.origin}/overlay-marmotto-gifts`;
     let overlayChristmasUrl = `${window.location.origin}/overlay-christmas`;
     let overlayNewYear2027Url = `${window.location.origin}/overlay-newyear2027`;
+    let overlayCustomUrl = `${window.location.origin}/overlay-custom`;
     let overlayGiftAlertUrl = `${window.location.origin}/overlay-gift-alert`;
     let payUrl = `${window.location.origin}/pay`;
     let authProfile = null;
@@ -2636,6 +2653,7 @@
       overlayMarmottoGiftsUrl = `${window.location.origin}/overlay-marmotto-gifts${keyQ}`;
       overlayChristmasUrl = `${window.location.origin}/overlay-christmas${keyQ}`;
       overlayNewYear2027Url = `${window.location.origin}/overlay-newyear2027${keyQ}`;
+      overlayCustomUrl = `${window.location.origin}/overlay-custom${keyQ}`;
       overlayGiftAlertUrl = `${window.location.origin}/overlay-gift-alert${keyQ}`;
       payUrl = `${window.location.origin}${payPath}`;
 
@@ -2648,6 +2666,7 @@
       document.getElementById('overlayMarmottoGiftsUrlText').textContent = overlayMarmottoGiftsUrl;
       document.getElementById('overlayChristmasUrlText').textContent = overlayChristmasUrl;
       document.getElementById('overlayNewYear2027UrlText').textContent = overlayNewYear2027Url;
+      document.getElementById('overlayCustomUrlText').textContent = overlayCustomUrl;
       document.getElementById('overlayGiftAlertUrlText').textContent = overlayGiftAlertUrl;
       document.getElementById('payUrlText').textContent = payUrl;
 
@@ -2660,6 +2679,7 @@
       document.getElementById('openOverlayMarmottoGiftsLink').href = `/overlay-marmotto-gifts${keyQ ? `${keyQ}&controls=1` : '?controls=1'}`;
       document.getElementById('openOverlayChristmasLink').href = `/overlay-christmas${keyQ ? `${keyQ}&controls=1` : '?controls=1'}`;
       document.getElementById('openOverlayNewYear2027Link').href = `/overlay-newyear2027${keyQ ? `${keyQ}&controls=1` : '?controls=1'}`;
+      document.getElementById('openOverlayCustomLink').href = `/overlay-custom${keyQ ? `${keyQ}&edit=1` : '?edit=1'}`;
       document.getElementById('openOverlayGiftAlertLink').href = `/overlay-gift-alert${keyQ ? `${keyQ}&controls=1` : '?controls=1'}`;
       document.getElementById('openOverlayLink').href = `/overlay${keyQ}`;
 
@@ -3723,6 +3743,11 @@
     document.getElementById('copyOverlayNewYear2027Btn').addEventListener('click', async () => {
       await navigator.clipboard.writeText(overlayNewYear2027Url);
       showToast('คัดลอกลิงก์ Overlay Happy New Year 2027 แล้ว!');
+    });
+
+    document.getElementById('copyOverlayCustomBtn').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(overlayCustomUrl);
+      showToast('คัดลอกลิงก์ Overlay Custom สายมูแล้ว!');
     });
 
     document.getElementById('copyOverlayGiftAlertBtn').addEventListener('click', async () => {

@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RunQue Sai-Mu Custom Overlay Studio • ปรับแต่งอิสระทุกส่วน</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Noto+Serif+Thai:wght@500;700;800&family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/marmotto/marmotto.css" />
+  <link rel="preload" as="image" href="/marmotto/assets/marmotto-spritesheet.webp" />
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/marmotto/marmotto.js"></script>
+  <script src="/voice-player.js"></script>
+  <style>
+    :root {
+      --mu-accent: #e8c367;
+      --mu-accent-2: #f8e5a8;
+      --mu-deep: #9c7220;
+      --mu-bg-rgb: 14, 11, 22;
+      --mu-opacity: 0.9;
+      --mu-glow: rgba(232, 195, 103, 0.32);
+      --mu-border: rgba(232, 195, 103, 0.62);
+      --mu-note-size: 28px;
+      --mu-text: #fffaf0;
+      --mu-muted: #cfc1a5;
+    }
+
+    body[data-mu-theme="naga"] {
+      --mu-accent: #34d399;
+      --mu-accent-2: #d8f9e8;
+      --mu-deep: #0f766e;
+      --mu-bg-rgb: 7, 22, 19;
+      --mu-glow: rgba(52, 211, 153, 0.34);
+      --mu-border: rgba(52, 211, 153, 0.6);
+      --mu-muted: #a7d9c9;
+    }
+
+    body[data-mu-theme="crimson"] {
+      --mu-accent: #f59e0b;
+      --mu-accent-2: #fde68a;
+      --mu-deep: #b91c1c;
+      --mu-bg-rgb: 28, 9, 12;
+      --mu-glow: rgba(245, 158, 11, 0.36);
+      --mu-border: rgba(245, 158, 11, 0.65);
+      --mu-muted: #e9c4b8;
+    }
+
+    body[data-mu-theme="amethyst"] {
+      --mu-accent: #c084fc;
+      --mu-accent-2: #f3e8ff;
+      --mu-deep: #7e22ce;
+      --mu-bg-rgb: 18, 10, 30;
+      --mu-glow: rgba(192, 132, 252, 0.34);
+      --mu-border: rgba(192, 132, 252, 0.62);
+      --mu-muted: #d5c1e8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      color: var(--mu-text);
+      font-family: 'Prompt', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Subtle Editor Grid Background ONLY in ?edit=1 mode */
+    body.edit-mode {
+      background:
+        radial-gradient(circle at 20% 20%, rgba(212, 175, 55, 0.08), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(120, 70, 200, 0.08), transparent 45%),
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        #07070d;
+      background-size: auto, auto, 32px 32px, 32px 32px, auto;
+    }
+
+    /* Ambient Mystic Embers Canvas */
+    #muCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Stage for all modular widgets */
+    #canvasStage {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+    }
+
+    /* ================= MODULAR WIDGET SHELL ================= */
+    .mu-widget {
+      position: absolute;
+      transform-origin: top left;
+      transition: box-shadow 0.2s ease;
+    }
+    .mu-widget.is-hidden {
+      display: none !important;
+    }
+    body.edit-mode .mu-widget {
+      cursor: grab;
+      outline: 1.5px dashed rgba(248, 229, 168, 0.45);
+      outline-offset: 4px;
+      border-radius: 18px;
+    }
+    body.edit-mode .mu-widget:hover {
+      outline-color: var(--mu-accent-2);
+    }
+    body.edit-mode .mu-widget.is-selected {
+      outline: 2px solid var(--mu-accent);
+      box-shadow: 0 0 24px var(--mu-glow);
+      z-index: 40 !important;
+    }
+    body.edit-mode .mu-widget.is-dragging {
+      cursor: grabbing;
+    }
+
+    /* Edit-mode floating tag + corner resize handle */
+    .mu-edit-bar {
+      display: none;
+      position: absolute;
+      top: -28px;
+      left: 0;
+      gap: 4px;
+      align-items: center;
+      background: rgba(12, 10, 20, 0.94);
+      border: 1px solid var(--mu-border);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--mu-accent-2);
+      white-space: nowrap;
+      z-index: 50;
+    }
+    body.edit-mode .mu-widget:hover .mu-edit-bar,
+    body.edit-mode .mu-widget.is-selected .mu-edit-bar {
+      display: inline-flex;
+    }
+    .mu-edit-bar button {
+      border: none;
+      background: rgba(244, 63, 94, 0.2);
+      color: #fda4af;
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 10.5px;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 700;
+    }
+
+    .mu-resize-handle {
+      display: none;
+      position: absolute;
+      right: -8px;
+      bottom: -8px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--mu-accent-2), var(--mu-accent));
+      color: #161106;
+      border: 2px solid #0c0a14;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+      cursor: nwse-resize;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 900;
+      z-index: 55;
+      touch-action: none;
+    }
+    body.edit-mode .mu-widget:hover .mu-resize-handle,
+    body.edit-mode .mu-widget.is-selected .mu-resize-handle {
+      display: grid;
+    }
+
+    /* ================= SAI-MU LUXURY CARD SURFACE ================= */
+    .mu-card {
+      position: relative;
+      background:
+        radial-gradient(120% 90% at 88% 0%, var(--mu-glow) 0%, transparent 55%),
+        rgba(var(--mu-bg-rgb), var(--mu-opacity));
+      border: 1.8px solid var(--mu-border);
+      border-radius: 20px;
+      padding: 16px 18px;
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.62),
+        0 0 22px var(--mu-glow),
+        inset 0 1px 0 rgba(255, 250, 224, 0.25);
+      overflow: hidden;
+    }
+    /* Sacred Gold Corner Filigree */
+    .mu-card::before,
+    .mu-card::after {
+      content: '✦';
+      position: absolute;
+      font-size: 11px;
+      color: var(--mu-accent);
+      opacity: 0.72;
+      pointer-events: none;
+    }
+    .mu-card::before { top: 7px; left: 9px; }
+    .mu-card::after { bottom: 6px; right: 9px; }
+
+    .mu-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .mu-title {
+      font-family: 'Noto Serif Thai', 'Prompt', serif;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      background: linear-gradient(90deg, var(--mu-accent-2), var(--mu-accent), #fff7d6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .mu-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--mu-border);
+      color: var(--mu-accent-2);
+      white-space: nowrap;
+    }
+
+    /* Widget 1: Current Queue */
+    .mu-cur-user {
+      font-size: 27px;
+      font-weight: 800;
+      line-height: 1.25;
+      color: #ffffff;
+      text-shadow: 0 2px 12px var(--mu-glow);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mu-cur-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--mu-accent-2);
+    }
+    .mu-cur-note {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 13px;
+      background: rgba(6, 5, 12, 0.88);
+      border: 1.8px solid var(--mu-border);
+      font-size: var(--mu-note-size, 28px);
+      font-weight: 700;
+      line-height: 1.42;
+      color: #fffef9;
+      word-break: break-word;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    /* Widget 2: Waiting List */
+    .mu-wait-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mu-wait-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-left: 3.5px solid var(--mu-accent);
+    }
+    .mu-wait-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .mu-wait-name {
+      font-size: 15.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mu-wait-sub {
+      font-size: 12.5px;
+      color: var(--mu-accent-2);
+      font-weight: 600;
+    }
+    .mu-wait-q {
+      font-size: 14px;
+      color: #fff8e7;
+      background: rgba(0, 0, 0, 0.45);
+      padding: 4px 8px;
+      border-radius: 7px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Widget 3: Marmotto 3D Sai-Mu Mascot */
+    .mu-marmotto-box {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+    }
+    .mu-yant-halo {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 210px;
+      height: 210px;
+      transform: translate(-50%, -50%);
+      opacity: 0.42;
+      pointer-events: none;
+      animation: muSpinSlow 36s linear infinite;
+    }
+    #muMarmottoSprite {
+      position: relative;
+      z-index: 2;
+      --marmotto-width: 170px;
+      filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.65));
+      animation: muFloat 3.8s ease-in-out infinite;
+    }
+    .mu-speech {
+      position: relative;
+      z-index: 5;
+      margin-bottom: 4px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: rgba(12, 10, 20, 0.94);
+      border: 1.5px solid var(--mu-border);
+      color: var(--mu-accent-2);
+      font-size: 12.5px;
+      font-weight: 700;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: 0.25s ease;
+      white-space: nowrap;
+    }
+    .mu-speech.show { opacity: 1; transform: translateY(0); }
+
+    /* Widget 4: Sacred Gift Jar */
+    .mu-jar-stage {
+      position: relative;
+      width: 138px;
+      height: 158px;
+      margin: 0 auto 8px;
+    }
+    .mu-jar-rim {
+      width: 78px;
+      height: 13px;
+      margin: 0 auto;
+      border-radius: 7px;
+      background: linear-gradient(180deg, var(--mu-accent-2), var(--mu-accent), var(--mu-deep));
+      box-shadow: 0 3px 10px var(--mu-glow);
+    }
+    .mu-jar-body {
+      position: relative;
+      width: 124px;
+      height: 138px;
+      margin: 3px auto 0;
+      border-radius: 26px 26px 32px 32px;
+      border: 2px solid var(--mu-border);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.45));
+      overflow: hidden;
+      box-shadow: inset 0 0 20px var(--mu-glow);
+    }
+    .mu-jar-liquid {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 20%;
+      background: linear-gradient(180deg, var(--mu-glow), var(--mu-accent));
+      opacity: 0.48;
+      transition: height 0.5s ease;
+    }
+    .mu-jar-items {
+      position: absolute;
+      inset: 6px;
+    }
+    .mu-jar-drop {
+      position: absolute;
+      font-size: 20px;
+      animation: muDropBounce 0.65s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+    }
+
+    /* Widget 5: Top Gifters */
+    .mu-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+    .mu-top-row:last-child { margin-bottom: 0; }
+
+    /* Widget 6: Gift Alert Spotlight */
+    .mu-alert-card {
+      text-align: center;
+      padding: 16px 22px;
+      opacity: 0;
+      transform: scale(0.86);
+      transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+    .mu-alert-card.show,
+    body.edit-mode .mu-alert-card {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Widget 7: Sacred Mantra / Shop Banner */
+    .mu-mantra-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 18px;
+    }
+    .mu-mantra-wheel {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      animation: muSpinSlow 24s linear infinite;
+    }
+    .mu-mantra-main {
+      font-family: 'Noto Serif Thai', 'Prompt', serif;
+      font-size: 19px;
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--mu-accent-2), var(--mu-accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.25;
+    }
+    .mu-mantra-sub {
+      font-size: 12px;
+      color: var(--mu-muted);
+    }
+
+    /* Widget 8: Live Clock & Queue Counter */
+    .mu-clock-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+    }
+    .mu-live-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 12px #10b981;
+      animation: muPulse 1.6s ease-in-out infinite;
+    }
+
+    /* ================= STUDIO CUSTOMIZER DRAWER (?edit=1) ================= */
+    .studio-toggle-fab {
+      display: none;
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 100;
+      background: linear-gradient(135deg, var(--mu-accent-2), var(--mu-accent));
+      color: #161106;
+      border: none;
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+    body.edit-mode .studio-toggle-fab { display: inline-flex; align-items: center; gap: 6px; }
+
+    .studio-drawer {
+      display: none;
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      bottom: 14px;
+      width: 340px;
+      max-width: calc(100vw - 28px);
+      z-index: 110;
+      background: rgba(11, 11, 20, 0.96);
+      border: 1.5px solid var(--mu-border);
+      border-radius: 18px;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.78);
+      flex-direction: column;
+      overflow: hidden;
+    }
+    body.edit-mode .studio-drawer.open { display: flex; }
+
+    .drawer-head {
+      padding: 13px 15px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(212, 175, 55, 0.08);
+    }
+    .drawer-head h2 {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--mu-accent-2);
+    }
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .drawer-sec {
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .drawer-sec-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--mu-accent-2);
+      letter-spacing: 0.4px;
+    }
+    .theme-chips {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    .theme-chip {
+      padding: 7px 8px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+    }
+    .theme-chip.active {
+      border-color: var(--mu-accent);
+      background: rgba(232, 195, 103, 0.18);
+      color: var(--mu-accent-2);
+    }
+
+    .widget-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 9px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 12.5px;
+    }
+    .widget-toggle-row.selected {
+      border-color: var(--mu-accent);
+      background: rgba(232, 195, 103, 0.12);
+    }
+    .widget-toggle-row label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      flex: 1;
+      min-width: 0;
+    }
+    .widget-toggle-row input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--mu-accent);
+    }
+    .drawer-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11.5px;
+      color: var(--mu-muted);
+    }
+    .drawer-field input[type="text"],
+    .drawer-field input[type="number"],
+    .drawer-field select {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+    }
+    .drawer-field input[type="range"] {
+      width: 100%;
+      accent-color: var(--mu-accent);
+    }
+    .drawer-foot {
+      padding: 11px 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      background: rgba(0, 0, 0, 0.35);
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 9px 12px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--mu-accent-2), var(--mu-accent));
+      color: #161106;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-sub-row {
+      display: flex;
+      gap: 6px;
+    }
+    .btn-sub {
+      flex: 1;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mu-toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 200;
+      background: #141222;
+      border: 1.5px solid var(--mu-accent);
+      color: var(--mu-accent-2);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      display: none;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+    }
+
+    @keyframes muSpinSlow { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
+    .mu-mantra-wheel { animation: muSpinWheel 26s linear infinite; }
+    @keyframes muSpinWheel { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes muFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    @keyframes muPulse { 0%, 100% { opacity: 0.6; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.15); } }
+    @keyframes muDropBounce {
+      0% { transform: translateY(-90px) scale(0.7); opacity: 0; }
+      70% { transform: translateY(4px) scale(1.1); opacity: 1; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+
+<body data-mu-theme="gold">
+  <canvas id="muCanvas"></canvas>
+
+  <div id="canvasStage">
+    <!-- 1. Sacred Mantra / Shop Banner -->
+    <div class="mu-widget" data-wid="mantra" id="w-mantra">
+      <div class="mu-edit-bar"><span>🪷 ป้ายสายมู</span><button type="button" onclick="toggleWidget('mantra', false)">ซ่อน</button></div>
+      <div class="mu-card mu-mantra-card">
+        <svg class="mu-mantra-wheel" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="44" fill="none" stroke="var(--mu-accent)" stroke-width="2" stroke-dasharray="4 4" />
+          <circle cx="50" cy="50" r="32" fill="none" stroke="var(--mu-accent-2)" stroke-width="1.4" />
+          <polygon points="50,10 85,70 15,70" fill="none" stroke="var(--mu-accent)" stroke-width="1.5" />
+          <polygon points="50,90 85,30 15,30" fill="none" stroke="var(--mu-accent)" stroke-width="1.5" />
+          <circle cx="50" cy="50" r="7" fill="var(--mu-accent-2)" />
+        </svg>
+        <div>
+          <div class="mu-mantra-main" id="muMantraTitle">✦ สำนักโหราศาสตร์สายมู • เปิดดวงรับทรัพย์ ✦</div>
+          <div class="mu-mantra-sub" id="muMantraSub">ส่งของขวัญหรือสแกนโอนเพื่อจองคิวดูดวงได้เลยครับ</div>
+        </div>
+      </div>
+      <div class="mu-resize-handle" data-resize="mantra" title="ลากเพื่อย่อ/ขยาย">⤡</div>
+    </div>
+
+    <!-- 2. Current Queue Card -->
+    <div class="mu-widget" data-wid="current" id="w-current">
+      <div class="mu-edit-bar"><span>🎯 คิวปัจจุบัน</span><button type="button" onclick="toggleWidget('current', false)">ซ่อน</button></div>
+      <div class="mu-card" style="width:460px;">
+        <div class="mu-head">
+          <div class="mu-title">🔮 กำลังเปิดดวง (คิวปัจจุบัน)</div>
+          <div class="mu-pill" id="muCurTime">รอคิวแรก</div>
+        </div>
+        <div class="mu-cur-user" id="muCurUser">รอคิวแรก...</div>
+        <div class="mu-cur-meta" id="muCurGift">✨ ส่งของขวัญหรือโอนจองคิวได้เลย</div>
+        <div class="mu-cur-note" id="muCurNote" style="display:none;"></div>
+      </div>
+      <div class="mu-resize-handle" data-resize="current" title="ลากเพื่อย่อ/ขยาย">⤡</div>
+    </div>
+
+    <!-- 3. Waiting Queue List -->
+    <div class="mu-widget" data-wid="waiting" id="w-waiting">
+      <div class="mu-edit-bar"><span>📋 คิวถัดไป</span><button type="button" onclick="toggleWidget('waiting', false)">ซ่อน</button></div>
+      <div class="mu-card" style="width:460px;">
+        <div class="mu-head">
+          <div class="mu-title">📜 ลำดับคิวถัดไป</div>
+          <div class="mu-pill" id="muWaitCount">รอ 0 คิว</div>
+        </div>
+        <div class="mu-wait-list" id="muWaitList"></div>
+      </div>
+      <div class="mu-resize-handle" data-resize="waiting" title="ลากเพื่อย่อ/ขยาย">⤡</div>
+    </div>
+
+    <!-- 4. Marmotto 3D Sai-Mu Mascot -->
+    <div class="mu-widget" data-wid="marmotto" id="w-marmotto">
+      <div class="mu-edit-bar"><span>🐾 มามอทโตะ 3D</span><button type="button" onclick="toggleWidget('marmotto', false)">ซ่อน</button></div>
+      <div class="mu-marmotto-box">
+        <svg class="mu-yant-halo" viewBox="0 0 200 200" aria-hidden="true">
+          <circle cx="100" cy="100" r="92" fill="none" stroke="var(--mu-accent)" stroke-width="1.6" stroke-dasharray="3 6" />
+          <circle cx="100" cy="100" r="76" fill="none" stroke="var(--mu-accent-2)" stroke-width="1.2" />
+          <polygon points="100,14 174,142 26,142" fill="none" stroke="var(--mu-accent)" stroke-width="1.2" />
+          <polygon points="100,186 174,58 26,58" fill="none" stroke="var(--mu-accent)" stroke-width="1.2" />
+        </svg>
+        <div class="mu-speech" id="muSpeech">✦ สายมูพร้อมเปิดดวงครับ!</div>
+        <div id="muMarmottoSprite" role="img" aria-label="มามอทโตะ 3D สายมู"></div>
+      </div>
+      <div class="mu-resize-handle" data-resize="marmotto" title="ลากเพื่อย่อ/ขยาย">⤡</div>
+    </div>
+
+    <!-- 5. Sacred Gift Jar -->
+    <div class="mu-widget" data-wid="jar" id="w-jar">
+      <div class="mu-edit-bar"><span>🏺 โหลของขวัญ</span><button type="button" onclick="toggleWidget('jar', false)">ซ่อน</button></div>
+      <div class="mu-card" style="width:205px; text-align:center;">
+        <div class="mu-head" style="justify-content:center;">
+          <div class="mu-title">🏺 โหลบูชาของขวัญ</div>
+        </div>
+        <div class="mu-jar-stage">
+          <div class="mu-jar-rim"></div>
+          <div class="mu-jar-body">
+            <div class="mu-jar-liquid" id="muJarLiquid"></div>
+            <div class="mu-jar-items" id="muJarItems"></div>
+          </div>
+        </div>
+        <div class="mu-pill" id="muJarCount" style="display:inline-block;">🎁 0 ชิ้น</div>
+      </div>
+      <div class="mu-resize-handle" data-resize="jar" title="ลากเพื่อย่อ/ขยาย">⤡</div>
+    </div>
+
+    <!-- 6. Top Gifters -->
+    <div class="mu-widget" data-wid="top" id="w-top">
+      <div class="mu-edit-bar"><span>🏆 Top สายเปย์</span><button type="button" onclick="toggleWidget('top', false)">ซ่อน</button></div>
+      <div class="mu-card" style="width:265px;">
+        <div class="mu-head">
+          <div class="mu-title">🏆 Top สายเปย์มงคล</div>
+        </div>
+        <div id="muTopList" style="font-size:12.5px; color:var(--mu-muted);">ยังไม่มีผู้ส่งของขวัญ</div>
+      </div>
+      <div class="mu-resize-handle" data-resize="top" title="ลากเพื่อย่อ/ขยาย">⤡</div>
+    </div>
+
+    <!-- 7. Live Gift Alert -->
+    <div class="mu-widget" data-wid="alert" id="w-alert">
+      <div class="mu-edit-bar"><span>💎 แจ้งเตือนของขวัญ</span><button type="button" onclick="toggleWidget('alert', false)">ซ่อน</button></div>
+      <div class="mu-card mu-alert-card" id="muAlertCard" style="width:360px;">
+        <div style="font-size:12px; color:var(--mu-accent); font-weight:800; letter-spacing:1.2px;">✦ ขอบคุณสายเปย์รับทรัพย์ ✦</div>
+        <div id="muAlertUser" style="font-size:24px; font-weight:800; color:#fff; margin-top:2px;">น้องมิ้นท์ ✨</div>
+        <div id="muAlertGift" style="font-size:15px; font-weight:700; color:var(--mu-accent-2); margin-top:2px;">🎁 ส่ง Galaxy x1 (1,000 🪙)</div>
+      </div>
+      <div class="mu-resize-handle" data-resize="alert" title="ลากเพื่อย่อ/ขยาย">⤡</div>
+    </div>
+
+    <!-- 8. Auspicious Live Clock & Counter -->
+    <div class="mu-widget" data-wid="clock" id="w-clock">
+      <div class="mu-edit-bar"><span>🕯️ ฤกษ์เวลา &amp; LIVE</span><button type="button" onclick="toggleWidget('clock', false)">ซ่อน</button></div>
+      <div class="mu-card mu-clock-card">
+        <span class="mu-live-dot"></span>
+        <div>
+          <div id="muClockTime" style="font-size:18px; font-weight:800; color:var(--mu-accent-2); line-height:1.1;">16:30:00</div>
+          <div id="muClockSub" style="font-size:11px; color:var(--mu-muted);">LIVE • รอ 0 คิว</div>
+        </div>
+      </div>
+      <div class="mu-resize-handle" data-resize="clock" title="ลากเพื่อย่อ/ขยาย">⤡</div>
+    </div>
+  </div>
+
+  <!-- Studio Customizer Floating Button & Drawer (?edit=1) -->
+  <button type="button" class="studio-toggle-fab" id="openDrawerBtn" onclick="toggleDrawer(true)">🛠️ เปิดแผงปรับแต่ง</button>
+
+  <aside class="studio-drawer open" id="studioDrawer">
+    <div class="drawer-head">
+      <h2>🔮 Sai-Mu Custom Studio</h2>
+      <button type="button" class="btn-sub" style="flex:0; padding:4px 9px;" onclick="toggleDrawer(false)">พับเก็บ</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- 1. Theme Selector (Sai-Mu First!) -->
+      <div class="drawer-sec">
+        <div class="drawer-sec-title">🎨 1. เลือกโทนธีมสายมู</div>
+        <div class="theme-chips" id="themeChips">
+          <button type="button" class="theme-chip active" data-t="gold" onclick="setTheme('gold')">🔮 สายมูทองอร่าม</button>
+          <button type="button" class="theme-chip" data-t="naga" onclick="setTheme('naga')">🐉 นาคราชมรกต</button>
+          <button type="button" class="theme-chip" data-t="crimson" onclick="setTheme('crimson')">🪷 แดงมงคลทอง</button>
+          <button type="button" class="theme-chip" data-t="amethyst" onclick="setTheme('amethyst')">🌙 จันทราม่วงอาคม</button>
+        </div>
+      </div>
+
+      <!-- 2. Modular Widgets Toggle (Add / Remove anything!) -->
+      <div class="drawer-sec">
+        <div class="drawer-sec-title">🧩 2. เลือกชิ้นส่วนที่ต้องการ (ติ๊กเปิด/ปิดได้ทุกอัน)</div>
+        <div id="widgetToggleList" style="display:flex; flex-direction:column; gap:5px;"></div>
+      </div>
+
+      <!-- 3. Selected Widget Scale / Size -->
+      <div class="drawer-sec" id="selectedWidgetSec">
+        <div class="drawer-sec-title">📐 3. ย่อ/ขยายชิ้นที่เลือก: <span id="selWidgetName" style="color:#fff;">คิวปัจจุบัน</span></div>
+        <label class="drawer-field">
+          <span>ขนาดสเกล (<b id="selScaleVal" style="color:var(--mu-accent-2);">100%</b>) — หรือดึงมุม ⤡ บนจอได้เลย</span>
+          <input id="selScaleRange" type="range" min="0.5" max="1.8" step="0.05" value="1" oninput="updateSelectedScale(this.value)" />
+        </label>
+        <div style="font-size:11px; color:var(--mu-muted);">💡 คลิกที่ชิ้นส่วนใดก็ได้บนจอเพื่อเลือก และลากย้ายตำแหน่งได้อย่างอิสระ</div>
+      </div>
+
+      <!-- 4. Style & Custom Text -->
+      <div class="drawer-sec">
+        <div class="drawer-sec-title">✍️ 4. ข้อความ &amp; ความโปร่งใส</div>
+        <label class="drawer-field">
+          <span>ชื่อสำนัก / ป้ายสายมู</span>
+          <input id="inpMantraTitle" type="text" value="✦ สำนักโหราศาสตร์สายมู • เปิดดวงรับทรัพย์ ✦" oninput="updateGlobalStyle()" />
+        </label>
+        <label class="drawer-field">
+          <span>คำโปรยด้านล่างป้าย</span>
+          <input id="inpMantraSub" type="text" value="ส่งของขวัญหรือสแกนโอนเพื่อจองคิวดูดวงได้เลยครับ" oninput="updateGlobalStyle()" />
+        </label>
+        <label class="drawer-field">
+          <span>ความทึบพื้นหลังการ์ด (<b id="opacityVal" style="color:var(--mu-accent-2);">90%</b>)</span>
+          <input id="inpOpacity" type="range" min="0.35" max="1" step="0.05" value="0.9" oninput="updateGlobalStyle()" />
+        </label>
+        <label class="drawer-field">
+          <span>ขนาดตัวอักษรคำถาม (<b id="noteSizeVal" style="color:var(--mu-accent-2);">28px</b>)</span>
+          <input id="inpNoteSize" type="range" min="18" max="44" step="2" value="28" oninput="updateGlobalStyle()" />
+        </label>
+        <label class="drawer-field">
+          <span>จำนวนคิวรอที่แสดง</span>
+          <input id="inpWaitLimit" type="number" min="1" max="6" value="3" oninput="updateGlobalStyle()" />
+        </label>
+        <label style="display:flex; align-items:center; gap:7px; font-size:12px; cursor:pointer; color:var(--mu-text);">
+          <input id="inpParticles" type="checkbox" checked onchange="updateGlobalStyle()" style="accent-color:var(--mu-accent);" />
+          เปิดละอองทองสายมูลอยพื้นหลัง
+        </label>
+      </div>
+    </div>
+
+    <div class="drawer-foot">
+      <button type="button" class="btn-primary" onclick="copyObsLink()">📋 คัดลอกลิงก์ OBS (พร้อม Layout นี้)</button>
+      <div class="btn-sub-row">
+        <button type="button" class="btn-sub" onclick="testGiftPreview()">🎁 ทดสอบของขวัญ</button>
+        <button type="button" class="btn-sub" onclick="resetDefaultLayout()">🔄 รีเซ็ตจัดเรียง</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="mu-toast" id="muToast"></div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const isEditMode = params.get('edit') === '1' || params.get('controls') === '1';
+    const roomKey = params.get('key') || '';
+    if (isEditMode) document.body.classList.add('edit-mode');
+
+    const STORAGE_KEY = `aqt_saimu_custom_v1_${roomKey || 'default'}`;
+
+    const WIDGET_META = [
+      { id: 'mantra', label: '🪷 ป้ายสายมู / ชื่อสำนัก' },
+      { id: 'current', label: '🎯 คิวปัจจุบัน + คำถาม' },
+      { id: 'waiting', label: '📋 รายการคิวถัดไป' },
+      { id: 'marmotto', label: '🐾 มามอทโตะ 3D สายมู' },
+      { id: 'jar', label: '🏺 โหลบูชาของขวัญ' },
+      { id: 'top', label: '🏆 อันดับ Top สายเปย์' },
+      { id: 'alert', label: '💎 แจ้งเตือนของขวัญเด้ง' },
+      { id: 'clock', label: '🕯️ ฤกษ์เวลา & สถิติ LIVE' },
+    ];
+
+    function makeDefaultConfig() {
+      return {
+        theme: 'gold',
+        opacity: 0.9,
+        noteSize: 28,
+        waitLimit: 3,
+        particles: true,
+        mantraTitle: '✦ สำนักโหราศาสตร์สายมู • เปิดดวงรับทรัพย์ ✦',
+        mantraSub: 'ส่งของขวัญหรือสแกนโอนเพื่อจองคิวดูดวงได้เลยครับ',
+        widgets: {
+          mantra:   { on: true,  x: 28,  y: 22,  s: 1 },
+          current:  { on: true,  x: 28,  y: 110, s: 1 },
+          waiting:  { on: true,  x: 28,  y: 356, s: 1 },
+          marmotto: { on: true,  x: 515, y: 310, s: 1 },
+          jar:      { on: true,  x: 515, y: 22,  s: 1 },
+          top:      { on: true,  x: 740, y: 22,  s: 1 },
+          alert:    { on: false, x: 515, y: 545, s: 0.95 },
+          clock:    { on: true,  x: 740, y: 245, s: 1 },
+        },
+      };
+    }
+
+    function decodeConfigParam(raw) {
+      if (!raw) return null;
+      try {
+        const json = decodeURIComponent(escape(atob(raw.replace(/-/g, '+').replace(/_/g, '/'))));
+        return JSON.parse(json);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function encodeConfigParam(obj) {
+      const json = JSON.stringify(obj);
+      return btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    let cfg = makeDefaultConfig();
+    const fromUrl = decodeConfigParam(params.get('cfg'));
+    if (fromUrl && typeof fromUrl === 'object') {
+      cfg = {
+        ...cfg,
+        ...fromUrl,
+        widgets: { ...cfg.widgets, ...(fromUrl.widgets || {}) },
+      };
+    } else {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && typeof saved === 'object') {
+          cfg = {
+            ...cfg,
+            ...saved,
+            widgets: { ...cfg.widgets, ...(saved.widgets || {}) },
+          };
+        }
+      } catch (_) {}
+    }
+
+    let selectedWidgetId = 'current';
+    let lastState = null;
+
+    function persistConfig() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch (_) {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('muToast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(t._tm);
+      t._tm = setTimeout(() => { t.style.display = 'none'; }, 2600);
+    }
+
+    function applyConfigToDOM() {
+      document.body.dataset.muTheme = cfg.theme || 'gold';
+      document.documentElement.style.setProperty('--mu-opacity', String(cfg.opacity ?? 0.9));
+      document.documentElement.style.setProperty('--mu-note-size', `${Number(cfg.noteSize) || 28}px`);
+      document.getElementById('muMantraTitle').textContent = cfg.mantraTitle || '';
+      document.getElementById('muMantraSub').textContent = cfg.mantraSub || '';
+
+      WIDGET_META.forEach((m) => {
+        const wCfg = cfg.widgets[m.id] || { on: true, x: 30, y: 30, s: 1 };
+        const el = document.getElementById(`w-${m.id}`);
+        if (!el) return;
+        el.classList.toggle('is-hidden', !wCfg.on);
+        el.classList.toggle('is-selected', isEditMode && selectedWidgetId === m.id);
+        el.style.left = `${Math.round(wCfg.x)}px`;
+        el.style.top = `${Math.round(wCfg.y)}px`;
+        el.style.transform = `scale(${Number(wCfg.s || 1).toFixed(2)})`;
+      });
+
+      // Sync Drawer UI
+      document.querySelectorAll('#themeChips .theme-chip').forEach((b) => {
+        b.classList.toggle('active', b.dataset.t === cfg.theme);
+      });
+      document.getElementById('inpMantraTitle').value = cfg.mantraTitle || '';
+      document.getElementById('inpMantraSub').value = cfg.mantraSub || '';
+      document.getElementById('inpOpacity').value = cfg.opacity ?? 0.9;
+      document.getElementById('opacityVal').textContent = `${Math.round((cfg.opacity ?? 0.9) * 100)}%`;
+      document.getElementById('inpNoteSize').value = cfg.noteSize ?? 28;
+      document.getElementById('noteSizeVal').textContent = `${cfg.noteSize ?? 28}px`;
+      document.getElementById('inpWaitLimit').value = cfg.waitLimit ?? 3;
+      document.getElementById('inpParticles').checked = cfg.particles !== false;
+
+      const selMeta = WIDGET_META.find((m) => m.id === selectedWidgetId);
+      const selCfg = cfg.widgets[selectedWidgetId] || { s: 1 };
+      document.getElementById('selWidgetName').textContent = selMeta ? selMeta.label : selectedWidgetId;
+      document.getElementById('selScaleRange').value = selCfg.s || 1;
+      document.getElementById('selScaleVal').textContent = `${Math.round((selCfg.s || 1) * 100)}%`;
+
+      renderWidgetToggleList();
+      if (lastState) renderLiveState(lastState);
+    }
+
+    function renderWidgetToggleList() {
+      const box = document.getElementById('widgetToggleList');
+      if (!box) return;
+      box.innerHTML = WIDGET_META.map((m) => {
+        const w = cfg.widgets[m.id] || { on: true, s: 1 };
+        const isSel = selectedWidgetId === m.id;
+        return `
+          <div class="widget-toggle-row ${isSel ? 'selected' : ''}" onclick="selectWidget('${m.id}')">
+            <label onclick="event.stopPropagation()">
+              <input type="checkbox" ${w.on ? 'checked' : ''} onchange="toggleWidget('${m.id}', this.checked)" />
+              <span>${m.label}</span>
+            </label>
+            <span style="font-size:11px; color:var(--mu-accent-2); font-weight:700;">${Math.round((w.s || 1) * 100)}%</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectWidget(id) {
+      selectedWidgetId = id;
+      applyConfigToDOM();
+    }
+
+    function toggleWidget(id, on) {
+      if (!cfg.widgets[id]) cfg.widgets[id] = { on: true, x: 40, y: 40, s: 1 };
+      cfg.widgets[id].on = Boolean(on);
+      if (on) selectedWidgetId = id;
+      persistConfig();
+      applyConfigToDOM();
+    }
+
+    function setTheme(t) {
+      cfg.theme = t;
+      persistConfig();
+      applyConfigToDOM();
+    }
+
+    function updateSelectedScale(val) {
+      if (!cfg.widgets[selectedWidgetId]) return;
+      cfg.widgets[selectedWidgetId].s = Math.max(0.5, Math.min(1.8, Number(val) || 1));
+      persistConfig();
+      applyConfigToDOM();
+    }
+
+    function updateGlobalStyle() {
+      cfg.mantraTitle = document.getElementById('inpMantraTitle').value;
+      cfg.mantraSub = document.getElementById('inpMantraSub').value;
+      cfg.opacity = Number(document.getElementById('inpOpacity').value) || 0.9;
+      cfg.noteSize = Number(document.getElementById('inpNoteSize').value) || 28;
+      cfg.waitLimit = Math.max(1, Math.min(6, Number(document.getElementById('inpWaitLimit').value) || 3));
+      cfg.particles = document.getElementById('inpParticles').checked;
+      persistConfig();
+      applyConfigToDOM();
+    }
+
+    function toggleDrawer(open) {
+      document.getElementById('studioDrawer').classList.toggle('open', open);
+    }
+
+    function resetDefaultLayout() {
+      cfg = makeDefaultConfig();
+      persistConfig();
+      applyConfigToDOM();
+      showToast('รีเซ็ตการจัดวางเริ่มต้นแล้ว!');
+    }
+
+    async function copyObsLink() {
+      const encoded = encodeConfigParam(cfg);
+      const q = new URLSearchParams();
+      if (roomKey) q.set('key', roomKey);
+      q.set('cfg', encoded);
+      const fullUrl = `${window.location.origin}/overlay-custom?${q.toString()}`;
+      try {
+        await navigator.clipboard.writeText(fullUrl);
+        showToast('คัดลอกลิงก์ OBS (พร้อม Layout ที่ปรับแต่งแล้ว) เรียบร้อย!');
+      } catch (_) {
+        prompt('คัดลอกลิงก์ OBS นี้ไปวางใน TikTok LIVE Studio:', fullUrl);
+      }
+    }
+
+    // ================= DRAG & CORNER RESIZE HANDLERS (?edit=1) =================
+    let dragState = null;
+    document.querySelectorAll('.mu-widget').forEach((el) => {
+      const wid = el.dataset.wid;
+      el.addEventListener('pointerdown', (e) => {
+        if (!isEditMode) return;
+        if (e.target.closest('button')) return;
+        selectWidget(wid);
+
+        const resizeTarget = e.target.closest('.mu-resize-handle');
+        if (resizeTarget) {
+          e.stopPropagation();
+          dragState = {
+            mode: 'resize',
+            wid,
+            startX: e.clientX,
+            startScale: Number(cfg.widgets[wid]?.s || 1),
+          };
+        } else {
+          dragState = {
+            mode: 'move',
+            wid,
+            startX: e.clientX,
+            startY: e.clientY,
+            origX: Number(cfg.widgets[wid]?.x || 0),
+            origY: Number(cfg.widgets[wid]?.y || 0),
+          };
+          el.classList.add('is-dragging');
+        }
+        el.setPointerCapture?.(e.pointerId);
+      });
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!dragState) return;
+      const w = cfg.widgets[dragState.wid];
+      if (!w) return;
+      if (dragState.mode === 'move') {
+        w.x = Math.max(0, Math.min(window.innerWidth - 60, dragState.origX + (e.clientX - dragState.startX)));
+        w.y = Math.max(0, Math.min(window.innerHeight - 40, dragState.origY + (e.clientY - dragState.startY)));
+      } else if (dragState.mode === 'resize') {
+        const delta = (e.clientX - dragState.startX) / 260;
+        w.s = Math.max(0.5, Math.min(1.8, +(dragState.startScale + delta).toFixed(2)));
+      }
+      applyConfigToDOM();
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (!dragState) return;
+      document.querySelectorAll('.mu-widget.is-dragging').forEach((el) => el.classList.remove('is-dragging'));
+      dragState = null;
+      persistConfig();
+    });
+
+    // ================= 3D MARMOTTO & MYSTIC EMBERS CANVAS =================
+    const muBot = window.Marmotto
+      ? new Marmotto(document.getElementById('muMarmottoSprite'), {
+          spriteUrl: '/marmotto/assets/marmotto-spritesheet.webp',
+          followPointer: false,
+        })
+      : null;
+    if (muBot) muBot.play('idle');
+    let muBasePose = 'idle';
+    let muLockUntil = 0;
+
+    function muReact(pose, speechText, ms = 2400) {
+      const sp = document.getElementById('muSpeech');
+      if (sp && speechText) {
+        sp.textContent = speechText;
+        sp.classList.add('show');
+        clearTimeout(sp._t);
+        sp._t = setTimeout(() => sp.classList.remove('show'), ms + 600);
+      }
+      if (!muBot) return;
+      muLockUntil = Date.now() + ms;
+      muBot.play(pose, {
+        loop: false,
+        onEnd: () => {
+          muLockUntil = 0;
+          muBot.play(muBasePose);
+        },
+      });
+    }
+
+    const cv = document.getElementById('muCanvas');
+    const c2 = cv.getContext('2d');
+    let CW = window.innerWidth, CH = window.innerHeight;
+    function resizeCv() { CW = window.innerWidth; CH = window.innerHeight; cv.width = CW; cv.height = CH; }
+    resizeCv();
+    window.addEventListener('resize', resizeCv);
+
+    const embers = Array.from({ length: 28 }, () => ({
+      x: Math.random() * CW,
+      y: Math.random() * CH,
+      r: 1.2 + Math.random() * 2.4,
+      vy: -(0.22 + Math.random() * 0.45),
+      ph: Math.random() * 6.28,
+    }));
+    let lastDraw = 0;
+    function tickEmbers(now) {
+      requestAnimationFrame(tickEmbers);
+      if (now - lastDraw < 33) return;
+      lastDraw = now;
+      c2.clearRect(0, 0, CW, CH);
+      if (cfg.particles === false) return;
+      const t = now / 1000;
+      const col = cfg.theme === 'naga' ? '52,211,153' : cfg.theme === 'amethyst' ? '192,132,252' : '248,229,168';
+      for (let i = 0; i < embers.length; i++) {
+        const e = embers[i];
+        e.y += e.vy;
+        if (e.y < -8) { e.y = CH + 8; e.x = Math.random() * CW; }
+        const a = 0.14 + 0.24 * Math.sin(t * 2 + e.ph);
+        c2.fillStyle = `rgba(${col},${a.toFixed(3)})`;
+        c2.beginPath();
+        c2.arc(e.x, e.y, e.r, 0, 6.283);
+        c2.fill();
+      }
+    }
+    requestAnimationFrame(tickEmbers);
+
+    // Live Auspicious Clock
+    const TH_CLOCK = new Intl.DateTimeFormat('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    setInterval(() => {
+      const el = document.getElementById('muClockTime');
+      if (el) el.textContent = TH_CLOCK.format(new Date());
+    }, 1000);
+    document.getElementById('muClockTime').textContent = TH_CLOCK.format(new Date());
+
+    // ================= SOCKET.IO LIVE DATA =================
+    const socket = io({ query: roomKey ? { key: roomKey } : {} });
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    let jarDropsCount = 0;
+    function dropIntoMuJar(gift) {
+      const box = document.getElementById('muJarItems');
+      if (!box) return;
+      if (box.children.length >= 24) box.removeChild(box.firstElementChild);
+      const d = document.createElement('div');
+      d.className = 'mu-jar-drop';
+      d.style.left = `${8 + Math.random() * 82}px`;
+      d.style.bottom = `${4 + Math.min(90, Math.floor(jarDropsCount / 4) * 16)}px`;
+      d.textContent = gift?.giftName?.toLowerCase().includes('rose') ? '🌹' : '🎁';
+      box.appendChild(d);
+      jarDropsCount++;
+    }
+
+    function triggerAlertWidget(gift) {
+      const card = document.getElementById('muAlertCard');
+      if (!card) return;
+      const who = gift?.nickname || gift?.uniqueId || 'ผู้ชม';
+      const rep = Math.max(1, Number(gift?.repeatCount) || 1);
+      const coins = (Number(gift?.diamondCount) || 1) * rep;
+      document.getElementById('muAlertUser').textContent = who;
+      document.getElementById('muAlertGift').textContent = `🎁 ส่ง ${gift?.giftName || 'Gift'} x${rep} (${coins.toLocaleString()} 🪙)`;
+      card.classList.add('show');
+      clearTimeout(card._t);
+      card._t = setTimeout(() => card.classList.remove('show'), 4200);
+    }
+
+    function testGiftPreview() {
+      const g = { uniqueId: 'mint_th', nickname: 'น้องมิ้นท์ ✨', giftName: 'Galaxy', diamondCount: 1000, repeatCount: 1 };
+      dropIntoMuJar(g);
+      triggerAlertWidget(g);
+      muReact('jumping', '🎁 สาธุ! รับทรัพย์ปังๆ ครับ!', 2600);
+      showToast('ทดสอบแจ้งเตือนของขวัญแล้ว!');
+    }
+
+    let lastCurId = null;
+    function renderLiveState(state) {
+      lastState = state;
+      const cur = state?.current || state?.freeQueue?.current || null;
+      const waiting = Array.isArray(state?.waiting) ? state.waiting : [];
+
+      document.getElementById('muWaitCount').textContent = `รอ ${waiting.length} คิว`;
+      document.getElementById('muClockSub').textContent = `LIVE • รอ ${waiting.length} คิว`;
+
+      if (cur) {
+        const who = cur.nickname || cur.uniqueId || 'ผู้ชม';
+        document.getElementById('muCurUser').textContent = who;
+        document.getElementById('muCurTime').textContent = cur.startedAt ? `เริ่ม ${TH_CLOCK.format(new Date(cur.startedAt))}` : 'กำลังดูดวง';
+        document.getElementById('muCurGift').textContent = cur.source === 'transfer'
+          ? `💳 ${cur.packageName || 'โอนจองคิว'} • ${Number(cur.amountBaht || 0).toLocaleString()} บาท`
+          : `🎁 ${cur.giftName || 'ของขวัญ'} x${cur.repeatCount || 1} (${Number(cur.totalCoins || 0).toLocaleString()} 🪙)`;
+        const noteEl = document.getElementById('muCurNote');
+        if (cur.note) {
+          noteEl.style.display = 'block';
+          noteEl.textContent = `📝 ${cur.note}`;
+        } else {
+          noteEl.style.display = 'none';
+        }
+        muBasePose = cur.note ? 'running' : 'waiting';
+        if (cur.id !== lastCurId) {
+          lastCurId = cur.id;
+          muReact('waving', `✦ ถึงคิว ${who} แล้วครับ!`, 2400);
+        }
+      } else {
+        lastCurId = null;
+        document.getElementById('muCurUser').textContent = 'รอคิวแรก...';
+        document.getElementById('muCurTime').textContent = 'พร้อมรับคิว';
+        document.getElementById('muCurGift').textContent = '✨ ส่งของขวัญหรือโอนจองคิวได้เลย';
+        document.getElementById('muCurNote').style.display = 'none';
+        muBasePose = 'idle';
+      }
+      if (muBot && Date.now() >= muLockUntil && muBot.state !== muBasePose) {
+        muBot.play(muBasePose);
+      }
+
+      // Waiting List
+      const lim = Math.max(1, Math.min(6, Number(cfg.waitLimit) || 3));
+      const wEl = document.getElementById('muWaitList');
+      if (waiting.length === 0) {
+        wEl.innerHTML = `<div style="text-align:center; padding:14px; font-size:13px; color:var(--mu-muted);">ยังไม่มีคิวรอ</div>`;
+      } else {
+        wEl.innerHTML = waiting.slice(0, lim).map((it, i) => `
+          <div class="mu-wait-row">
+            <div class="mu-wait-top">
+              <span class="mu-wait-name">#${i + 1} ${esc(it.nickname || it.uniqueId)}</span>
+              <span class="mu-wait-sub">${it.source === 'transfer' ? `💳 ${Number(it.amountBaht || 0).toLocaleString()}฿` : `🎁 ${esc(it.giftName)} x${it.repeatCount || 1}`}</span>
+            </div>
+            ${it.note ? `<div class="mu-wait-q">📝 ${esc(it.note)}</div>` : ''}
+          </div>
+        `).join('');
+      }
+
+      // Jar & Top Senders
+      const jar = state?.giftJar || {};
+      const total = Number(jar.totalCount) || 0;
+      document.getElementById('muJarCount').textContent = `🎁 ${total.toLocaleString()} ชิ้น`;
+      document.getElementById('muJarLiquid').style.height = `${Math.min(88, Math.max(12, Math.round((total / 40) * 88)))}%`;
+      const tops = Array.isArray(jar.topSenders) ? jar.topSenders.slice(0, 4) : [];
+      const medals = ['🥇', '🥈', '🥉', '✦'];
+      document.getElementById('muTopList').innerHTML = tops.length === 0
+        ? `<div style="text-align:center; padding:8px; color:var(--mu-muted);">ยังไม่มีผู้ส่งของขวัญ</div>`
+        : tops.map((u, idx) => `
+            <div class="mu-top-row">
+              <span>${medals[idx] || '✦'} ${esc(u.nickname || u.uniqueId)}</span>
+              <b style="color:var(--mu-accent-2);">${Number(u.totalCoins || 0).toLocaleString()} 🪙</b>
+            </div>
+          `).join('');
+    }
+
+    socket.on('state:update', renderLiveState);
+    socket.on('gift:received', (evt) => {
+      if (!evt?.gift) return;
+      dropIntoMuJar(evt.gift);
+      triggerAlertWidget(evt.gift);
+      muReact('jumping', `🎁 ขอบคุณ ${evt.gift.nickname || evt.gift.uniqueId}!`, 2600);
+    });
+    socket.on('queue:announce', (payload) => window.RunQueVoicePlayer?.playAnnouncement({ ...payload, priority: true }, 'overlay'));
+    socket.on('chat:tts', (payload) => window.RunQueVoicePlayer?.playAnnouncement(payload, 'overlay'));
+
+    // Initial render
+    applyConfigToDOM();
+  </script>
+</body>
+
+</html>

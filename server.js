@@ -170,6 +170,10 @@ app.get('/overlay-newyear2027', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'overlay-newyear2027.html'));
 });
 
+app.get('/overlay-custom', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'overlay-custom.html'));
+});
+
 app.get('/overlay-gift-alert', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'overlay-gift-alert.html'));
 });
