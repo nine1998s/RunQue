@@ -432,18 +432,27 @@
     }
     .mu-jar-drop {
       position: absolute;
-      width: 26px;
-      height: 26px;
+      width: 34px;
+      height: 34px;
       display: grid;
       place-items: center;
-      font-size: 20px;
+      font-size: 22px;
       animation: muDropBounce 0.65s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
     }
     .mu-jar-drop img {
       width: 100%;
       height: 100%;
       object-fit: contain;
-      filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.55));
+      filter: drop-shadow(0 4px 7px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 6px rgba(248, 229, 168, 0.25));
+      transform: rotate(var(--r, 0deg));
+    }
+    .mu-inline-gift-img {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+      vertical-align: middle;
+      margin-right: 4px;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
     }
 
     /* Widget 5: Top Gifters */
@@ -1277,35 +1286,66 @@
     }, 1000);
     document.getElementById('muClockTime').textContent = TH_CLOCK.format(new Date());
 
-    // ================= SOCKET.IO LIVE DATA =================
+    // ================= SOCKET.IO LIVE DATA & REAL TIKTOK 3D GIFT IMAGES =================
     const socket = io({ query: roomKey ? { key: roomKey } : {} });
+    let tiktokGiftCatalog = {};
+    let muJarHydrated = false;
+
+    function resolveGiftImg(giftName, existingUrl = '') {
+      if (existingUrl) return existingUrl;
+      const key = String(giftName || '').trim().toLowerCase();
+      return tiktokGiftCatalog[key] || '';
+    }
+
+    fetch('/api/gifts/catalog')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.ok && d.images) {
+          tiktokGiftCatalog = d.images;
+          if (lastState) {
+            muJarHydrated = false;
+            renderLiveState(lastState);
+          }
+        }
+      })
+      .catch(() => {});
+
     function esc(s) {
       return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
     let jarDropsCount = 0;
-    function dropIntoMuJar(gift) {
+    function dropIntoMuJar(gift, silent = false) {
       const box = document.getElementById('muJarItems');
       const stage = document.getElementById('muJarStage');
       if (!box) return;
       if (box.children.length >= 28) box.removeChild(box.firstElementChild);
       const d = document.createElement('div');
       d.className = 'mu-jar-drop';
-      d.style.left = `${4 + Math.random() * 72}px`;
-      d.style.bottom = `${2 + Math.min(82, Math.floor(jarDropsCount / 4) * 14)}px`;
-      if (gift?.giftPictureUrl) {
+      const slot = jarDropsCount % 28;
+      const col = slot % 4;
+      const row = Math.floor(slot / 4);
+      const jitterX = (Math.random() - 0.5) * 10;
+      const leftPx = Math.max(0, Math.min(72, 2 + col * 22 + jitterX));
+      const bottomPx = Math.max(0, Math.min(82, 2 + row * 15));
+      d.style.left = `${leftPx}px`;
+      d.style.bottom = `${bottomPx}px`;
+      d.style.setProperty('--r', `${Math.round((Math.random() - 0.5) * 24)}deg`);
+
+      const imgUrl = resolveGiftImg(gift?.giftName, gift?.giftPictureUrl);
+      if (imgUrl) {
         const im = document.createElement('img');
-        im.src = gift.giftPictureUrl;
+        im.src = imgUrl;
+        im.alt = gift?.giftName || 'Gift';
         im.referrerPolicy = 'no-referrer';
         im.onerror = () => { d.textContent = '🎁'; };
         d.appendChild(im);
       } else {
-        const gn = String(gift?.giftName || '').toLowerCase();
-        d.textContent = gn.includes('rose') ? '🌹' : gn.includes('galaxy') ? '🌌' : gn.includes('heart') ? '🧡' : '🎁';
+        d.textContent = '🎁';
       }
       box.appendChild(d);
       jarDropsCount++;
-      if (stage) {
+      if (!silent && stage) {
         stage.classList.add('jar-pulse');
         clearTimeout(stage._pt);
         stage._pt = setTimeout(() => stage.classList.remove('jar-pulse'), 650);
@@ -1318,19 +1358,42 @@
       const who = gift?.nickname || gift?.uniqueId || 'ผู้ชม';
       const rep = Math.max(1, Number(gift?.repeatCount) || 1);
       const coins = (Number(gift?.diamondCount) || 1) * rep;
+      const imgUrl = resolveGiftImg(gift?.giftName, gift?.giftPictureUrl);
+      const iconHtml = imgUrl
+        ? `<img class="mu-inline-gift-img" style="width:28px;height:28px;" src="${esc(imgUrl)}" referrerpolicy="no-referrer" alt="" onerror="this.outerHTML='🎁'" />`
+        : '🎁 ';
       document.getElementById('muAlertUser').textContent = who;
-      document.getElementById('muAlertGift').textContent = `🎁 ส่ง ${gift?.giftName || 'Gift'} x${rep} (${coins.toLocaleString()} 🪙)`;
+      document.getElementById('muAlertGift').innerHTML = `${iconHtml}ส่ง ${esc(gift?.giftName || 'Gift')} x${rep} (${coins.toLocaleString()} 🪙)`;
       card.classList.add('show');
       clearTimeout(card._t);
       card._t = setTimeout(() => card.classList.remove('show'), 4200);
     }
 
+    const TEST_GIFTS = [
+      { giftName: 'Galaxy', diamondCount: 1000 },
+      { giftName: 'Corgi', diamondCount: 299 },
+      { giftName: 'Doughnut', diamondCount: 30 },
+      { giftName: 'Rose', diamondCount: 1 },
+      { giftName: 'Heart Me', diamondCount: 1 },
+      { giftName: 'Finger Heart', diamondCount: 5 },
+    ];
+    let testGiftIdx = 0;
+
     function testGiftPreview() {
-      const g = { uniqueId: 'mint_th', nickname: 'น้องมิ้นท์ ✨', giftName: 'Galaxy', diamondCount: 1000, repeatCount: 1 };
+      const pick = TEST_GIFTS[testGiftIdx % TEST_GIFTS.length];
+      testGiftIdx++;
+      const g = {
+        uniqueId: 'mint_th',
+        nickname: 'น้องมิ้นท์ ✨',
+        giftName: pick.giftName,
+        diamondCount: pick.diamondCount,
+        repeatCount: 1,
+        giftPictureUrl: resolveGiftImg(pick.giftName),
+      };
       dropIntoMuJar(g);
       triggerAlertWidget(g);
-      muReact('jumping', '🎁 สาธุ! รับทรัพย์ปังๆ ครับ!', 2600);
-      showToast('ทดสอบแจ้งเตือนของขวัญแล้ว!');
+      muReact('jumping', `🎁 ขอบคุณ ${g.nickname} ส่ง ${g.giftName}!`, 2600);
+      showToast(`ทดสอบส่ง ${g.giftName} (ภาพ 3D จริงจาก TikTok)!`);
     }
 
     let lastCurId = null;
@@ -1346,9 +1409,15 @@
         const who = cur.nickname || cur.uniqueId || 'ผู้ชม';
         document.getElementById('muCurUser').textContent = who;
         document.getElementById('muCurTime').textContent = cur.startedAt ? `เริ่ม ${TH_CLOCK.format(new Date(cur.startedAt))}` : 'กำลังดูดวง';
-        document.getElementById('muCurGift').textContent = cur.source === 'transfer'
-          ? `💳 ${cur.packageName || 'โอนจองคิว'} • ${Number(cur.amountBaht || 0).toLocaleString()} บาท`
-          : `🎁 ${cur.giftName || 'ของขวัญ'} x${cur.repeatCount || 1} (${Number(cur.totalCoins || 0).toLocaleString()} 🪙)`;
+        if (cur.source === 'transfer') {
+          document.getElementById('muCurGift').textContent = `💳 ${cur.packageName || 'โอนจองคิว'} • ${Number(cur.amountBaht || 0).toLocaleString()} บาท`;
+        } else {
+          const curImg = resolveGiftImg(cur.giftName, cur.giftPictureUrl);
+          const curIcon = curImg
+            ? `<img class="mu-inline-gift-img" src="${esc(curImg)}" referrerpolicy="no-referrer" alt="" onerror="this.outerHTML='🎁'" />`
+            : '🎁 ';
+          document.getElementById('muCurGift').innerHTML = `${curIcon}${esc(cur.giftName || 'ของขวัญ')} x${cur.repeatCount || 1} (${Number(cur.totalCoins || 0).toLocaleString()} 🪙)`;
+        }
         const noteEl = document.getElementById('muCurNote');
         if (cur.note) {
           noteEl.style.display = 'block';
@@ -1373,28 +1442,47 @@
         muBot.play(muBasePose);
       }
 
-      // Waiting List
+      // Waiting List (with real TikTok 3D gift icons)
       const lim = Math.max(1, Math.min(6, Number(cfg.waitLimit) || 3));
       const wEl = document.getElementById('muWaitList');
       if (waiting.length === 0) {
         wEl.innerHTML = `<div style="text-align:center; padding:14px; font-size:13px; color:var(--mu-muted);">ยังไม่มีคิวรอ</div>`;
       } else {
-        wEl.innerHTML = waiting.slice(0, lim).map((it, i) => `
+        wEl.innerHTML = waiting.slice(0, lim).map((it, i) => {
+          const wImg = it.source === 'transfer' ? '' : resolveGiftImg(it.giftName, it.giftPictureUrl);
+          const badge = it.source === 'transfer'
+            ? `💳 ${Number(it.amountBaht || 0).toLocaleString()}฿`
+            : `${wImg ? `<img class="mu-inline-gift-img" style="width:18px;height:18px;" src="${esc(wImg)}" referrerpolicy="no-referrer" alt="" onerror="this.outerHTML='🎁'" />` : '🎁 '}${esc(it.giftName)} x${it.repeatCount || 1}`;
+          return `
           <div class="mu-wait-row">
             <div class="mu-wait-top">
               <span class="mu-wait-name">#${i + 1} ${esc(it.nickname || it.uniqueId)}</span>
-              <span class="mu-wait-sub">${it.source === 'transfer' ? `💳 ${Number(it.amountBaht || 0).toLocaleString()}฿` : `🎁 ${esc(it.giftName)} x${it.repeatCount || 1}`}</span>
+              <span class="mu-wait-sub">${badge}</span>
             </div>
             ${it.note ? `<div class="mu-wait-q">📝 ${esc(it.note)}</div>` : ''}
           </div>
-        `).join('');
+        `;
+        }).join('');
       }
 
-      // Jar & Top Senders
+      // Jar & Top Senders (hydrate recent real TikTok gifts into 3D jar!)
       const jar = state?.giftJar || {};
       const total = Number(jar.totalCount) || 0;
       document.getElementById('muJarCount').textContent = `🎁 ${total.toLocaleString()} ชิ้น`;
       document.getElementById('muJarLiquid').style.height = `${Math.min(88, Math.max(12, Math.round((total / 40) * 88)))}%`;
+
+      if (!muJarHydrated && Array.isArray(jar.recentGifts) && jar.recentGifts.length > 0) {
+        muJarHydrated = true;
+        const box = document.getElementById('muJarItems');
+        if (box) box.innerHTML = '';
+        jarDropsCount = 0;
+        jar.recentGifts.slice(-24).forEach((g) => dropIntoMuJar(g, true));
+      } else if (total === 0 && jarDropsCount > 0) {
+        const box = document.getElementById('muJarItems');
+        if (box) box.innerHTML = '';
+        jarDropsCount = 0;
+      }
+
       const tops = Array.isArray(jar.topSenders) ? jar.topSenders.slice(0, 4) : [];
       const medals = ['🥇', '🥈', '🥉', '✦'];
       document.getElementById('muTopList').innerHTML = tops.length === 0
