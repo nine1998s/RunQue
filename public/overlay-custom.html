@@ -7,7 +7,7 @@
   <title>RunQue Sai-Mu Custom Overlay Studio • ปรับแต่งอิสระทุกส่วน</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Noto+Serif+Thai:wght@500;700;800&family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Mali:wght@500;600;700&family=Noto+Serif+Thai:wght@500;700;800&family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/marmotto/marmotto.css" />
   <link rel="preload" as="image" href="/marmotto/assets/marmotto-spritesheet.webp" />
   <script src="/socket.io/socket.io.js"></script>
@@ -56,6 +56,211 @@
       --mu-border: rgba(192, 132, 252, 0.62);
       --mu-muted: #d5c1e8;
     }
+
+    /* ============ 5. CRAYON SKETCHBOOK (สีเทียนวาดมือ) ============ */
+    body[data-mu-theme="crayon"] {
+      --mu-accent: #ff595e;
+      --mu-accent-2: #ffca3a;
+      --mu-deep: #4a3528;
+      --mu-bg-rgb: 255, 250, 236;
+      --mu-glow: rgba(255, 202, 58, 0.32);
+      --mu-border: #4a3528;
+      --mu-text: #38251a;
+      --mu-muted: #6e5240;
+      font-family: 'Mali', 'Prompt', cursive, sans-serif;
+    }
+    body[data-mu-theme="crayon"] .mu-card {
+      background:
+        repeating-linear-gradient(-45deg, rgba(255, 202, 58, 0.05) 0 8px, transparent 8px 16px),
+        rgba(255, 250, 236, var(--mu-opacity));
+      border: 3px solid #4a3528;
+      border-radius: 22px 18px 24px 19px;
+      box-shadow: 0 6px 0 #4a3528, 0 14px 28px rgba(74, 53, 40, 0.28);
+    }
+    body[data-mu-theme="crayon"] .mu-card::before { content: '✎'; color: #ff595e; opacity: 0.9; font-size: 13px; }
+    body[data-mu-theme="crayon"] .mu-card::after { content: '★'; color: #ff9f1c; opacity: 0.9; font-size: 13px; }
+    body[data-mu-theme="crayon"] .mu-head { border-bottom: 2px dashed rgba(74, 53, 40, 0.25); }
+    body[data-mu-theme="crayon"] .mu-title,
+    body[data-mu-theme="crayon"] .mu-mantra-main {
+      font-family: 'Mali', 'Prompt', cursive;
+      background: linear-gradient(90deg, #e63946, #f77f00, #2a9d8f);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    body[data-mu-theme="crayon"] .mu-pill {
+      background: #fff3b0;
+      border: 2px solid #4a3528;
+      color: #38251a;
+      box-shadow: 0 2px 0 #4a3528;
+    }
+    body[data-mu-theme="crayon"] .mu-cur-user,
+    body[data-mu-theme="crayon"] #muAlertUser,
+    body[data-mu-theme="crayon"] #muClockTime { color: #2b1a10 !important; text-shadow: none; }
+    body[data-mu-theme="crayon"] .mu-cur-meta,
+    body[data-mu-theme="crayon"] .mu-wait-sub { color: #d62828; }
+    body[data-mu-theme="crayon"] .mu-cur-note {
+      background: #fff4b8;
+      border: 2.5px solid #4a3528;
+      color: #2b1a10;
+      box-shadow: 0 4px 0 rgba(74, 53, 40, 0.22);
+    }
+    body[data-mu-theme="crayon"] .mu-wait-row {
+      background: #ffffff;
+      border: 2px solid #4a3528;
+      border-left: 6px solid #ff595e;
+      color: #2b1a10;
+      box-shadow: 0 3px 0 rgba(74, 53, 40, 0.16);
+    }
+    body[data-mu-theme="crayon"] .mu-wait-q {
+      background: #fef9c3;
+      color: #38251a;
+      border: 1px dashed #ca8a04;
+    }
+    body[data-mu-theme="crayon"] .mu-top-row {
+      background: #ffffff;
+      border: 2px solid #4a3528;
+      color: #2b1a10;
+    }
+    body[data-mu-theme="crayon"] .mu-top-row b { color: #d97706 !important; }
+    body[data-mu-theme="crayon"] .mu-speech {
+      background: #fffbeb;
+      border: 2.5px solid #4a3528;
+      color: #2b1a10;
+    }
+
+    /* ============ 6. SUNLIT MEADOW (ทุ่งหญ้าแสงแดด / Ghibli) ============ */
+    body[data-mu-theme="meadow"] {
+      --mu-accent: #4d8b55;
+      --mu-accent-2: #a3e635;
+      --mu-deep: #2d5a34;
+      --mu-bg-rgb: 244, 252, 239;
+      --mu-glow: rgba(134, 239, 172, 0.35);
+      --mu-border: #4d8b55;
+      --mu-text: #1b3620;
+      --mu-muted: #4b6b50;
+    }
+    body[data-mu-theme="meadow"] .mu-card {
+      background:
+        radial-gradient(120% 80% at 15% 0%, rgba(254, 240, 138, 0.42) 0%, transparent 55%),
+        linear-gradient(170deg, rgba(248, 254, 244, var(--mu-opacity)) 0%, rgba(224, 244, 218, var(--mu-opacity)) 100%);
+      border: 2.5px solid #4d8b55;
+      border-radius: 22px;
+      box-shadow: 0 12px 28px rgba(27, 67, 36, 0.25), inset 0 2px 0 rgba(255, 255, 255, 0.85);
+    }
+    body[data-mu-theme="meadow"] .mu-card::before { content: '🌿'; opacity: 0.85; font-size: 12px; }
+    body[data-mu-theme="meadow"] .mu-card::after { content: '🌼'; opacity: 0.85; font-size: 12px; }
+    body[data-mu-theme="meadow"] .mu-head { border-bottom: 1.5px solid rgba(77, 139, 85, 0.25); }
+    body[data-mu-theme="meadow"] .mu-title,
+    body[data-mu-theme="meadow"] .mu-mantra-main {
+      background: linear-gradient(90deg, #166534, #3f8f47, #65a30d);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    body[data-mu-theme="meadow"] .mu-pill {
+      background: #dcfce7;
+      border: 1.5px solid #4d8b55;
+      color: #14532d;
+    }
+    body[data-mu-theme="meadow"] .mu-cur-user,
+    body[data-mu-theme="meadow"] #muAlertUser,
+    body[data-mu-theme="meadow"] #muClockTime { color: #14361b !important; text-shadow: none; }
+    body[data-mu-theme="meadow"] .mu-cur-meta,
+    body[data-mu-theme="meadow"] .mu-wait-sub { color: #15803d; }
+    body[data-mu-theme="meadow"] .mu-cur-note {
+      background: rgba(255, 255, 255, 0.94);
+      border: 2px solid #65a30d;
+      color: #14361b;
+      box-shadow: 0 4px 12px rgba(34, 84, 45, 0.12);
+    }
+    body[data-mu-theme="meadow"] .mu-wait-row {
+      background: rgba(255, 255, 255, 0.86);
+      border: 1.5px solid rgba(77, 139, 85, 0.35);
+      border-left: 4.5px solid #22c55e;
+      color: #14361b;
+    }
+    body[data-mu-theme="meadow"] .mu-wait-q {
+      background: #ecfccb;
+      color: #1b3620;
+    }
+    body[data-mu-theme="meadow"] .mu-top-row {
+      background: rgba(255, 255, 255, 0.85);
+      border: 1.5px solid rgba(77, 139, 85, 0.3);
+      color: #14361b;
+    }
+    body[data-mu-theme="meadow"] .mu-top-row b { color: #15803d !important; }
+    body[data-mu-theme="meadow"] .mu-speech {
+      background: #f7fee7;
+      border: 2px solid #4d8b55;
+      color: #14361b;
+    }
+
+    /* ============ 7. ALPINE MOUNTAIN (เทือกเขาหิมะ) ============ */
+    body[data-mu-theme="mountain"] {
+      --mu-accent: #7dd3fc;
+      --mu-accent-2: #e0f2fe;
+      --mu-deep: #0284c7;
+      --mu-bg-rgb: 12, 26, 46;
+      --mu-glow: rgba(125, 211, 252, 0.32);
+      --mu-border: rgba(186, 230, 253, 0.68);
+      --mu-text: #f0f9ff;
+      --mu-muted: #bae6fd;
+    }
+    body[data-mu-theme="mountain"] .mu-card {
+      background:
+        linear-gradient(180deg, rgba(224, 242, 254, 0.14) 0%, transparent 24%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 70' preserveAspectRatio='none'%3E%3Cpath d='M0 70 L65 24 L125 56 L210 12 L295 54 L350 26 L400 70 Z' fill='rgba(186,230,253,0.08)'/%3E%3C/svg%3E") bottom center / 100% 54px no-repeat,
+        linear-gradient(165deg, rgba(16, 35, 62, var(--mu-opacity)) 0%, rgba(8, 19, 36, var(--mu-opacity)) 100%);
+      border: 2px solid rgba(186, 230, 253, 0.65);
+      box-shadow: 0 14px 36px rgba(2, 12, 27, 0.65), inset 0 3px 0 rgba(224, 242, 254, 0.45);
+    }
+    body[data-mu-theme="mountain"] .mu-card::before { content: '❄️'; font-size: 11px; }
+    body[data-mu-theme="mountain"] .mu-card::after { content: '⛰️'; font-size: 11px; }
+    body[data-mu-theme="mountain"] .mu-cur-note {
+      background: rgba(6, 15, 30, 0.9);
+      border-color: rgba(125, 211, 252, 0.65);
+    }
+
+    /* ============ 8. SAKURA MOONLIT SHRINE (ซากุระยามค่ำ) ============ */
+    body[data-mu-theme="sakura"] {
+      --mu-accent: #f472b6;
+      --mu-accent-2: #fce7f3;
+      --mu-deep: #be185d;
+      --mu-bg-rgb: 36, 14, 34;
+      --mu-glow: rgba(244, 114, 182, 0.36);
+      --mu-border: rgba(249, 168, 212, 0.72);
+      --mu-text: #fff5fa;
+      --mu-muted: #f5c2dc;
+    }
+    body[data-mu-theme="sakura"] .mu-card {
+      background:
+        radial-gradient(110% 80% at 85% 0%, rgba(244, 114, 182, 0.26) 0%, transparent 55%),
+        linear-gradient(165deg, rgba(48, 18, 44, var(--mu-opacity)) 0%, rgba(22, 9, 26, var(--mu-opacity)) 100%);
+      border: 2px solid rgba(249, 168, 212, 0.7);
+      box-shadow: 0 14px 36px rgba(32, 6, 24, 0.62), 0 0 24px rgba(244, 114, 182, 0.24);
+    }
+    body[data-mu-theme="sakura"] .mu-card::before { content: '🌸'; font-size: 11px; }
+    body[data-mu-theme="sakura"] .mu-card::after { content: '✿'; color: #f9a8d4; font-size: 12px; }
+
+    /* ============ 9. BIOLUMINESCENT OCEAN (ทะเลครามแสงจันทร์) ============ */
+    body[data-mu-theme="ocean"] {
+      --mu-accent: #22d3ee;
+      --mu-accent-2: #cffafe;
+      --mu-deep: #0e7490;
+      --mu-bg-rgb: 6, 28, 44;
+      --mu-glow: rgba(34, 211, 238, 0.34);
+      --mu-border: rgba(103, 232, 249, 0.68);
+      --mu-text: #ecfeff;
+      --mu-muted: #a5f3fc;
+    }
+    body[data-mu-theme="ocean"] .mu-card {
+      background:
+        radial-gradient(120% 80% at 20% 0%, rgba(34, 211, 238, 0.22) 0%, transparent 55%),
+        linear-gradient(165deg, rgba(8, 38, 58, var(--mu-opacity)) 0%, rgba(4, 18, 32, var(--mu-opacity)) 100%);
+      border: 2px solid rgba(103, 232, 249, 0.65);
+      box-shadow: 0 14px 36px rgba(2, 16, 28, 0.65), 0 0 24px rgba(34, 211, 238, 0.22);
+    }
+    body[data-mu-theme="ocean"] .mu-card::before { content: '🫧'; font-size: 11px; }
+    body[data-mu-theme="ocean"] .mu-card::after { content: '🐚'; font-size: 11px; }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -877,14 +1082,19 @@
     </div>
 
     <div class="drawer-body">
-      <!-- 1. Theme Selector (Sai-Mu First!) -->
+      <!-- 1. Theme Selector (Sai-Mu + 5 Scenic/Artistic Themes!) -->
       <div class="drawer-sec">
-        <div class="drawer-sec-title">🎨 1. เลือกโทนธีมสายมู</div>
+        <div class="drawer-sec-title">🎨 1. เลือกโทนธีม (9 สไตล์)</div>
         <div class="theme-chips" id="themeChips">
           <button type="button" class="theme-chip active" data-t="gold" onclick="setTheme('gold')">🔮 สายมูทองอร่าม</button>
           <button type="button" class="theme-chip" data-t="naga" onclick="setTheme('naga')">🐉 นาคราชมรกต</button>
           <button type="button" class="theme-chip" data-t="crimson" onclick="setTheme('crimson')">🪷 แดงมงคลทอง</button>
           <button type="button" class="theme-chip" data-t="amethyst" onclick="setTheme('amethyst')">🌙 จันทราม่วงอาคม</button>
+          <button type="button" class="theme-chip" data-t="crayon" onclick="setTheme('crayon')">🖍️ สีเทียนวาดมือ</button>
+          <button type="button" class="theme-chip" data-t="meadow" onclick="setTheme('meadow')">🌿 ทุ่งหญ้าแสงแดด</button>
+          <button type="button" class="theme-chip" data-t="mountain" onclick="setTheme('mountain')">🏔️ เทือกเขาหิมะ</button>
+          <button type="button" class="theme-chip" data-t="sakura" onclick="setTheme('sakura')">🌸 ซากุระยามค่ำ</button>
+          <button type="button" class="theme-chip" data-t="ocean" onclick="setTheme('ocean')" style="grid-column: 1 / -1;">🌊 ทะเลครามแสงจันทร์</button>
         </div>
       </div>
 
@@ -1249,13 +1459,18 @@
     resizeCv();
     window.addEventListener('resize', resizeCv);
 
-    const embers = Array.from({ length: 28 }, () => ({
+    const embers = Array.from({ length: 36 }, (_, i) => ({
       x: Math.random() * CW,
       y: Math.random() * CH,
-      r: 1.2 + Math.random() * 2.4,
-      vy: -(0.22 + Math.random() * 0.45),
+      r: 1.8 + Math.random() * 3.4,
+      vy: 0.35 + Math.random() * 0.75,
+      vx: (Math.random() - 0.5) * 0.45,
       ph: Math.random() * 6.28,
+      rot: Math.random() * 6.28,
+      vrot: (Math.random() - 0.5) * 0.04,
+      ci: i % 4,
     }));
+    const CRAYON_COLS = ['#ff595e', '#ffca3a', '#4ecdc4', '#a78bfa'];
     let lastDraw = 0;
     function tickEmbers(now) {
       requestAnimationFrame(tickEmbers);
@@ -1264,17 +1479,87 @@
       c2.clearRect(0, 0, CW, CH);
       if (cfg.particles === false) return;
       const t = now / 1000;
-      const col = cfg.theme === 'naga' ? '52,211,153' : cfg.theme === 'amethyst' ? '192,132,252' : '248,229,168';
+      const th = cfg.theme || 'gold';
+
       for (let i = 0; i < embers.length; i++) {
         const e = embers[i];
-        e.y += e.vy;
-        if (e.y < -8) { e.y = CH + 8; e.x = Math.random() * CW; }
-        const a = 0.14 + 0.24 * Math.sin(t * 2 + e.ph);
-        c2.fillStyle = `rgba(${col},${a.toFixed(3)})`;
-        c2.beginPath();
-        c2.arc(e.x, e.y, e.r, 0, 6.283);
-        c2.fill();
+        e.rot += e.vrot;
+
+        if (th === 'mountain') {
+          // Falling alpine snowflakes
+          e.y += e.vy * 1.15;
+          e.x += Math.sin(t * 1.4 + e.ph) * 0.55;
+          if (e.y > CH + 10) { e.y = -10; e.x = Math.random() * CW; }
+          const a = 0.38 + 0.42 * Math.sin(t * 2.2 + e.ph);
+          c2.fillStyle = `rgba(224,242,254,${a.toFixed(3)})`;
+          c2.beginPath();
+          c2.arc(e.x, e.y, e.r * 0.9, 0, 6.283);
+          c2.fill();
+        } else if (th === 'sakura') {
+          // Fluttering pink sakura petals
+          e.y += e.vy * 0.9;
+          e.x += 0.45 + Math.sin(t * 1.6 + e.ph) * 0.65;
+          if (e.y > CH + 14 || e.x > CW + 14) { e.y = -14; e.x = Math.random() * CW; }
+          c2.save();
+          c2.translate(e.x, e.y);
+          c2.rotate(e.rot);
+          c2.fillStyle = e.ci % 2 === 0 ? 'rgba(249,168,212,0.72)' : 'rgba(252,231,243,0.68)';
+          c2.beginPath();
+          c2.ellipse(0, 0, e.r * 1.6, e.r * 0.85, 0, 0, 6.283);
+          c2.fill();
+          c2.restore();
+        } else if (th === 'meadow') {
+          // Drifting sunlit leaves & golden pollen
+          e.y -= e.vy * 0.42;
+          e.x += 0.35 + Math.sin(t * 1.2 + e.ph) * 0.5;
+          if (e.y < -14 || e.x > CW + 14) { e.y = CH + 14; e.x = Math.random() * CW; }
+          c2.save();
+          c2.translate(e.x, e.y);
+          c2.rotate(e.rot);
+          c2.fillStyle = e.ci % 2 === 0 ? 'rgba(134,239,172,0.65)' : 'rgba(254,240,138,0.72)';
+          c2.beginPath();
+          c2.ellipse(0, 0, e.r * 1.4, e.r * 0.65, 0, 0, 6.283);
+          c2.fill();
+          c2.restore();
+        } else if (th === 'ocean') {
+          // Rising bioluminescent sea bubbles
+          e.y -= e.vy * 0.85;
+          e.x += Math.sin(t * 1.8 + e.ph) * 0.45;
+          if (e.y < -14) { e.y = CH + 14; e.x = Math.random() * CW; }
+          c2.strokeStyle = 'rgba(103,232,249,0.58)';
+          c2.lineWidth = 1.2;
+          c2.beginPath();
+          c2.arc(e.x, e.y, e.r * 1.35, 0, 6.283);
+          c2.stroke();
+          c2.fillStyle = 'rgba(207,250,254,0.65)';
+          c2.beginPath();
+          c2.arc(e.x - e.r * 0.4, e.y - e.r * 0.4, e.r * 0.32, 0, 6.283);
+          c2.fill();
+        } else if (th === 'crayon') {
+          // Floating pastel crayon confetti sparkles
+          e.y -= e.vy * 0.45;
+          e.x += Math.sin(t * 1.5 + e.ph) * 0.4;
+          if (e.y < -12) { e.y = CH + 12; e.x = Math.random() * CW; }
+          c2.save();
+          c2.translate(e.x, e.y);
+          c2.rotate(e.rot);
+          c2.globalAlpha = 0.55;
+          c2.fillStyle = CRAYON_COLS[e.ci];
+          c2.fillRect(-e.r, -e.r, e.r * 2, e.r * 2);
+          c2.restore();
+        } else {
+          // Sai-Mu mystic embers (gold / naga / crimson / amethyst)
+          e.y -= e.vy * 0.55;
+          if (e.y < -8) { e.y = CH + 8; e.x = Math.random() * CW; }
+          const col = th === 'naga' ? '52,211,153' : th === 'amethyst' ? '192,132,252' : '248,229,168';
+          const a = 0.14 + 0.24 * Math.sin(t * 2 + e.ph);
+          c2.fillStyle = `rgba(${col},${a.toFixed(3)})`;
+          c2.beginPath();
+          c2.arc(e.x, e.y, e.r * 0.75, 0, 6.283);
+          c2.fill();
+        }
       }
+      c2.globalAlpha = 1;
     }
     requestAnimationFrame(tickEmbers);
 
