@@ -1249,6 +1249,106 @@
       line-height: 1.3;
     }
 
+    .link-preview-box {
+      position: relative;
+      width: 100%;
+      height: 134px;
+      border-radius: 10px;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(212, 175, 55, 0.08), transparent 70%),
+        #07080e;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      cursor: zoom-in;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .monitor-grid.focus-single .link-preview-box {
+      height: 196px;
+    }
+
+    .link-preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+
+    .link-preview-box:hover img {
+      transform: scale(1.03);
+    }
+
+    .link-preview-zoom {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(9, 10, 16, 0.85);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      color: var(--gold-light);
+      font-size: 10.5px;
+      font-weight: 600;
+      pointer-events: none;
+    }
+
+    .preview-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      background: rgba(0, 0, 0, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .preview-modal.open {
+      display: flex;
+    }
+
+    .preview-modal-card {
+      width: 100%;
+      max-width: 920px;
+      max-height: 92vh;
+      background: #0d0f18;
+      border: 1.5px solid var(--border-gold);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    .preview-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .preview-modal-img-wrap {
+      background: #06070c;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .preview-modal-img-wrap img {
+      max-width: 100%;
+      max-height: 70vh;
+      object-fit: contain;
+      border-radius: 8px;
+    }
+
     /* ================= RESPONSIVE BREAKPOINTS ================= */
     @media (max-width: 1024px) {
       .monitor-grid {
@@ -1591,6 +1691,10 @@
               <!-- Group 1: Payment & Queue Overlays -->
               <div class="link-group" data-link-cat="core">
                 <div class="link-card-item featured">
+                  <div class="link-preview-box" onclick="openOverlayPreview('/assets/previews/pay.png', '💳 หน้าชำระเงิน QR Code (ปักหมุดให้คนดู)', 'ลูกค้าสแกนโอน + ส่งสลิปเข้าคิวอัตโนมัติ')">
+                    <img loading="lazy" src="/assets/previews/pay.png" alt="Preview หน้าชำระเงิน QR Code" />
+                    <span class="link-preview-zoom">🔍 ดูภาพใหญ่</span>
+                  </div>
                   <div>
                     <div class="link-card-title">💳 หน้าชำระเงิน QR Code (ปักหมุดให้คนดู)</div>
                     <div class="link-card-sub">ลูกค้าสแกนโอน + ส่งสลิปเข้าคิวอัตโนมัติ</div>
@@ -1603,6 +1707,10 @@
                 </div>
 
                 <div class="link-card-item featured">
+                  <div class="link-preview-box" onclick="openOverlayPreview('/assets/previews/overlay-current.png', '🎯 Overlay เฉพาะคิวปัจจุบัน + คำถามใหญ่', 'อ่านชัดเต็มจอ ไม่แสดงคิวต่อ แนะนำสำหรับจอ Live')">
+                    <img loading="lazy" src="/assets/previews/overlay-current.png" alt="Preview Overlay เฉพาะคิวปัจจุบัน" />
+                    <span class="link-preview-zoom">🔍 ดูภาพใหญ่</span>
+                  </div>
                   <div>
                     <div class="link-card-title">🎯 Overlay เฉพาะคิวปัจจุบัน + คำถามใหญ่</div>
                     <div class="link-card-sub">อ่านชัดเต็มจอ ไม่แสดงคิวต่อ แนะนำสำหรับจอ Live</div>
@@ -1615,6 +1723,10 @@
                 </div>
 
                 <div class="link-card-item">
+                  <div class="link-preview-box" onclick="openOverlayPreview('/assets/previews/overlay.png', '✨ Overlay รวม (คิว + โหลในหน้าเดียว)', 'รองรับธีม Marmotto 3D Luxury, Pixar, Shinchan')">
+                    <img loading="lazy" src="/assets/previews/overlay.png" alt="Preview Overlay รวม" />
+                    <span class="link-preview-zoom">🔍 ดูภาพใหญ่</span>
+                  </div>
                   <div>
                     <div class="link-card-title">✨ Overlay รวม (คิว + โหลในหน้าเดียว)</div>
                     <div class="link-card-sub">รองรับธีม Marmotto 3D Luxury, Pixar, Shinchan</div>
@@ -1627,6 +1739,10 @@
                 </div>
 
                 <div class="link-card-item">
+                  <div class="link-preview-box" onclick="openOverlayPreview('/assets/previews/overlay-queue.png', '📋 Overlay เฉพาะคิว (แสดงคำถาม + คิวถัดไป)', 'แยกส่วนคิวออกจากโหลของขวัญเพื่อจัดวางอิสระ')">
+                    <img loading="lazy" src="/assets/previews/overlay-queue.png" alt="Preview Overlay เฉพาะคิว" />
+                    <span class="link-preview-zoom">🔍 ดูภาพใหญ่</span>
+                  </div>
                   <div>
                     <div class="link-card-title">📋 Overlay เฉพาะคิว (แสดงคำถาม + คิวถัดไป)</div>
                     <div class="link-card-sub">แยกส่วนคิวออกจากโหลของขวัญเพื่อจัดวางอิสระ</div>
@@ -1639,6 +1755,10 @@
                 </div>
 
                 <div class="link-card-item">
+                  <div class="link-preview-box" onclick="openOverlayPreview('/assets/previews/overlay-queue-list.png', '📑 Overlay ดูรายการคิว (แยกที่มา + ของขวัญ)', 'แสดงรายชื่อคิวทั้งหมด ชื่อของขวัญ และจำนวน')">
+                    <img loading="lazy" src="/assets/previews/overlay-queue-list.png" alt="Preview Overlay ดูรายการคิว" />
+                    <span class="link-preview-zoom">🔍 ดูภาพใหญ่</span>
+                  </div>
                   <div>
                     <div class="link-card-title">📑 Overlay ดูรายการคิว (แยกที่มา + ของขวัญ)</div>
                     <div class="link-card-sub">แสดงรายชื่อคิวทั้งหมด ชื่อของขวัญ และจำนวน</div>
@@ -1654,6 +1774,10 @@
               <!-- Group 2: Gift Jar & Alerts -->
               <div class="link-group is-hidden" data-link-cat="alerts">
                 <div class="link-card-item featured">
+                  <div class="link-preview-box" onclick="openOverlayPreview('/assets/previews/overlay-gift-alert.png', '💎 Overlay แจ้งเตือนของขวัญสไตล์ TikFinity', 'รูปโปรไฟล์ + ชื่อ 3D + เอฟเฟกต์เพชรกระจาย')">
+                    <img loading="lazy" src="/assets/previews/overlay-gift-alert.png" alt="Preview Overlay แจ้งเตือนของขวัญ TikFinity" />
+                    <span class="link-preview-zoom">🔍 ดูภาพใหญ่</span>
+                  </div>
                   <div>
                     <div class="link-card-title">💎 Overlay แจ้งเตือนของขวัญสไตล์ TikFinity</div>
                     <div class="link-card-sub">รูปโปรไฟล์ + ชื่อ 3D + เอฟเฟกต์เพชรกระจาย</div>
@@ -1666,6 +1790,10 @@
                 </div>
 
                 <div class="link-card-item">
+                  <div class="link-preview-box" onclick="openOverlayPreview('/assets/previews/overlay-jar.png', '🏺 Overlay เฉพาะโหลของขวัญ + Top คนให้', 'ของขวัญตกใส่โหล + ตารางอันดับผู้ส่งสูงสุด')">
+                    <img loading="lazy" src="/assets/previews/overlay-jar.png" alt="Preview Overlay โหลของขวัญ" />
+                    <span class="link-preview-zoom">🔍 ดูภาพใหญ่</span>
+                  </div>
                   <div>
                     <div class="link-card-title">🏺 Overlay เฉพาะโหลของขวัญ + Top คนให้</div>
                     <div class="link-card-sub">ของขวัญตกใส่โหล + ตารางอันดับผู้ส่งสูงสุด</div>
@@ -1681,6 +1809,10 @@
               <!-- Group 3: 3D Mascot & Seasonal Animations -->
               <div class="link-group is-hidden" data-link-cat="anim">
                 <div class="link-card-item featured">
+                  <div class="link-preview-box" onclick="openOverlayPreview('/assets/previews/overlay-marmotto-gifts.png', '🎁🐾 Overlay มามอทโตะ + ของขวัญ 3D', 'มาสคอต 3D + เอฟเฟกต์ของขวัญทุกแบบใน TikTok')">
+                    <img loading="lazy" src="/assets/previews/overlay-marmotto-gifts.png" alt="Preview Overlay มามอทโตะ + ของขวัญ 3D" />
+                    <span class="link-preview-zoom">🔍 ดูภาพใหญ่</span>
+                  </div>
                   <div>
                     <div class="link-card-title">🎁🐾 Overlay มามอทโตะ + ของขวัญ 3D</div>
                     <div class="link-card-sub">มาสคอต 3D + เอฟเฟกต์ของขวัญทุกแบบใน TikTok</div>
@@ -1693,6 +1825,10 @@
                 </div>
 
                 <div class="link-card-item">
+                  <div class="link-preview-box" onclick="openOverlayPreview('/assets/previews/overlay-marmotto.png', '🐾 Overlay Animation มามอทโตะ', 'ขยับตามสถานะไลฟ์ + มองตามเมาส์ ลากย้ายได้')">
+                    <img loading="lazy" src="/assets/previews/overlay-marmotto.png" alt="Preview Overlay มามอทโตะ" />
+                    <span class="link-preview-zoom">🔍 ดูภาพใหญ่</span>
+                  </div>
                   <div>
                     <div class="link-card-title">🐾 Overlay Animation มามอทโตะ</div>
                     <div class="link-card-sub">ขยับตามสถานะไลฟ์ + มองตามเมาส์ ลากย้ายได้</div>
@@ -1705,6 +1841,10 @@
                 </div>
 
                 <div class="link-card-item">
+                  <div class="link-preview-box" onclick="openOverlayPreview('/assets/previews/overlay-christmas.png', '🎄 Overlay Christmas 3D Animation', 'สไตล์ Blender + เอลฟ์มามอทโตะ + ซานต้าขี่เลื่อน')">
+                    <img loading="lazy" src="/assets/previews/overlay-christmas.png" alt="Preview Overlay Christmas 3D" />
+                    <span class="link-preview-zoom">🔍 ดูภาพใหญ่</span>
+                  </div>
                   <div>
                     <div class="link-card-title">🎄 Overlay Christmas 3D Animation</div>
                     <div class="link-card-sub">สไตล์ Blender + เอลฟ์มามอทโตะ + ซานต้าขี่เลื่อน</div>
@@ -2424,6 +2564,21 @@
       <button type="button" id="marmottoToggleBtn" title="ซ่อน/แสดง มามอทโตะ" style="position:absolute; top:-6px; right:-6px; z-index:3; width:22px; height:22px; border-radius:50%; border:1px solid rgba(212,175,55,0.45); background:rgba(12,10,18,0.88); color:#f3d98b; font-size:11px; cursor:pointer; display:flex; align-items:center; justify-content:center;">–</button>
       <div id="dashMarmotto" role="img" aria-label="มามอทโตะ ARMKANGHORA" title="ลากเพื่อย้ายตำแหน่งได้อย่างอิสระ" style="--marmotto-width:118px; cursor:grab; touch-action:none; filter:drop-shadow(0 8px 16px rgba(0,0,0,0.55));"></div>
       <div id="marmottoStatusPill" style="margin-top:-6px; padding:2px 10px; border-radius:999px; background:rgba(12,10,18,0.88); border:1px solid rgba(212,175,55,0.38); color:#cbd5e1; font-size:10.5px; font-weight:600; white-space:nowrap;">✦ ยืนพัก</div>
+    </div>
+  </div>
+
+  <div class="preview-modal" id="previewModal" onclick="if(event.target===this) closeOverlayPreview()">
+    <div class="preview-modal-card">
+      <div class="preview-modal-head">
+        <div>
+          <div id="previewModalTitle" style="font-size:15.5px; font-weight:700; color:var(--gold-light);"></div>
+          <div id="previewModalSub" style="font-size:12px; color:var(--muted);"></div>
+        </div>
+        <button type="button" class="btn-ghost" onclick="closeOverlayPreview()" style="padding:6px 12px;">✕ ปิด</button>
+      </div>
+      <div class="preview-modal-img-wrap">
+        <img id="previewModalImg" src="" alt="Overlay Preview" />
+      </div>
     </div>
   </div>
 
@@ -3656,6 +3811,27 @@
         rightCol.style.display = (cat === 'queue') ? 'none' : 'flex';
       }
     }
+
+    function openOverlayPreview(src, title, sub) {
+      const modal = document.getElementById('previewModal');
+      const img = document.getElementById('previewModalImg');
+      const t = document.getElementById('previewModalTitle');
+      const s = document.getElementById('previewModalSub');
+      if (!modal || !img) return;
+      img.src = src;
+      if (t) t.textContent = title || 'ตัวอย่าง Overlay';
+      if (s) s.textContent = sub || '';
+      modal.classList.add('open');
+    }
+
+    function closeOverlayPreview() {
+      const modal = document.getElementById('previewModal');
+      if (modal) modal.classList.remove('open');
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeOverlayPreview();
+    });
 
     function switchLinkCat(cat) {
       document.querySelectorAll('#overlayLinksNav .link-cat-btn').forEach((btn) => {
