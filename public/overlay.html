@@ -9,7 +9,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Mali:wght@500;700&family=Mitr:wght@400;500;600;700&family=Noto+Serif+Thai:wght@500;700&family=Prompt:wght@600;700;800&display=swap"
     rel="stylesheet" />
+  <link rel="stylesheet" href="/marmotto/marmotto.css" />
+  <link rel="preload" as="image" href="/marmotto/assets/marmotto-spritesheet.webp" />
   <script src="/socket.io/socket.io.js"></script>
+  <script src="/marmotto/marmotto.js"></script>
   <script src="/voice-player.js"></script>
   <style>
     * {
@@ -2858,6 +2861,394 @@
       max-width: 720px;
     }
 
+    /* ==========================================================
+       THEME: ARMKANGHORA MARMOTTO (3D LUXURY ASTRO + ANIMATIONS)
+       ========================================================== */
+    .mto-only { display: none !important; }
+    body[data-theme="marmotto"] .mto-only { display: block !important; }
+    body[data-theme="marmotto"] .mto-flex { display: flex !important; }
+    body[data-theme="marmotto"] .mm-only,
+    body[data-theme="marmotto"] .marmot-mascot,
+    body[data-theme="marmotto"] .mm-jar-companion-row,
+    body[data-theme="marmotto"] .jar-sticker { display: none !important; }
+
+    body[data-theme="marmotto"] {
+      --mto-gold: #D4AF37;
+      --mto-gold-hi: #F7E3A1;
+      --mto-gold-deep: #9B7420;
+      --mto-bg: rgba(10, 10, 18, 0.92);
+      --mto-surface: rgba(20, 18, 32, 0.88);
+      font-family: 'Prompt', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body[data-theme="marmotto"] .widget,
+    body[data-theme="marmotto"] .jar-panel {
+      position: relative;
+      background:
+        radial-gradient(120% 90% at 88% 8%, rgba(212, 175, 55, 0.16) 0%, transparent 52%),
+        radial-gradient(90% 80% at 10% 95%, rgba(124, 92, 210, 0.14) 0%, transparent 55%),
+        linear-gradient(165deg, rgba(16, 15, 26, 0.95) 0%, rgba(8, 8, 14, 0.96) 100%);
+      border: 1.5px solid rgba(212, 175, 55, 0.52);
+      border-radius: 22px;
+      box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.65),
+        0 0 28px rgba(212, 175, 55, 0.12),
+        inset 0 1px 0 rgba(247, 227, 161, 0.28);
+      overflow: visible;
+    }
+
+    body[data-theme="marmotto"] .widget {
+      margin-top: 0;
+      padding: 18px 18px 18px;
+    }
+
+    /* Animated Gold Shimmer Sweep & Floating Stardust Layer */
+    .mto-fx-clip {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .mto-sheen {
+      position: absolute;
+      top: -30%;
+      left: -65%;
+      width: 48%;
+      height: 160%;
+      background: linear-gradient(105deg, transparent 20%, rgba(247, 227, 161, 0.11) 50%, transparent 80%);
+      transform: skewX(-18deg);
+      animation: mtoSheenSweep 5.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    .mto-star {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #F7E3A1;
+      box-shadow: 0 0 8px 2px rgba(212, 175, 55, 0.65);
+      opacity: 0;
+      animation: mtoDustFloat 5.5s ease-in-out infinite;
+    }
+    .mto-star.s1 { left: 12%; bottom: 10%; animation-delay: 0s; }
+    .mto-star.s2 { left: 38%; bottom: 18%; width: 3px; height: 3px; animation-delay: 1.4s; animation-duration: 6.2s; }
+    .mto-star.s3 { left: 72%; bottom: 8%; animation-delay: 2.6s; animation-duration: 5.0s; }
+    .mto-star.s4 { left: 88%; bottom: 26%; width: 3px; height: 3px; animation-delay: 3.8s; animation-duration: 6.8s; }
+
+    body[data-theme="marmotto"] .sections-grid,
+    body[data-theme="marmotto"] .jar-panel > .header,
+    body[data-theme="marmotto"] .jar-content-grid {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Header */
+    body[data-theme="marmotto"] .header {
+      border-bottom: 1px solid rgba(212, 175, 55, 0.26);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+    body[data-theme="marmotto"] .title {
+      font-family: 'Cinzel', 'Prompt', serif;
+      font-size: clamp(14px, 2.3vw, 17px);
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      background: linear-gradient(90deg, #F7E3A1 0%, #D4AF37 52%, #FFF3C4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 6px rgba(212, 175, 55, 0.28));
+    }
+    body[data-theme="marmotto"] .count-pill {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.22), rgba(212, 175, 55, 0.08));
+      color: #F7E3A1;
+      border: 1px solid rgba(212, 175, 55, 0.55);
+      box-shadow: 0 0 12px rgba(212, 175, 55, 0.18);
+      padding: 3px 11px;
+    }
+
+    /* Real 3D Marmotto Queue Actor (perched cleanly inside top-right of Current Queue Card) */
+    .mto-queue-actor {
+      position: absolute;
+      right: 8px;
+      top: 4px;
+      z-index: 8;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+    }
+    .mto-aura {
+      position: absolute;
+      bottom: 4px;
+      width: 106px;
+      height: 106px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(212, 175, 55, 0.42) 0%, rgba(212, 175, 55, 0.1) 52%, transparent 74%);
+      opacity: 0.58;
+      transform: scale(0.92);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      animation: mtoAuraPulse 3.6s ease-in-out infinite;
+    }
+    .mto-queue-actor.is-burst .mto-aura,
+    .mto-jar-actor.is-burst .mto-aura {
+      opacity: 1;
+      transform: scale(1.22);
+      background: radial-gradient(circle, rgba(255, 224, 115, 0.72) 0%, rgba(212, 175, 55, 0.24) 55%, transparent 76%);
+    }
+    #mtoQueueSprite {
+      position: relative;
+      z-index: 2;
+      --marmotto-width: 104px;
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.6));
+      animation: mtoGentleFloat 3.8s ease-in-out infinite;
+    }
+    .mto-shadow {
+      width: 60px;
+      height: 11px;
+      margin-top: -10px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.55) 0%, transparent 72%);
+    }
+    .mto-bubble {
+      position: absolute;
+      bottom: calc(100% + 2px);
+      right: 0;
+      max-width: 240px;
+      padding: 6px 13px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(22, 18, 34, 0.96), rgba(12, 10, 20, 0.96));
+      border: 1.5px solid rgba(247, 227, 161, 0.78);
+      color: #FFF3C4;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 14px rgba(212, 175, 55, 0.24);
+      opacity: 0;
+      transform: translateY(8px) scale(0.88);
+      transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1.4, 0.36, 1);
+      z-index: 12;
+    }
+    .mto-bubble.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Current Queue Card (Marmotto Luxury Edition) */
+    body[data-theme="marmotto"] .current-card {
+      position: relative;
+      background:
+        radial-gradient(110% 100% at 95% 15%, rgba(212, 175, 55, 0.18) 0%, transparent 58%),
+        linear-gradient(145deg, rgba(28, 24, 44, 0.94) 0%, rgba(14, 13, 24, 0.96) 100%);
+      border: 1.5px solid rgba(212, 175, 55, 0.62);
+      border-radius: 16px;
+      padding: 14px 16px;
+      box-shadow:
+        0 10px 26px rgba(0, 0, 0, 0.48),
+        inset 0 1px 0 rgba(247, 227, 161, 0.24);
+    }
+    body[data-theme="marmotto"] #paidSection .current-card .current-meta {
+      padding-right: 112px;
+    }
+    body[data-theme="marmotto"] .current-card.pop-in {
+      animation: mtoCardIn 0.55s cubic-bezier(0.22, 1.28, 0.36, 1) both;
+    }
+    body[data-theme="marmotto"] .current-label {
+      color: #F7E3A1;
+      letter-spacing: 0.6px;
+    }
+    body[data-theme="marmotto"] .current-user {
+      color: #FFFFFF;
+      text-shadow: 0 2px 10px rgba(212, 175, 55, 0.22);
+    }
+    body[data-theme="marmotto"] .current-gift {
+      color: #F7E3A1;
+    }
+    body[data-theme="marmotto"] .current-note {
+      background: rgba(8, 9, 16, 0.92);
+      border: 2px solid rgba(212, 175, 55, 0.68);
+      color: #FFFDF7;
+      box-shadow: inset 0 1px 0 rgba(247, 227, 161, 0.14), 0 4px 14px rgba(0, 0, 0, 0.42);
+    }
+    body[data-theme="marmotto"] .empty-current {
+      color: #C7B99B;
+      font-weight: 600;
+      padding-right: 92px;
+    }
+
+    /* Waiting List Rows */
+    body[data-theme="marmotto"] .waiting-title {
+      color: #D4AF37;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    body[data-theme="marmotto"] .wait-row {
+      background: linear-gradient(135deg, rgba(24, 22, 38, 0.9), rgba(14, 14, 24, 0.92));
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      border-left: 3.5px solid #D4AF37;
+      border-radius: 13px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
+    }
+    body[data-theme="marmotto"] .wait-row.is-new {
+      animation: mtoRowEnter 0.65s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+      border-color: rgba(247, 227, 161, 0.78);
+    }
+    body[data-theme="marmotto"] .wait-idx {
+      color: #F7E3A1;
+    }
+    body[data-theme="marmotto"] .wait-name {
+      color: #FFFFFF;
+    }
+    body[data-theme="marmotto"] .wait-sub {
+      color: #F3D98B;
+    }
+    body[data-theme="marmotto"] .wait-note {
+      background: rgba(8, 9, 16, 0.88);
+      border: 1px solid rgba(212, 175, 55, 0.34);
+      color: #FFFDF7;
+    }
+    body[data-theme="marmotto"] .wait-empty-box {
+      border-color: rgba(212, 175, 55, 0.28);
+      background: rgba(20, 18, 32, 0.45);
+      color: #B8A98E;
+    }
+    body[data-theme="marmotto"] .more-text {
+      color: #F7E3A1;
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.2), rgba(20, 18, 32, 0.9));
+      border: 1.5px solid rgba(212, 175, 55, 0.6);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Luxury Crystal Gift Jar + 3D Marmotto Jar Guardian */
+    body[data-theme="marmotto"] .jar-rim {
+      background: linear-gradient(180deg, #F7E3A1 0%, #D4AF37 55%, #8F6718 100%);
+      border: 1.5px solid #FFF3C4;
+      box-shadow: 0 3px 10px rgba(212, 175, 55, 0.4);
+    }
+    body[data-theme="marmotto"] .jar-neck {
+      background: rgba(212, 175, 55, 0.16);
+      border-color: rgba(247, 227, 161, 0.45);
+    }
+    body[data-theme="marmotto"] .jar-body {
+      background: linear-gradient(180deg, rgba(25, 22, 40, 0.62) 0%, rgba(14, 12, 24, 0.84) 100%);
+      border: 2px solid rgba(247, 227, 161, 0.58);
+      box-shadow:
+        0 10px 26px rgba(0, 0, 0, 0.55),
+        inset 0 0 22px rgba(212, 175, 55, 0.14);
+    }
+    body[data-theme="marmotto"] .jar-body.jar-pulse {
+      border-color: #FFF3C4;
+      box-shadow:
+        0 0 26px rgba(247, 227, 161, 0.62),
+        inset 0 0 28px rgba(212, 175, 55, 0.36);
+    }
+    body[data-theme="marmotto"] .jar-liquid {
+      background: linear-gradient(180deg, rgba(247, 227, 161, 0.38) 0%, rgba(212, 175, 55, 0.52) 100%);
+      box-shadow: 0 -4px 16px rgba(212, 175, 55, 0.45);
+    }
+    body[data-theme="marmotto"] .jar-counter {
+      color: #F7E3A1;
+      background: rgba(212, 175, 55, 0.12);
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      border-radius: 999px;
+      padding: 3px 12px;
+      margin-top: 8px;
+    }
+    body[data-theme="marmotto"] .jar-last {
+      color: #D8CCB4;
+    }
+    body[data-theme="marmotto"] .jar-pop-tag {
+      background: linear-gradient(135deg, #2A2010, #14111E);
+      color: #FFF3C4;
+      border: 1.5px solid #F7E3A1;
+      box-shadow: 0 6px 18px rgba(212, 175, 55, 0.35);
+    }
+    body[data-theme="marmotto"] .jar-top-title {
+      color: #F7E3A1;
+      font-weight: 800;
+    }
+    body[data-theme="marmotto"] .jar-top-row {
+      background: rgba(24, 22, 38, 0.85);
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      color: #F5F5F7;
+    }
+    body[data-theme="marmotto"] .jar-top-coins {
+      color: #F7E3A1;
+    }
+    body[data-theme="marmotto"] .jar-top-empty {
+      color: #9A9080;
+    }
+
+    .mto-jar-ring {
+      position: absolute;
+      left: 50%;
+      top: 54%;
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(247, 227, 161, 0.85);
+      transform: translate(-50%, -50%) scale(0.5);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 6;
+    }
+    .mto-jar-ring.pulse {
+      animation: mtoJarRingPop 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .mto-jar-actor {
+      position: relative;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      margin-top: 10px;
+      min-height: 126px;
+      pointer-events: none;
+    }
+    #mtoJarSprite {
+      position: relative;
+      z-index: 2;
+      --marmotto-width: 122px;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55));
+      animation: mtoGentleFloat 4.2s ease-in-out infinite;
+    }
+
+    @keyframes mtoSheenSweep {
+      0%, 72% { left: -65%; opacity: 0; }
+      78% { opacity: 1; }
+      100% { left: 130%; opacity: 0; }
+    }
+    @keyframes mtoDustFloat {
+      0% { transform: translateY(0) scale(0.6); opacity: 0; }
+      30% { opacity: 0.85; }
+      80% { opacity: 0.45; }
+      100% { transform: translateY(-78px) scale(1.1); opacity: 0; }
+    }
+    @keyframes mtoGentleFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    @keyframes mtoAuraPulse {
+      0%, 100% { opacity: 0.48; transform: scale(0.92); }
+      50% { opacity: 0.78; transform: scale(1.04); }
+    }
+    @keyframes mtoCardIn {
+      0% { opacity: 0.25; transform: translateY(14px) scale(0.965); box-shadow: 0 0 36px rgba(247, 227, 161, 0.55); }
+      60% { opacity: 1; transform: translateY(-2px) scale(1.008); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes mtoRowEnter {
+      0% { opacity: 0; transform: translateX(-18px) scale(0.97); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes mtoJarRingPop {
+      0% { transform: translate(-50%, -50%) scale(0.45); opacity: 0.95; }
+      100% { transform: translate(-50%, -50%) scale(1.38); opacity: 0; }
+    }
+
     /* --- Reduced motion --- */
     @media (prefers-reduced-motion: reduce) {
 
@@ -2874,6 +3265,13 @@
 <body data-theme="default" data-layout="horizontal">
   <div class="overlay-layout">
     <div class="widget" id="widgetRoot">
+      <div class="mto-only mto-fx-clip" aria-hidden="true">
+        <div class="mto-sheen"></div>
+        <span class="mto-star s1"></span>
+        <span class="mto-star s2"></span>
+        <span class="mto-star s3"></span>
+        <span class="mto-star s4"></span>
+      </div>
       <img class="mm-only mm-mountains" src="/assets/marmot/mountains.png" alt="" />
       <img class="marmot-mascot marmot-peeker" id="mmPeekerImg" src="/assets/marmot/peeker.png" alt="" />
       <span class="mm-only mm-paws mm-paws-top" aria-hidden="true">🐾🐾</span>
@@ -2893,6 +3291,12 @@
               <div class="empty-current">รอคิวแรก... ส่งของขวัญหรือโอนจองคิวได้เลย!</div>
             </div>
             <img class="marmot-mascot mm-card-marmot" id="mmSittingImg" src="/assets/marmot/sitting.png" alt="" />
+            <div class="mto-only mto-flex mto-queue-actor" id="mtoQueueActor">
+              <div class="mto-bubble" id="mtoQueueBubble"></div>
+              <div class="mto-aura"></div>
+              <div id="mtoQueueSprite" role="img" aria-label="มามอทโตะ ARMKANGHORA"></div>
+              <div class="mto-shadow"></div>
+            </div>
           </div>
 
           <div class="waiting-title"><span class="tx-d">คิวถัดไป</span><span class="tx-sc">✏️ NEXT KIDS IN LINE</span>
@@ -2921,6 +3325,11 @@
     </div>
 
     <div class="jar-panel" id="giftJarPanel" style="display:none;">
+      <div class="mto-only mto-fx-clip" aria-hidden="true">
+        <div class="mto-sheen"></div>
+        <span class="mto-star s1"></span>
+        <span class="mto-star s3"></span>
+      </div>
       <img class="marmot-mascot marmot-sleeper" src="/assets/marmot/sleeper.png" alt="" />
       <span class="mm-only mm-zzz-float" aria-hidden="true">zZz</span>
       <div class="header">
@@ -2932,6 +3341,7 @@
         <div class="jar-visual-col">
           <div class="jar-stage">
             <div class="jar-pop-layer" id="jarPopLayer"></div>
+            <div class="mto-only mto-jar-ring" id="mtoJarRing"></div>
             <span class="jar-sticker s1">⭐</span>
             <span class="jar-sticker s2">🍭</span>
             <span class="jar-sticker s3">🧸</span>
@@ -2964,6 +3374,12 @@
               <img class="mm-react-sprite state-sleep" id="jarReactSprite" src="/assets/marmot/react-sleep.png" alt="" />
             </div>
             <img class="marmot-mascot marmot-guard" id="marmotGiftHolder" src="/assets/marmot/gift-holder.png" alt="" />
+          </div>
+          <div class="mto-only mto-flex mto-jar-actor" id="mtoJarActor">
+            <div class="mto-bubble" id="mtoJarBubble"></div>
+            <div class="mto-aura"></div>
+            <div id="mtoJarSprite" role="img" aria-label="มามอทโตะผู้พิทักษ์โหล"></div>
+            <div class="mto-shadow"></div>
           </div>
         </div>
       </div>
@@ -3033,7 +3449,7 @@
     }
 
     socket.on('state:update', (state) => {
-      const VALID_THEMES = ['default', 'pixar', 'shinchan', 'royal_arcane', 'marmot'];
+      const VALID_THEMES = ['default', 'pixar', 'shinchan', 'royal_arcane', 'marmot', 'marmotto'];
       const VALID_LAYOUTS = ['horizontal', 'vertical'];
       const VALID_NOTE_SIZES = ['normal', 'large', 'xlarge', 'xxlarge'];
       const qTheme = params.get('theme');
@@ -3045,6 +3461,7 @@
       document.body.dataset.theme = VALID_THEMES.includes(theme) ? theme : 'default';
       document.body.dataset.layout = VALID_LAYOUTS.includes(layout) ? layout : 'horizontal';
       document.body.dataset.noteSize = noteSize;
+      syncMarmottoThemeActors(state);
       const jarPanel = document.getElementById('giftJarPanel');
       if (jarPanel) {
         if (viewPart === 'jar') jarPanel.style.display = 'block';
@@ -3420,7 +3837,148 @@
 
       const totalCoins = (Number(gift.diamondCount) || 0) * repeat;
       triggerJarMarmotReaction(totalCoins);
+      triggerMarmottoGiftReaction(gift, totalCoins, repeat);
     });
+
+    // ==========================================================
+    // ARMKANGHORA Marmotto 3D Luxury Theme Actors & Animations
+    // ==========================================================
+    let mtoQueueBot = null;
+    let mtoJarBot = null;
+    let mtoQueueBase = 'idle';
+    let mtoQueueLockUntil = 0;
+    let mtoJarLockUntil = 0;
+    let mtoLastCurId = null;
+
+    function ensureMarmottoBots() {
+      if (!window.Marmotto) return;
+      if (!mtoQueueBot) {
+        const qEl = document.getElementById('mtoQueueSprite');
+        if (qEl) {
+          mtoQueueBot = new Marmotto(qEl, {
+            spriteUrl: '/marmotto/assets/marmotto-spritesheet.webp',
+            followPointer: false,
+          });
+          mtoQueueBot.play('idle');
+        }
+      }
+      if (!mtoJarBot) {
+        const jEl = document.getElementById('mtoJarSprite');
+        if (jEl) {
+          mtoJarBot = new Marmotto(jEl, {
+            spriteUrl: '/marmotto/assets/marmotto-spritesheet.webp',
+            followPointer: false,
+          });
+          mtoJarBot.play('idle');
+        }
+      }
+    }
+
+    function showMtoBubble(elId, text, ms = 3200) {
+      const el = document.getElementById(elId);
+      if (!el || !text) return;
+      el.textContent = text;
+      el.classList.add('show');
+      clearTimeout(el._hideTimer);
+      el._hideTimer = setTimeout(() => el.classList.remove('show'), ms);
+    }
+
+    function syncMarmottoThemeActors(state) {
+      if (document.body.dataset.theme !== 'marmotto') return;
+      ensureMarmottoBots();
+      if (!mtoQueueBot) return;
+
+      const cur = state?.current || state?.freeQueue?.current || null;
+      if (state?.isPaused) mtoQueueBase = 'review';
+      else if (cur) mtoQueueBase = cur.note ? 'running' : 'waiting';
+      else mtoQueueBase = 'idle';
+
+      const curId = cur ? cur.id : null;
+      if (curId && curId !== mtoLastCurId) {
+        mtoLastCurId = curId;
+        mtoQueueLockUntil = Date.now() + 1800;
+        const actorWrap = document.getElementById('mtoQueueActor');
+        if (actorWrap) {
+          actorWrap.classList.add('is-burst');
+          clearTimeout(actorWrap._bTimer);
+          actorWrap._bTimer = setTimeout(() => actorWrap.classList.remove('is-burst'), 1800);
+        }
+        showMtoBubble('mtoQueueBubble', `✦ ถึงคิว @${cur.uniqueId || cur.nickname}!`, 3400);
+        mtoQueueBot.play('waving', {
+          loop: false,
+          onEnd: () => {
+            mtoQueueLockUntil = 0;
+            mtoQueueBot.play(mtoQueueBase);
+          },
+        });
+        return;
+      }
+      mtoLastCurId = curId;
+
+      if (Date.now() >= mtoQueueLockUntil && mtoQueueBot.state !== mtoQueueBase) {
+        mtoQueueBot.play(mtoQueueBase);
+      }
+    }
+
+    function triggerMarmottoGiftReaction(gift, totalCoins, repeat) {
+      if (document.body.dataset.theme !== 'marmotto') return;
+      ensureMarmottoBots();
+
+      const sender = gift?.nickname || gift?.uniqueId || 'viewer';
+      const giftName = gift?.giftName || 'ของขวัญ';
+      const pose = totalCoins >= 10 ? 'jumping' : 'waving';
+
+      // Trigger golden shockwave ring on the crystal jar
+      const ring = document.getElementById('mtoJarRing');
+      if (ring) {
+        ring.classList.remove('pulse');
+        void ring.offsetWidth;
+        ring.classList.add('pulse');
+      }
+
+      // Queue Marmotto celebrates
+      if (mtoQueueBot) {
+        mtoQueueLockUntil = Date.now() + 2100;
+        const qActor = document.getElementById('mtoQueueActor');
+        if (qActor) {
+          qActor.classList.add('is-burst');
+          clearTimeout(qActor._bTimer);
+          qActor._bTimer = setTimeout(() => qActor.classList.remove('is-burst'), 2200);
+        }
+        showMtoBubble('mtoQueueBubble', `🎁 ขอบคุณ ${sender} (${giftName} x${repeat})!`, 3400);
+        mtoQueueBot.play(pose, {
+          loop: false,
+          onEnd: () => {
+            mtoQueueLockUntil = 0;
+            mtoQueueBot.play(mtoQueueBase);
+          },
+        });
+      }
+
+      // Jar Guardian Marmotto celebrates
+      if (mtoJarBot) {
+        mtoJarLockUntil = Date.now() + 2100;
+        const jActor = document.getElementById('mtoJarActor');
+        if (jActor) {
+          jActor.classList.add('is-burst');
+          clearTimeout(jActor._bTimer);
+          jActor._bTimer = setTimeout(() => jActor.classList.remove('is-burst'), 2200);
+        }
+        showMtoBubble('mtoJarBubble', totalCoins >= 100 ? `✨ สุดปัง!! +${totalCoins} 🪙` : `🎁 +${repeat} ${giftName}!`, 3200);
+        mtoJarBot.play(pose, {
+          loop: false,
+          onEnd: () => {
+            mtoJarLockUntil = 0;
+            mtoJarBot.play('idle');
+          },
+        });
+      }
+    }
+
+    if (params.get('theme') === 'marmotto') {
+      document.body.dataset.theme = 'marmotto';
+      ensureMarmottoBots();
+    }
 
     // ==========================================================
     // Marmot Multi-Frame Sprite Blinking & 5-Tier Gift Reactions

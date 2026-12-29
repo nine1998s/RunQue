@@ -41,7 +41,7 @@ const DEFAULT_SETTINGS = {
   overlayNoteSize: 'xlarge', // 'normal' | 'large' | 'xlarge' | 'xxlarge'
 };
 
-const VALID_OVERLAY_THEMES = ['default', 'pixar', 'shinchan', 'royal_arcane', 'marmot'];
+const VALID_OVERLAY_THEMES = ['default', 'pixar', 'shinchan', 'royal_arcane', 'marmot', 'marmotto'];
 const VALID_OVERLAY_LAYOUTS = ['horizontal', 'vertical'];
 const VALID_OVERLAY_NOTE_SIZES = ['normal', 'large', 'xlarge', 'xxlarge'];
 
