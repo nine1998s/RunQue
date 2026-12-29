@@ -935,6 +935,312 @@
       display: none;
       z-index: 999;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+
+    /* ================= SETTINGS REDESIGN (MOBILE / TABLET / DESKTOP) ================= */
+    .settings-shell {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .settings-subnav-wrap {
+      position: sticky;
+      top: 10px;
+      z-index: 30;
+      background: rgba(9, 10, 15, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-gold);
+      border-radius: 14px;
+      padding: 7px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    }
+
+    .settings-subnav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .settings-subnav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .settings-pill {
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .settings-pill:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .settings-pill.active {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.22), rgba(212, 175, 55, 0.08));
+      color: var(--gold-light);
+      border-color: var(--border-gold);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .settings-section {
+      display: block;
+    }
+
+    .settings-section.is-hidden {
+      display: none !important;
+    }
+
+    .settings-section .card {
+      margin-bottom: 0;
+    }
+
+    .api-keys-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .api-key-box {
+      padding: 14px;
+      border-radius: 13px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .api-key-box.gemini {
+      border-color: rgba(56, 189, 248, 0.32);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.06), var(--surface-2) 50%);
+    }
+
+    .api-key-box.eleven {
+      border-color: rgba(212, 175, 55, 0.34);
+      background: linear-gradient(180deg, rgba(212, 175, 55, 0.06), var(--surface-2) 50%);
+    }
+
+    .api-key-box.overlay {
+      border-color: rgba(16, 185, 129, 0.3);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.05), var(--surface-2) 50%);
+    }
+
+    .api-key-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .api-key-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .api-key-status {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .input-with-btn {
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .input-with-btn input {
+      flex: 1;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .settings-subbox {
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      min-width: 0;
+    }
+
+    .settings-subbox-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #7dd3fc;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .check-cluster {
+      display: flex;
+      gap: 12px 16px;
+      flex-wrap: wrap;
+    }
+
+    .profile-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .card-actions-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .field-inline-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    /* ================= RESPONSIVE BREAKPOINTS ================= */
+    @media (max-width: 1024px) {
+      .api-keys-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .profile-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 680px) {
+      html,
+      body {
+        overflow-x: hidden;
+        max-width: 100vw;
+      }
+      .shell {
+        padding: 12px 10px 72px;
+        width: 100%;
+        max-width: 100vw;
+        overflow-x: hidden;
+      }
+      .topbar {
+        padding: 12px;
+        border-radius: 14px;
+        max-width: 100%;
+      }
+      .brand {
+        min-width: 0;
+        flex: 1 1 100%;
+      }
+      .brand > div:last-child {
+        min-width: 0;
+      }
+      .brand h1 {
+        font-size: 15.5px;
+      }
+      .brand p {
+        word-break: break-word;
+      }
+      .connect-cluster {
+        width: 100%;
+      }
+      .connect-cluster input {
+        flex: 1 1 140px;
+        min-width: 0;
+        width: 100%;
+      }
+      .nav-row {
+        max-width: 100%;
+      }
+      .tabs {
+        width: 100%;
+        max-width: 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      .tabs::-webkit-scrollbar {
+        display: none;
+      }
+      .tab-btn {
+        flex-shrink: 0;
+        padding: 8px 13px;
+        font-size: 13px;
+      }
+      .settings-shell,
+      .settings-section,
+      .settings-subnav-wrap,
+      .card,
+      .settings-subbox,
+      .api-key-box {
+        min-width: 0;
+        max-width: 100%;
+      }
+      .card {
+        padding: 13px;
+        border-radius: 14px;
+      }
+      .card-header {
+        margin-bottom: 12px;
+        padding-bottom: 10px;
+      }
+      .card-title {
+        font-size: 14px;
+        flex-wrap: wrap;
+        line-height: 1.35;
+      }
+      .form-grid,
+      .api-keys-grid,
+      .profile-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .settings-subnav-wrap {
+        top: 6px;
+        padding: 5px;
+      }
+      .settings-pill {
+        padding: 8px 12px;
+        font-size: 12.5px;
+      }
+      input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+      select {
+        min-height: 40px;
+        font-size: 14px;
+        min-width: 0;
+        max-width: 100%;
+      }
+      .card-actions-bar button {
+        width: 100%;
+      }
     }
   </style>
 </head>
@@ -1259,490 +1565,591 @@
     </section>
 
     <!-- ======================================================
-         TAB 3: SYSTEM SETTINGS & FREE QUEUE SETTINGS (Settings-Only)
+         TAB 3: SYSTEM SETTINGS & API KEYS HUB (Mobile / Tablet / Desktop)
          ====================================================== -->
     <section class="tab-panel" id="panel-settings">
-      <div class="grid-two">
-        <!-- Main Queue & Overlay Settings -->
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">⚙️ ตั้งค่าเงื่อนไขคิว &amp; ธีม Overlay</div>
+      <div class="settings-shell">
+        <!-- Sticky Category Sub-Nav -->
+        <div class="settings-subnav-wrap">
+          <div class="settings-subnav" id="settingsSubNav" role="tablist" aria-label="หมวดหมู่การตั้งค่า">
+            <button type="button" class="settings-pill active" data-cat="all" onclick="switchSettingsCat('all')">✨ ทั้งหมด</button>
+            <button type="button" class="settings-pill" data-cat="keys" onclick="switchSettingsCat('keys')">🔑 API Keys &amp; Tokens</button>
+            <button type="button" class="settings-pill" data-cat="queue" onclick="switchSettingsCat('queue')">⚙️ คิว &amp; Overlay</button>
+            <button type="button" class="settings-pill" data-cat="combo" onclick="switchSettingsCat('combo')">🎯 คอมโบ &amp; คิวฟรี</button>
+            <button type="button" class="settings-pill" data-cat="voice" onclick="switchSettingsCat('voice')">🎙️ เสียงประกาศคิว</button>
+            <button type="button" class="settings-pill" data-cat="chattts" onclick="switchSettingsCat('chattts')">💬 อ่านแชทสด</button>
+            <button type="button" class="settings-pill" data-cat="profile" onclick="switchSettingsCat('profile')">👤 โปรไฟล์ห้อง</button>
           </div>
-          <form id="settingsForm">
-            <div class="form-grid">
-              <label class="field">
-                เหรียญขั้นต่ำ (Min Coins)
-                <input id="setMinCoins" type="number" min="0" value="1" />
-              </label>
-              <label class="field">
-                เฉพาะของขวัญ (คั่นด้วย , หรือเว้นว่าง)
-                <input id="setAllowedGifts" type="text" placeholder="เช่น Rose, Galaxy" />
-              </label>
-              <label class="field form-full">
-                การจัดลำดับคิว
-                <select id="setSortMode">
-                  <option value="gift_price">เรียงตามราคาของขวัญ (เหรียญมาก → น้อย)</option>
-                  <option value="transfer_price">เรียงตามราคาหลังบ้าน (ยอดโอนมาก → น้อย)</option>
-                  <option value="time">ไม่เรียงตามราคา (เรียงตามเวลาส่ง มาก่อนได้ก่อน)</option>
-                </select>
-              </label>
-            </div>
-
-            <label class="checkbox-row">
-              <input id="setCaptureChat" type="checkbox" checked />
-              ดึงคำถามจากแชทของคนส่งของขวัญอัตโนมัติ
-            </label>
-            <label class="checkbox-row">
-              <input id="setAllowDup" type="checkbox" checked />
-              อนุญาตให้คนเดิมเข้าคิวซ้ำได้
-            </label>
-            <label class="checkbox-row">
-              <input id="setAutoStart" type="checkbox" checked />
-              เริ่มคิวแรกอัตโนมัติเมื่อคิวปัจจุบันว่าง
-            </label>
-            <label class="checkbox-row">
-              <input id="setShowGiftJar" type="checkbox" checked />
-              แสดง Animation โหลแก้วรับของขวัญใน Overlay
-            </label>
-
-            <div class="form-grid" style="margin-top:12px;">
-              <label class="field">
-                ธีม Overlay
-                <select id="setOverlayTheme">
-                  <option value="default">🌙 Default (Dark Glass)</option>
-                  <option value="pixar">💡 Pixar (สดใส การ์ตูน 3D)</option>
-                  <option value="shinchan">🖍️ Crayon Shinchan (สีเทียน)</option>
-                  <option value="royal_arcane">👑 Royal Arcane (Luxury Fantasy)</option>
-                  <option value="marmot">🦫 Himalayan Marmot (Snow World)</option>
-                </select>
-              </label>
-              <label class="field">
-                การจัดวาง Overlay
-                <select id="setOverlayLayout">
-                  <option value="horizontal">↔️ แนวนอน (Horizontal)</option>
-                  <option value="vertical">↕️ แนวตั้ง (Vertical)</option>
-                </select>
-              </label>
-              <label class="field form-full">
-                ขนาดตัวอักษรคำถามใน Overlay (สำหรับ TikTok Live Studio)
-                <select id="setOverlayNoteSize">
-                  <option value="normal">ปกติ (24px)</option>
-                  <option value="large">ใหญ่ (30px)</option>
-                  <option value="xlarge">ใหญ่มาก — แนะนำสำหรับ TikTok Live Studio (36px)</option>
-                  <option value="xxlarge">ใหญ่พิเศษ จัมโบ้ (44px)</option>
-                </select>
-              </label>
-            </div>
-            <div style="font-size:12px; color:var(--muted); margin-bottom:12px;">
-              ทางลัดใน OBS: เติม <code>?theme=marmot&amp;layout=vertical</code> ท้ายลิงก์ Overlay เพื่อบังคับธีมเฉพาะแหล่งภาพนั้น
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="submit" class="btn-gold">บันทึกการตั้งค่า</button>
-              <button type="button" class="btn-red" id="resetJarBtn">🗑️ Reset ของขวัญในโหล</button>
-            </div>
-          </form>
         </div>
 
-        <!-- Free Queue Settings ONLY (Items are monitored in Unified Queue tab!) -->
-        <div class="card" id="freeQueueCard" style="border-color: rgba(16, 185, 129, 0.35);">
-          <div class="card-header">
-            <div class="card-title">
-              🆓 ตั้งค่าระบบคิวฟรี (คนละ 1 ครั้ง/Live)
-              <span class="badge" id="freeStatusBadge">ปิดอยู่</span>
-            </div>
-            <button class="btn-green" id="toggleFreeBtn">▶ เปิดคิวฟรี</button>
-          </div>
-
-          <p style="font-size:12.5px; color:var(--muted); margin-bottom:14px;">
-            รายการคิวฟรีทั้งหมดจะไปแสดงรวมอยู่ในแท็บ <b style="color:var(--gold-light);">📋 มอนิเตอร์คิว</b> เพื่อความสะดวกในการดูแลคิวทั้งหมดในหน้าเดียว
-          </p>
-
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin-bottom:16px;">
-            <label class="field" style="flex:1; min-width:200px;">
-              คำสั่งแชทสำหรับจองคิวฟรี (คั่นด้วย ,)
-              <input id="freeKeywordInput" type="text" value="!คิว, ขอคิว, คิวฟรี" />
-            </label>
-            <button class="btn-gold" id="saveFreeSettingsBtn">บันทึกคำสั่ง</button>
-          </div>
-
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); margin-bottom:16px;">
-            <span style="font-size:13px; color:var(--text-soft);">คิวฟรีที่กำลังรออยู่ตอนนี้: <b id="freeWaitingCount" style="color:#34d399;">0</b> คิว</span>
-            <button class="btn-ghost" id="clearFreeWaitingBtn" style="padding:5px 11px; font-size:12px;">ล้างเฉพาะคิวฟรีที่รอ</button>
-          </div>
-
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <b style="font-size:13.5px; color:var(--text);">รายชื่อที่ใช้สิทธิ์คิวฟรีแล้วในไลฟ์นี้ (<span id="freeUsedCount">0</span> คน)</b>
-            <button class="btn-red" id="resetFreeUsedBtn" style="padding:5px 10px; font-size:12px;">เริ่ม Live ใหม่ (ล้างรายชื่อ)</button>
-          </div>
-          <div class="log-list" id="freeUsedList" style="max-height:240px;"></div>
-        </div>
-
-        <!-- Combo Gift Rules Card (e.g., Heart Me + Whale = Queue) -->
-        <div class="card card-gold" style="grid-column: 1 / -1;" id="comboRulesCard">
-          <div class="card-header">
-            <div class="card-title">
-              🎯 เงื่อนไขคอมโบของขวัญเข้าคิว (เช่น ใจส้ม + วาฬ = เข้าคิว)
-              <span class="badge" id="comboRulesCount">0 เงื่อนไข</span>
-            </div>
-            <button type="button" class="btn-ghost" id="resetComboProgressBtn" style="padding:5px 11px; font-size:12px;">🔄 รีเซ็ตยอดสะสมคอมโบ</button>
-          </div>
-          <p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">
-            เมื่อคนดูส่งของขวัญครบตามชุดที่กำหนด ระบบจะนำเข้าคิวให้อัตโนมัติ (ใช้ได้แม้ตั้งขั้นต่ำเหรียญสูงกว่าของขวัญชิ้นย่อย)
-          </p>
-
-          <form id="addComboRuleForm" style="padding:12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border); margin-bottom:14px;">
-            <div class="form-grid" style="margin-bottom:8px;">
-              <label class="field form-full">
-                ชื่อคอมโบ (แสดงในคิว)
-                <input id="comboRuleName" type="text" placeholder="เช่น ชุดใจส้ม + วาฬ (ดูดวงพิเศษ)" required />
-              </label>
-            </div>
-            <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">รายการของขวัญที่ต้องส่งให้ครบ:</div>
-            <div id="comboReqRows" style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;"></div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="btn-ghost" id="addComboReqRowBtn" style="padding:6px 12px; font-size:12.5px;">+ เพิ่มของขวัญในชุด</button>
-              <button type="submit" class="btn-gold">💾 สร้างเงื่อนไขคอมโบ</button>
-            </div>
-          </form>
-
-          <div id="comboRulesList" style="display:flex; flex-direction:column; gap:8px;"></div>
-        </div>
-
-        <!-- Voice Announcer Settings (3 Modes: Free Browser TTS / Gemini 2.5 TTS / ElevenLabs BYOK) -->
-        <div class="card card-gold" style="grid-column: 1 / -1;" id="voiceSettingsCard">
-          <div class="card-header">
-            <div class="card-title">
-              🎙️ เสียงประกาศคิวถัดไป (เมื่อกดจบคิว &amp; รันคิวถัดไป)
-              <span class="badge" id="voiceStatusBadge">ปิดอยู่</span>
-            </div>
-            <span style="font-size:12px; color:var(--muted);">สลับโหมดเสียงได้ทันทีระหว่างไลฟ์ • แยก API Key ของใครของมัน</span>
-          </div>
-
-          <form id="voiceForm">
-            <div style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:14px;">
-              <label style="display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:600; color:var(--gold-light); cursor:pointer;">
-                <input id="voiceEnabled" type="checkbox" style="width:auto;" />
-                เปิดใช้งานเสียงประกาศคิวอัตโนมัติ
-              </label>
-              <label style="display:flex; align-items:center; gap:7px; font-size:13px; color:var(--text-soft); cursor:pointer;">
-                <input id="voicePlayDashboard" type="checkbox" checked style="width:auto;" />
-                เล่นเสียงที่หน้า Admin
-              </label>
-              <label style="display:flex; align-items:center; gap:7px; font-size:13px; color:var(--text-soft); cursor:pointer;">
-                <input id="voicePlayOverlay" type="checkbox" checked style="width:auto;" />
-                เล่นเสียงที่ Overlay (TikTok LIVE Studio)
-              </label>
-              <label style="display:flex; align-items:center; gap:7px; font-size:13px; color:var(--text-soft); cursor:pointer;">
-                <input id="voiceChime" type="checkbox" checked style="width:auto;" />
-                เสียงกระดิ่งนำ
-              </label>
-              <label style="display:flex; align-items:center; gap:7px; font-size:13px; color:#34d399; font-weight:600; cursor:pointer;">
-                <input id="voiceIncludeNote" type="checkbox" checked style="width:auto;" />
-                อ่านคำถามของลูกค้าด้วย (ถ้ามี)
-              </label>
-              <label style="display:flex; align-items:center; gap:7px; font-size:13px; color:var(--text-soft); cursor:pointer;">
-                <input id="voiceRandomVoice" type="checkbox" style="width:auto;" />
-                🎲 สุ่มเสียง (Random Voice)
-              </label>
-            </div>
-
-            <div class="form-grid">
-              <label class="field">
-                เลือกระบบเสียง (สลับได้ตลอดเวลา)
-                <select id="voiceProvider">
-                  <option value="google_free">🆓 เสียงไทยออนไลน์ฟรี (MP3 ไม่จำกัด 200–300+ คิว/ไลฟ์ — แนะนำ)</option>
-                  <option value="browser">🆓 เสียงในเครื่องฟรี (Browser Web Speech)</option>
-                  <option value="gemini_live">⚡ Gemini Live Native Audio (ไม่จำกัดคิว/วัน)</option>
-                  <option value="gemini">✨ Gemini 2.5 Flash TTS (100 คิว/วัน)</option>
-                  <option value="elevenlabs">🎙️ ElevenLabs Voice Clone (ใส่ API Key ของตัวเอง)</option>
-                </select>
-              </label>
-              <label class="field">
-                ความดังเสียง (<span id="voiceVolumeVal">100%</span>)
-                <input id="voiceVolume" type="range" min="0.1" max="1" step="0.05" value="1" />
-              </label>
-
-              <label class="field form-full">
-                ข้อความประกาศคิวของขวัญ (ตัวแปร: <code>{user}</code>, <code>{gift}</code>, <code>{count}</code>, <code>{note}</code>)
-                <input id="voiceTemplate" type="text" value="คิวต่อไป!! คุณ{user} ส่ง{gift} {count} ชิ้น มาแล้วจ้าาา!" />
-              </label>
-              <label class="field">
-                ข้อความประกาศคิวโอนแพ็กเกจ (<code>{user}</code>, <code>{package}</code>, <code>{price}</code>)
-                <input id="voiceTransferTemplate" type="text" value="คิวต่อไป!! คุณ{user} แพ็กเกจ{package} {price} บาท เชิญเลยครับ!" />
-              </label>
-              <label class="field">
-                ข้อความประกาศคิวฟรี (<code>{user}</code>)
-                <input id="voiceFreeTemplate" type="text" value="คิวฟรีต่อไป!! คุณ{user} เชิญเลยจ้าาา!" />
-              </label>
-            </div>
-
-            <!-- Provider Panel 1: Free Browser TTS -->
-            <div id="voicePanelBrowser" style="margin-top:12px; padding:12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border);">
-              <div style="font-size:12.5px; font-weight:700; color:#38bdf8; margin-bottom:8px;">🆓 ตั้งค่าเสียงฟรี (Browser Thai TTS)</div>
-              <div class="form-grid" style="margin-bottom:0;">
-                <label class="field">
-                  ความเร็วการพูด (0.6 – 1.6)
-                  <input id="voiceBrowserRate" type="number" min="0.6" max="1.6" step="0.05" value="1.08" />
-                </label>
-                <label class="field">
-                  ความสูงของเสียง / โทนร่าเริง (0.5 – 1.8)
-                  <input id="voiceBrowserPitch" type="number" min="0.5" max="1.8" step="0.05" value="1.15" />
-                </label>
+        <!-- 1. TOP PRIORITY: API KEYS & TOKENS HUB -->
+        <div class="settings-section" data-settings-cat="keys">
+          <div class="card card-gold" id="apiKeysCard">
+            <div class="card-header">
+              <div class="card-title">
+                🔑 ศูนย์รวม API Keys &amp; Tokens
+                <span class="badge">BYOK · แยกบัญชีของใครของมัน</span>
               </div>
+              <button type="button" class="btn-ghost" onclick="switchTab('payment')" style="padding:5px 11px; font-size:12px;">💳 ไปหน้าตั้งค่า Slip API Key</button>
             </div>
+            <p style="font-size:12.5px; color:var(--muted); margin-bottom:14px;">
+              ใส่คีย์ครั้งเดียวที่ด้านบนนี้ ระบบจะนำไปใช้ร่วมกันทั้ง <b style="color:var(--text);">🎙️ เสียงประกาศคิว</b> และ <b style="color:var(--text);">💬 อ่านแชทสด</b> โดยอัตโนมัติ (ปลอดภัยเฉพาะบัญชีของคุณ)
+            </p>
 
-            <!-- Provider Panel 2: Gemini TTS / Live (BYOK per user) -->
-            <div id="voicePanelGemini" style="display:none; margin-top:12px; padding:12px; border-radius:12px; background:var(--surface-2); border:1px solid rgba(56,189,248,0.35);">
-              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
-                <span style="font-size:12.5px; font-weight:700; color:#38bdf8;">✨ ตั้งค่า Gemini Voice (ใช้ API Key ของคุณเอง)</span>
-                <div style="display:flex; align-items:center; gap:8px;">
-                  <span id="geminiKeyStatus" style="font-size:11.5px; color:var(--muted);"></span>
-                  <button type="button" id="clearGeminiKeyBtn" class="btn-red" style="display:none; padding:2px 8px; font-size:11px;">ลบ Key</button>
+            <form id="apiKeysForm">
+              <div class="api-keys-grid">
+                <!-- Gemini API Key -->
+                <div class="api-key-box gemini">
+                  <div class="api-key-head">
+                    <div class="api-key-title" style="color:#7dd3fc;">✨ Gemini API Key</div>
+                    <button type="button" id="clearGeminiKeyBtn" class="btn-red" style="display:none; padding:3px 9px; font-size:11px;">🗑️ ลบ Key</button>
+                  </div>
+                  <div id="geminiKeyStatus" class="api-key-status"></div>
+                  <label class="field">
+                    <span>API Key (เว้นว่างไว้หากใช้คีย์เดิม)</span>
+                    <div class="input-with-btn">
+                      <input id="voiceGeminiApiKey" type="password" placeholder="AIzaSy... (รับฟรีที่ aistudio.google.com)" autocomplete="off" />
+                      <button type="button" class="btn-ghost" onclick="toggleSecretInput('voiceGeminiApiKey', this)" style="padding:6px 10px; font-size:12px;" title="แสดง/ซ่อนคีย์">👁️</button>
+                    </div>
+                  </label>
+                  <div style="font-size:11.5px; color:var(--muted);">ใช้สำหรับโหมด Gemini Live (ไม่จำกัดคิว) และ Gemini 2.5 Flash TTS</div>
+                </div>
+
+                <!-- ElevenLabs API Key & Voice ID -->
+                <div class="api-key-box eleven">
+                  <div class="api-key-head">
+                    <div class="api-key-title" style="color:var(--gold-light);">🎙️ ElevenLabs Key &amp; Voice</div>
+                    <button type="button" id="clearElevenKeyBtn" class="btn-red" style="display:none; padding:3px 9px; font-size:11px;">🗑️ ลบ Key</button>
+                  </div>
+                  <div id="elevenKeyStatus" class="api-key-status"></div>
+                  <label class="field">
+                    <span>ElevenLabs API Key (เว้นว่างไว้หากใช้คีย์เดิม)</span>
+                    <div class="input-with-btn">
+                      <input id="voiceElevenApiKey" type="password" placeholder="sk_... (เฉพาะบัญชีของคุณ)" autocomplete="off" />
+                      <button type="button" class="btn-ghost" onclick="toggleSecretInput('voiceElevenApiKey', this)" style="padding:6px 10px; font-size:12px;" title="แสดง/ซ่อนคีย์">👁️</button>
+                    </div>
+                  </label>
+                  <label class="field">
+                    <span>Voice ID (รหัสเสียงโคลน)</span>
+                    <input id="voiceElevenVoiceId" type="text" placeholder="เช่น 21m00Tcm4TlvDq8ikWAM" />
+                  </label>
+                </div>
+
+                <!-- Overlay Secret Key / Room Token -->
+                <div class="api-key-box overlay">
+                  <div class="api-key-head">
+                    <div class="api-key-title" style="color:#34d399;">🔐 Overlay Secret Key</div>
+                    <span class="badge" style="color:#34d399;">OBS / Live Studio</span>
+                  </div>
+                  <div class="api-key-status">คีย์ลับสำหรับแยกลิงก์ Overlay ของห้องคุณออกจากผู้ใช้งานคนอื่น</div>
+                  <label class="field">
+                    <span>Room Overlay Token</span>
+                    <div class="input-with-btn">
+                      <input id="profOverlayKey" type="text" readonly style="font-family:ui-monospace,monospace; font-size:12px; color:var(--gold-light);" />
+                      <button type="button" class="btn-cyan" id="copyOverlayKeyBtn" style="padding:6px 10px; font-size:12px;">📋 คัดลอก</button>
+                    </div>
+                  </label>
+                  <div style="display:flex; justify-content:flex-end;">
+                    <button type="button" class="btn-red" id="rotateKeyBtn" style="padding:5px 11px; font-size:11.5px;">🔄 รีเซ็ต Overlay Key ใหม่</button>
+                  </div>
                 </div>
               </div>
-              <div class="form-grid" style="margin-bottom:0;">
+
+              <div class="card-actions-bar">
+                <button type="submit" class="btn-gold" id="saveApiKeysBtn">💾 บันทึก API Keys ทั้งหมด</button>
+                <span id="apiKeysSaveMsg" style="font-size:12px; color:var(--muted);">คีย์จะถูกเข้ารหัสเก็บแยกเฉพาะห้องของคุณ ไม่แชร์กับผู้อื่น</span>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- 2. QUEUE & OVERLAY SETTINGS -->
+        <div class="settings-section" data-settings-cat="queue">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">⚙️ ตั้งค่าเงื่อนไขคิว &amp; ธีม Overlay</div>
+            </div>
+            <form id="settingsForm">
+              <div class="grid-two" style="gap:14px;">
+                <div class="settings-subbox">
+                  <div class="settings-subbox-title">📋 เงื่อนไขการเข้าคิว &amp; ลำดับคิว</div>
+                  <div class="form-grid">
+                    <label class="field">
+                      <span>เหรียญขั้นต่ำ (Min Coins)</span>
+                      <input id="setMinCoins" type="number" min="0" value="1" />
+                    </label>
+                    <label class="field">
+                      <span>เฉพาะของขวัญ (คั่นด้วย , หรือเว้นว่าง)</span>
+                      <input id="setAllowedGifts" type="text" placeholder="เช่น Rose, Galaxy" />
+                    </label>
+                    <label class="field form-full">
+                      <span>การจัดลำดับคิว</span>
+                      <select id="setSortMode">
+                        <option value="gift_price">เรียงตามราคาของขวัญ (เหรียญมาก → น้อย)</option>
+                        <option value="transfer_price">เรียงตามราคาหลังบ้าน (ยอดโอนมาก → น้อย)</option>
+                        <option value="time">ไม่เรียงตามราคา (เรียงตามเวลาส่ง มาก่อนได้ก่อน)</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <label class="checkbox-row">
+                    <input id="setCaptureChat" type="checkbox" checked />
+                    ดึงคำถามจากแชทของคนส่งของขวัญอัตโนมัติ
+                  </label>
+                  <label class="checkbox-row">
+                    <input id="setAllowDup" type="checkbox" checked />
+                    อนุญาตให้คนเดิมเข้าคิวซ้ำได้
+                  </label>
+                  <label class="checkbox-row">
+                    <input id="setAutoStart" type="checkbox" checked />
+                    เริ่มคิวแรกอัตโนมัติเมื่อคิวปัจจุบันว่าง
+                  </label>
+                  <label class="checkbox-row" style="margin-bottom:0;">
+                    <input id="setShowGiftJar" type="checkbox" checked />
+                    แสดง Animation โหลแก้วรับของขวัญใน Overlay
+                  </label>
+                </div>
+
+                <div class="settings-subbox">
+                  <div class="settings-subbox-title">🎨 รูปแบบและขนาดตัวอักษร Overlay</div>
+                  <div class="form-grid">
+                    <label class="field">
+                      <span>ธีม Overlay</span>
+                      <select id="setOverlayTheme">
+                        <option value="default">🌙 Default (Dark Glass)</option>
+                        <option value="pixar">💡 Pixar (สดใส การ์ตูน 3D)</option>
+                        <option value="shinchan">🖍️ Crayon Shinchan (สีเทียน)</option>
+                        <option value="royal_arcane">👑 Royal Arcane (Luxury Fantasy)</option>
+                        <option value="marmot">🦫 Himalayan Marmot (Snow World)</option>
+                      </select>
+                    </label>
+                    <label class="field">
+                      <span>การจัดวาง Overlay</span>
+                      <select id="setOverlayLayout">
+                        <option value="horizontal">↔️ แนวนอน (Horizontal)</option>
+                        <option value="vertical">↕️ แนวตั้ง (Vertical)</option>
+                      </select>
+                    </label>
+                    <label class="field form-full">
+                      <span>ขนาดตัวอักษรคำถามใน Overlay (สำหรับ TikTok Live Studio)</span>
+                      <select id="setOverlayNoteSize">
+                        <option value="normal">ปกติ (24px)</option>
+                        <option value="large">ใหญ่ (30px)</option>
+                        <option value="xlarge">ใหญ่มาก — แนะนำสำหรับ TikTok Live Studio (36px)</option>
+                        <option value="xxlarge">ใหญ่พิเศษ จัมโบ้ (44px)</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div style="font-size:12px; color:var(--muted); line-height:1.5;">
+                    💡 ทางลัดใน OBS: เติม <code>?theme=marmot&amp;layout=vertical</code> ท้ายลิงก์ Overlay เพื่อบังคับธีมเฉพาะแหล่งภาพนั้น
+                  </div>
+                </div>
+              </div>
+
+              <div class="card-actions-bar">
+                <div style="display:flex; gap:8px; flex-wrap:wrap; width:100%;">
+                  <button type="submit" class="btn-gold">💾 บันทึกการตั้งค่าคิว &amp; Overlay</button>
+                  <button type="button" class="btn-red" id="resetJarBtn">🗑️ Reset ของขวัญในโหล</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- 3. COMBO GIFT RULES & FREE QUEUE -->
+        <div class="settings-section" data-settings-cat="combo">
+          <div class="grid-two">
+            <!-- Free Queue Settings -->
+            <div class="card" id="freeQueueCard" style="border-color: rgba(16, 185, 129, 0.35);">
+              <div class="card-header">
+                <div class="card-title">
+                  🆓 ระบบคิวฟรี (คนละ 1 ครั้ง/Live)
+                  <span class="badge" id="freeStatusBadge">ปิดอยู่</span>
+                </div>
+                <button class="btn-green" id="toggleFreeBtn">▶ เปิดคิวฟรี</button>
+              </div>
+
+              <p style="font-size:12.5px; color:var(--muted); margin-bottom:14px;">
+                รายการคิวฟรีทั้งหมดจะแสดงรวมในแท็บ <b style="color:var(--gold-light);">📋 มอนิเตอร์คิว</b> เพื่อดูแลคิวทั้งหมดในหน้าเดียว
+              </p>
+
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin-bottom:14px;">
+                <label class="field" style="flex:1; min-width:180px;">
+                  <span>คำสั่งแชทสำหรับจองคิวฟรี (คั่นด้วย ,)</span>
+                  <input id="freeKeywordInput" type="text" value="!คิว, ขอคิว, คิวฟรี" />
+                </label>
+                <button class="btn-gold" id="saveFreeSettingsBtn">บันทึกคำสั่ง</button>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); margin-bottom:14px;">
+                <span style="font-size:13px; color:var(--text-soft);">คิวฟรีที่กำลังรอ: <b id="freeWaitingCount" style="color:#34d399;">0</b> คิว</span>
+                <button class="btn-ghost" id="clearFreeWaitingBtn" style="padding:5px 11px; font-size:12px;">ล้างเฉพาะคิวฟรีที่รอ</button>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                <b style="font-size:13px; color:var(--text);">ใช้สิทธิ์แล้วในไลฟ์นี้ (<span id="freeUsedCount">0</span> คน)</b>
+                <button class="btn-red" id="resetFreeUsedBtn" style="padding:5px 10px; font-size:12px;">เริ่ม Live ใหม่ (ล้างรายชื่อ)</button>
+              </div>
+              <div class="log-list" id="freeUsedList" style="max-height:220px;"></div>
+            </div>
+
+            <!-- Combo Gift Rules Card -->
+            <div class="card card-gold" id="comboRulesCard">
+              <div class="card-header">
+                <div class="card-title">
+                  🎯 คอมโบของขวัญเข้าคิว
+                  <span class="badge" id="comboRulesCount">0 เงื่อนไข</span>
+                </div>
+                <button type="button" class="btn-ghost" id="resetComboProgressBtn" style="padding:5px 11px; font-size:12px;">🔄 รีเซ็ตยอดสะสม</button>
+              </div>
+              <p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">
+                เมื่อคนดูส่งของขวัญครบชุดที่กำหนด (เช่น ใจส้ม + วาฬ) ระบบจะนำเข้าคิวให้อัตโนมัติ
+              </p>
+
+              <form id="addComboRuleForm" class="settings-subbox" style="margin-bottom:12px;">
+                <div class="form-grid" style="margin-bottom:8px;">
+                  <label class="field form-full">
+                    <span>ชื่อคอมโบ (แสดงในคิว)</span>
+                    <input id="comboRuleName" type="text" placeholder="เช่น ชุดใจส้ม + วาฬ (ดูดวงพิเศษ)" required />
+                  </label>
+                </div>
+                <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">รายการของขวัญที่ต้องส่งให้ครบ:</div>
+                <div id="comboReqRows" style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;"></div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="btn-ghost" id="addComboReqRowBtn" style="padding:6px 12px; font-size:12.5px;">+ เพิ่มของขวัญในชุด</button>
+                  <button type="submit" class="btn-gold">💾 สร้างเงื่อนไขคอมโบ</button>
+                </div>
+              </form>
+
+              <div id="comboRulesList" style="display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. VOICE QUEUE ANNOUNCER -->
+        <div class="settings-section" data-settings-cat="voice">
+          <div class="card card-gold" id="voiceSettingsCard">
+            <div class="card-header">
+              <div class="card-title">
+                🎙️ เสียงประกาศคิวถัดไป (เมื่อกดจบคิว &amp; รันคิวถัดไป)
+                <span class="badge" id="voiceStatusBadge">ปิดอยู่</span>
+              </div>
+              <button type="button" class="btn-ghost" onclick="switchSettingsCat('keys')" style="padding:5px 11px; font-size:12px;">🔑 จัดการ API Key ด้านบน</button>
+            </div>
+
+            <form id="voiceForm">
+              <div class="check-cluster" style="margin-bottom:14px;">
+                <label style="display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:600; color:var(--gold-light); cursor:pointer;">
+                  <input id="voiceEnabled" type="checkbox" style="width:auto;" />
+                  เปิดใช้งานเสียงประกาศคิวอัตโนมัติ
+                </label>
+                <label style="display:flex; align-items:center; gap:7px; font-size:13px; color:var(--text-soft); cursor:pointer;">
+                  <input id="voicePlayDashboard" type="checkbox" checked style="width:auto;" />
+                  เล่นเสียงที่หน้า Admin
+                </label>
+                <label style="display:flex; align-items:center; gap:7px; font-size:13px; color:var(--text-soft); cursor:pointer;">
+                  <input id="voicePlayOverlay" type="checkbox" checked style="width:auto;" />
+                  เล่นเสียงที่ Overlay
+                </label>
+                <label style="display:flex; align-items:center; gap:7px; font-size:13px; color:var(--text-soft); cursor:pointer;">
+                  <input id="voiceChime" type="checkbox" checked style="width:auto;" />
+                  เสียงกระดิ่งนำ
+                </label>
+                <label style="display:flex; align-items:center; gap:7px; font-size:13px; color:#34d399; font-weight:600; cursor:pointer;">
+                  <input id="voiceIncludeNote" type="checkbox" checked style="width:auto;" />
+                  อ่านคำถามลูกค้าด้วย (ถ้ามี)
+                </label>
+                <label style="display:flex; align-items:center; gap:7px; font-size:13px; color:var(--text-soft); cursor:pointer;">
+                  <input id="voiceRandomVoice" type="checkbox" style="width:auto;" />
+                  🎲 สุ่มเสียง (Random Voice)
+                </label>
+              </div>
+
+              <div class="form-grid">
                 <label class="field">
-                  เลือกโทนเสียง Gemini
-                  <select id="voiceGeminiVoice">
-                    <option value="Puck">Puck (ขี้เล่น มีพลัง — แนะนำ)</option>
-                    <option value="Kore">Kore (สดใส ชัดเจน)</option>
-                    <option value="Aoede">Aoede (นุ่มนวล เป็นกันเอง)</option>
-                    <option value="Fenrir">Fenrir (เสียงเข้ม ทรงพลัง)</option>
-                    <option value="Charon">Charon (ทุ้ม สุขุม)</option>
-                    <option value="Leda">Leda (หวาน ร่าเริง)</option>
-                    <option value="Zephyr">Zephyr (โปร่ง สบายๆ)</option>
-                    <option value="Orus">Orus (หนักแน่น ชัดถ้อยชัดคำ)</option>
+                  <span>เลือกระบบเสียง (สลับได้ตลอดเวลา)</span>
+                  <select id="voiceProvider">
+                    <option value="google_free">🆓 เสียงไทยออนไลน์ฟรี (MP3 ไม่จำกัด 200–300+ คิว/ไลฟ์ — แนะนำ)</option>
+                    <option value="browser">🆓 เสียงในเครื่องฟรี (Browser Web Speech)</option>
+                    <option value="gemini_live">⚡ Gemini Live Native Audio (ไม่จำกัดคิว/วัน · ใช้คีย์ด้านบน)</option>
+                    <option value="gemini">✨ Gemini 2.5 Flash TTS (100 คิว/วัน · ใช้คีย์ด้านบน)</option>
+                    <option value="elevenlabs">🎙️ ElevenLabs Voice Clone (ใช้คีย์ด้านบน)</option>
                   </select>
                 </label>
                 <label class="field">
-                  Gemini API Key ของคุณ (เว้นว่างไว้หากใช้คีย์เดิม)
-                  <input id="voiceGeminiApiKey" type="password" placeholder="AIzaSy... (รับฟรีที่ aistudio.google.com)" autocomplete="off" />
+                  <span class="field-inline-label"><span>ความดังเสียง</span><b id="voiceVolumeVal" style="color:var(--gold-light);">100%</b></span>
+                  <input id="voiceVolume" type="range" min="0.1" max="1" step="0.05" value="1" />
                 </label>
+
                 <label class="field form-full">
-                  คำสั่งอารมณ์ / สไตล์การตะโกน (Style Prompt)
-                  <input id="voiceGeminiStylePrompt" type="text" value="พูดด้วยน้ำเสียงตะโกนเชียร์สุดตื่นเต้น สนุกสนาน มีพลัง เหมือนพิธีกรไลฟ์สด TikTok" />
+                  <span>ข้อความประกาศคิวของขวัญ (ตัวแปร: <code>{user}</code>, <code>{gift}</code>, <code>{count}</code>, <code>{note}</code>)</span>
+                  <input id="voiceTemplate" type="text" value="คิวต่อไป!! คุณ{user} ส่ง{gift} {count} ชิ้น มาแล้วจ้าาา!" />
+                </label>
+                <label class="field">
+                  <span>ข้อความประกาศคิวโอนแพ็กเกจ (<code>{user}</code>, <code>{package}</code>, <code>{price}</code>)</span>
+                  <input id="voiceTransferTemplate" type="text" value="คิวต่อไป!! คุณ{user} แพ็กเกจ{package} {price} บาท เชิญเลยครับ!" />
+                </label>
+                <label class="field">
+                  <span>ข้อความประกาศคิวฟรี (<code>{user}</code>)</span>
+                  <input id="voiceFreeTemplate" type="text" value="คิวฟรีต่อไป!! คุณ{user} เชิญเลยจ้าาา!" />
                 </label>
               </div>
-            </div>
 
-            <!-- Provider Panel 3: ElevenLabs Voice Clone (BYOK) -->
-            <div id="voicePanelElevenLabs" style="display:none; margin-top:12px; padding:12px; border-radius:12px; background:var(--surface-2); border:1px solid rgba(212,175,55,0.4);">
-              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
-                <span style="font-size:12.5px; font-weight:700; color:var(--gold-light);">🎙️ ตั้งค่า ElevenLabs Voice Clone (API Key ของคุณเอง)</span>
-                <span id="elevenKeyStatus" style="font-size:11.5px; color:var(--muted);"></span>
-              </div>
-              <div class="form-grid" style="margin-bottom:0;">
-                <label class="field">
-                  ElevenLabs API Key ของคุณ (เว้นว่างไว้หากใช้คีย์เดิม)
-                  <input id="voiceElevenApiKey" type="password" placeholder="sk_... (เฉพาะบัญชีของคุณ)" autocomplete="off" />
-                </label>
-                <label class="field">
-                  Voice ID (รหัสเสียงโคลนจาก ElevenLabs)
-                  <input id="voiceElevenVoiceId" type="text" placeholder="เช่น 21m00Tcm4TlvDq8ikWAM" />
-                </label>
-                <label class="field">
-                  Stability (ต่ำ = อารมณ์เยอะ/ตะโกนมันส์, แนะนำ 0.35–0.45)
-                  <input id="voiceElevenStability" type="number" min="0" max="1" step="0.05" value="0.4" />
-                </label>
-                <label class="field">
-                  Style Exaggeration (สูง = น้ำเสียงชัดขึ้น, แนะนำ 0.6–0.8)
-                  <input id="voiceElevenStyle" type="number" min="0" max="1" step="0.05" value="0.7" />
-                </label>
-              </div>
-            </div>
-
-            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; align-items:center;">
-              <button type="submit" class="btn-gold">💾 บันทึกการตั้งค่าเสียง</button>
-              <button type="button" class="btn-cyan" id="testVoiceBtn">🔊 ทดสอบฟังเสียงทันที</button>
-              <span id="voiceTestStatus" style="font-size:12.5px; color:var(--muted);"></span>
-            </div>
-          </form>
-        </div>
-
-        <!-- Live Chat TTS (TikFinity 5-Section Design) -->
-        <div class="card card-gold" style="grid-column: 1 / -1;" id="chatTtsCard">
-          <div class="card-header">
-            <div class="card-title">
-              💬 อ่านแชทสดอัตโนมัติ (Live Chat TTS — สไตล์ TikFinity)
-              <span class="badge" id="chatTtsBadge">ปิดอยู่</span>
-            </div>
-            <button type="button" class="btn-ghost" onclick="window.RunQueVoicePlayer?.stopAll()" style="padding:5px 11px; font-size:12px;">🔇 หยุดเสียงที่กำลังอ่าน</button>
-          </div>
-
-          <form id="chatTtsForm">
-            <div class="grid-two" style="gap:14px;">
-              <!-- 1. General Settings -->
-              <div style="padding:14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border);">
-                <div style="font-size:13.5px; font-weight:700; color:#7dd3fc; margin-bottom:10px;">1. General Settings</div>
-                <label style="display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:700; color:var(--gold-light); margin-bottom:10px; cursor:pointer;">
-                  <input id="ctEnabled" type="checkbox" style="width:auto;" />
-                  เปิดใช้งานอ่านแชทสด (Enabled)
-                </label>
-                <div class="form-grid" style="margin-bottom:8px;">
+              <!-- Provider Panel 1: Free Browser / Online TTS -->
+              <div id="voicePanelBrowser" class="settings-subbox" style="margin-top:12px;">
+                <div class="settings-subbox-title">🆓 ปรับโทนเสียงฟรี (Speed &amp; Pitch)</div>
+                <div class="form-grid" style="margin-bottom:0;">
                   <label class="field">
-                    ภาษา (Language)
-                    <select id="ctLanguage">
-                      <option value="th">🇹🇭 ไทย (ประเทศไทย)</option>
-                      <option value="en">🇺🇸 English (US)</option>
-                    </select>
+                    <span>ความเร็วการพูด (0.6 – 1.6)</span>
+                    <input id="voiceBrowserRate" type="number" min="0.6" max="1.6" step="0.05" value="1.08" />
                   </label>
                   <label class="field">
-                    ระบบเสียง (Voice Engine)
-                    <select id="ctProvider">
-                      <option value="google_free">🆓 เสียงไทยออนไลน์ฟรี (MP3 ไม่จำกัด)</option>
-                      <option value="browser">🆓 เสียงในเครื่อง (Browser)</option>
-                      <option value="gemini_live">⚡ Gemini Live (Unlimited — BYOK)</option>
-                      <option value="gemini">✨ Gemini 2.5 Flash TTS (BYOK)</option>
-                      <option value="elevenlabs">🎙️ ElevenLabs Clone (BYOK)</option>
-                    </select>
+                    <span>ความสูงของเสียง / โทนร่าเริง (0.5 – 1.8)</span>
+                    <input id="voiceBrowserPitch" type="number" min="0.5" max="1.8" step="0.05" value="1.15" />
                   </label>
+                </div>
+              </div>
+
+              <!-- Provider Panel 2: Gemini Voice Options (API Key managed in Top Hub) -->
+              <div id="voicePanelGemini" class="settings-subbox" style="display:none; margin-top:12px; border-color:rgba(56,189,248,0.35);">
+                <div class="settings-subbox-title">
+                  <span>✨ โทนเสียง &amp; สไตล์ Gemini Voice</span>
+                  <span style="font-size:11.5px; color:var(--muted); font-weight:500;">ใช้ Gemini API Key จากกล่องด้านบน</span>
+                </div>
+                <div class="form-grid" style="margin-bottom:0;">
                   <label class="field">
-                    โทนเสียง (Voice)
-                    <select id="ctVoice">
-                      <option value="Puck">Puck (ขี้เล่น มีพลัง)</option>
-                      <option value="Kore">Kore (สดใส)</option>
-                      <option value="Aoede">Aoede (นุ่มนวล)</option>
-                      <option value="Fenrir">Fenrir (เข้ม ทรงพลัง)</option>
+                    <span>เลือกโทนเสียง Gemini</span>
+                    <select id="voiceGeminiVoice">
+                      <option value="Puck">Puck (ขี้เล่น มีพลัง — แนะนำ)</option>
+                      <option value="Kore">Kore (สดใส ชัดเจน)</option>
+                      <option value="Aoede">Aoede (นุ่มนวล เป็นกันเอง)</option>
+                      <option value="Fenrir">Fenrir (เสียงเข้ม ทรงพลัง)</option>
                       <option value="Charon">Charon (ทุ้ม สุขุม)</option>
-                      <option value="Leda">Leda (ร่าเริง)</option>
+                      <option value="Leda">Leda (หวาน ร่าเริง)</option>
                       <option value="Zephyr">Zephyr (โปร่ง สบายๆ)</option>
-                      <option value="Orus">Orus (หนักแน่น)</option>
+                      <option value="Orus">Orus (หนักแน่น ชัดถ้อยชัดคำ)</option>
                     </select>
                   </label>
                   <label class="field">
-                    ความดัง (<span id="ctVolumeVal">100%</span>)
-                    <input id="ctVolume" type="range" min="0.1" max="1" step="0.05" value="1" />
+                    <span>คำสั่งอารมณ์ / สไตล์การตะโกน (Style Prompt)</span>
+                    <input id="voiceGeminiStylePrompt" type="text" value="พูดด้วยน้ำเสียงตะโกนเชียร์สุดตื่นเต้น สนุกสนาน มีพลัง เหมือนพิธีกรไลฟ์สด TikTok" />
+                  </label>
+                </div>
+              </div>
+
+              <!-- Provider Panel 3: ElevenLabs Voice Tuning (API Key & Voice ID managed in Top Hub) -->
+              <div id="voicePanelElevenLabs" class="settings-subbox" style="display:none; margin-top:12px; border-color:rgba(212,175,55,0.4);">
+                <div class="settings-subbox-title" style="color:var(--gold-light);">
+                  <span>🎙️ ปรับแต่งอารมณ์เสียง ElevenLabs</span>
+                  <span style="font-size:11.5px; color:var(--muted); font-weight:500;">ใช้ API Key &amp; Voice ID จากกล่องด้านบน</span>
+                </div>
+                <div class="form-grid" style="margin-bottom:0;">
+                  <label class="field">
+                    <span>Stability (ต่ำ = อารมณ์เยอะ/ตะโกนมันส์, แนะนำ 0.35–0.45)</span>
+                    <input id="voiceElevenStability" type="number" min="0" max="1" step="0.05" value="0.4" />
                   </label>
                   <label class="field">
-                    ความเร็ว (Speed: 0.6–1.6)
-                    <input id="ctRate" type="number" min="0.6" max="1.6" step="0.05" value="1.08" />
+                    <span>Style Exaggeration (สูง = น้ำเสียงชัดขึ้น, แนะนำ 0.6–0.8)</span>
+                    <input id="voiceElevenStyle" type="number" min="0" max="1" step="0.05" value="0.7" />
                   </label>
-                  <label class="field">
-                    ความสูงเสียง (Pitch: 0.5–1.8)
-                    <input id="ctPitch" type="number" min="0.5" max="1.8" step="0.05" value="1.12" />
-                  </label>
-                </div>
-                <div style="display:flex; gap:12px; flex-wrap:wrap; font-size:12.5px; color:var(--text-soft);">
-                  <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input id="ctRandomVoice" type="checkbox" style="width:auto;" /> Random Voice</label>
-                  <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input id="ctReadSender" type="checkbox" checked style="width:auto;" /> อ่านชื่อคนพูดด้วย</label>
-                  <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input id="ctPlayDash" type="checkbox" checked style="width:auto;" /> ออกหน้า Admin</label>
-                  <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input id="ctPlayOverlay" type="checkbox" style="width:auto;" /> ออกหน้า Overlay</label>
                 </div>
               </div>
 
-              <!-- 2. Allowed Users -->
-              <div style="padding:14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border);">
-                <div style="font-size:13.5px; font-weight:700; color:#7dd3fc; margin-bottom:10px;">2. Allowed Users (คัดกรองสิทธิ์คนดู)</div>
-                <div style="display:flex; flex-direction:column; gap:7px; font-size:13px;">
-                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--gold-light); font-weight:600;">
-                    <input id="ctAllowAll" type="checkbox" checked style="width:auto;" /> All Users (อ่านทุกคน)
-                  </label>
-                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                    <input id="ctAllowFollowers" type="checkbox" checked style="width:auto;" /> Followers (ผู้ติดตามช่อง)
-                  </label>
-                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                    <input id="ctAllowSubscribers" type="checkbox" checked style="width:auto;" /> Super Fans / Subscribers
-                  </label>
-                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                    <input id="ctAllowModerators" type="checkbox" checked style="width:auto;" /> Moderators (แอดมินช่อง)
-                  </label>
-                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                      <input id="ctAllowTeam" type="checkbox" checked style="width:auto;" /> Team Members ขั้นต่ำ Lv.
-                    </label>
-                    <input id="ctMinTeamLevel" type="number" min="1" value="1" style="width:66px; padding:4px 8px;" />
-                  </div>
-                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                      <input id="ctAllowTopGifters" type="checkbox" checked style="width:auto;" /> Top Gifters อันดับ Top
-                    </label>
-                    <input id="ctTopGifterLimit" type="number" min="1" max="50" value="3" style="width:66px; padding:4px 8px;" />
-                  </div>
-                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                    <input id="ctAllowCustomList" type="checkbox" checked style="width:auto;" /> Allowed Users from list:
-                  </label>
-                  <input id="ctAllowedUsers" type="text" placeholder="เช่น @nong_fern, @mint_th (คั่นด้วย ,)" style="font-size:12.5px;" />
+              <div class="card-actions-bar">
+                <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                  <button type="submit" class="btn-gold">💾 บันทึกการตั้งค่าเสียง</button>
+                  <button type="button" class="btn-cyan" id="testVoiceBtn">🔊 ทดสอบฟังเสียงทันที</button>
                 </div>
+                <span id="voiceTestStatus" style="font-size:12.5px; color:var(--muted);"></span>
               </div>
-
-              <!-- 3. Comment Types -->
-              <div style="padding:14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border);">
-                <div style="font-size:13.5px; font-weight:700; color:#7dd3fc; margin-bottom:10px;">3. Comment Types (รูปแบบข้อความที่จะอ่าน)</div>
-                <div style="display:flex; flex-direction:column; gap:8px; font-size:13px;">
-                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                    <input type="radio" name="ctCommentMode" value="any" checked style="width:auto;" /> Any comment (อ่านทุกข้อความ)
-                  </label>
-                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                    <input type="radio" name="ctCommentMode" value="dot" style="width:auto;" /> Comments starting with dot (.)
-                  </label>
-                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                    <input type="radio" name="ctCommentMode" value="slash" style="width:auto;" /> Comments starting with slash (/)
-                  </label>
-                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                      <input type="radio" name="ctCommentMode" value="command" style="width:auto;" /> Comments starting with Command:
-                    </label>
-                    <input id="ctCommandPrefix" type="text" value="!tts" style="width:95px; padding:4px 8px;" />
-                  </div>
-                </div>
-              </div>
-
-              <!-- 4. Special Users + 5. Voice Tester -->
-              <div style="padding:14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border);">
-                <div style="font-size:13.5px; font-weight:700; color:#7dd3fc; margin-bottom:8px;">4. Special Users &amp; 5. Voice Tester</div>
-                <label class="field" style="margin-bottom:8px;">
-                  🚫 รายชื่อที่บล็อกไม่ให้อ่านแชท (คั่นด้วย ,)
-                  <input id="ctBlockedUsers" type="text" placeholder="เช่น @spam_user1, @troll99" />
-                </label>
-                <label class="field" style="margin-bottom:10px;">
-                  🎙️ เสียงประจำตัวรายบุคคล (รูปแบบ: <code>username=VoiceName</code> บรรทัดละ 1 คน)
-                  <textarea id="ctCustomVoices" rows="2" placeholder="boss_live=Fenrir&#10;mint_th=Aoede" style="width:100%; background:var(--surface-3); color:var(--text); border:1px solid var(--border); border-radius:9px; padding:7px 10px; font-family:inherit; font-size:12.5px;"></textarea>
-                </label>
-                <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">5. Voice Tester (ทดสอบพิมพ์ข้อความแล้วฟังเสียง):</div>
-                <div style="display:flex; gap:8px;">
-                  <input id="ctTesterInput" type="text" value="สวัสดีครับ ทดสอบเสียงอ่านแชทสด TikTok!" style="flex:1;" />
-                  <button type="button" class="btn-cyan" id="ctTesterPlayBtn" style="white-space:nowrap;">▶ Play</button>
-                </div>
-              </div>
-            </div>
-
-            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; align-items:center;">
-              <button type="submit" class="btn-gold">💾 บันทึกการตั้งค่าอ่านแชทสด</button>
-              <span id="ctStatusMsg" style="font-size:12.5px; color:var(--muted);"></span>
-            </div>
-          </form>
+            </form>
+          </div>
         </div>
 
-        <!-- Streamer Profile & Multi-Tenant Room Key -->
-        <div class="card card-gold" style="grid-column: 1 / -1;">
-          <div class="card-header">
-            <div class="card-title">👤 โปรไฟล์ TikToker &amp; คีย์ห้อง (Multi-Tenant)</div>
-            <span class="badge" id="profPlanBadge">PLAN: FREE</span>
-          </div>
-          <form id="profileForm">
-            <div class="form-grid">
-              <label class="field">
-                ชื่อที่แสดง (Display Name)
-                <input id="profDisplayName" type="text" placeholder="เช่น แม่หมอมิ้นท์" />
-              </label>
-              <label class="field">
-                ชื่อลิงก์หน้าโอนเงิน (/pay/slug)
-                <input id="profSlug" type="text" placeholder="mint_th" />
-              </label>
-              <label class="field">
-                ช่อง TikTok ประจำ (@username)
-                <input id="profTiktok" type="text" placeholder="@mint_th" />
-              </label>
-              <label class="field">
-                Overlay Secret Key (ใช้แยกห้องใน OBS)
-                <div style="display:flex; gap:6px;">
-                  <input id="profOverlayKey" type="text" readonly style="flex:1; font-family:ui-monospace,monospace; font-size:12px; color:var(--gold-light);" />
-                  <button type="button" class="btn-red" id="rotateKeyBtn" style="padding:7px 12px; font-size:12px;">🔄 รีเซ็ต Key</button>
-                </div>
-              </label>
+        <!-- 5. LIVE CHAT TTS (TikFinity 5-Section Design) -->
+        <div class="settings-section" data-settings-cat="chattts">
+          <div class="card card-gold" id="chatTtsCard">
+            <div class="card-header">
+              <div class="card-title">
+                💬 อ่านแชทสดอัตโนมัติ (Live Chat TTS — สไตล์ TikFinity)
+                <span class="badge" id="chatTtsBadge">ปิดอยู่</span>
+              </div>
+              <button type="button" class="btn-ghost" onclick="window.RunQueVoicePlayer?.stopAll()" style="padding:5px 11px; font-size:12px;">🔇 หยุดเสียงที่กำลังอ่าน</button>
             </div>
-            <button type="submit" class="btn-gold">บันทึกโปรไฟล์ห้อง</button>
-          </form>
+
+            <form id="chatTtsForm">
+              <div class="grid-two" style="gap:14px;">
+                <!-- 1. General Settings -->
+                <div class="settings-subbox">
+                  <div class="settings-subbox-title">1. General Settings</div>
+                  <label style="display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:700; color:var(--gold-light); margin-bottom:10px; cursor:pointer;">
+                    <input id="ctEnabled" type="checkbox" style="width:auto;" />
+                    เปิดใช้งานอ่านแชทสด (Enabled)
+                  </label>
+                  <div class="form-grid" style="margin-bottom:10px;">
+                    <label class="field">
+                      <span>ภาษา (Language)</span>
+                      <select id="ctLanguage">
+                        <option value="th">🇹🇭 ไทย (ประเทศไทย)</option>
+                        <option value="en">🇺🇸 English (US)</option>
+                      </select>
+                    </label>
+                    <label class="field">
+                      <span>ระบบเสียง (Voice Engine)</span>
+                      <select id="ctProvider">
+                        <option value="google_free">🆓 เสียงไทยออนไลน์ฟรี (MP3 ไม่จำกัด)</option>
+                        <option value="browser">🆓 เสียงในเครื่อง (Browser)</option>
+                        <option value="gemini_live">⚡ Gemini Live (Unlimited — ใช้คีย์ด้านบน)</option>
+                        <option value="gemini">✨ Gemini 2.5 Flash TTS (ใช้คีย์ด้านบน)</option>
+                        <option value="elevenlabs">🎙️ ElevenLabs Clone (ใช้คีย์ด้านบน)</option>
+                      </select>
+                    </label>
+                    <label class="field">
+                      <span>โทนเสียง (Voice)</span>
+                      <select id="ctVoice">
+                        <option value="Puck">Puck (ขี้เล่น มีพลัง)</option>
+                        <option value="Kore">Kore (สดใส)</option>
+                        <option value="Aoede">Aoede (นุ่มนวล)</option>
+                        <option value="Fenrir">Fenrir (เข้ม ทรงพลัง)</option>
+                        <option value="Charon">Charon (ทุ้ม สุขุม)</option>
+                        <option value="Leda">Leda (ร่าเริง)</option>
+                        <option value="Zephyr">Zephyr (โปร่ง สบายๆ)</option>
+                        <option value="Orus">Orus (หนักแน่น)</option>
+                      </select>
+                    </label>
+                    <label class="field">
+                      <span class="field-inline-label"><span>ความดัง</span><b id="ctVolumeVal" style="color:var(--gold-light);">100%</b></span>
+                      <input id="ctVolume" type="range" min="0.1" max="1" step="0.05" value="1" />
+                    </label>
+                    <label class="field">
+                      <span>ความเร็ว (Speed: 0.6–1.6)</span>
+                      <input id="ctRate" type="number" min="0.6" max="1.6" step="0.05" value="1.08" />
+                    </label>
+                    <label class="field">
+                      <span>ความสูงเสียง (Pitch: 0.5–1.8)</span>
+                      <input id="ctPitch" type="number" min="0.5" max="1.8" step="0.05" value="1.12" />
+                    </label>
+                  </div>
+                  <div class="check-cluster" style="font-size:12.5px; color:var(--text-soft);">
+                    <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input id="ctRandomVoice" type="checkbox" style="width:auto;" /> Random Voice</label>
+                    <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input id="ctReadSender" type="checkbox" checked style="width:auto;" /> อ่านชื่อคนพูดด้วย</label>
+                    <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input id="ctPlayDash" type="checkbox" checked style="width:auto;" /> ออกหน้า Admin</label>
+                    <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input id="ctPlayOverlay" type="checkbox" style="width:auto;" /> ออกหน้า Overlay</label>
+                  </div>
+                </div>
+
+                <!-- 2. Allowed Users -->
+                <div class="settings-subbox">
+                  <div class="settings-subbox-title">2. Allowed Users (คัดกรองสิทธิ์คนดู)</div>
+                  <div style="display:flex; flex-direction:column; gap:8px; font-size:13px;">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--gold-light); font-weight:600;">
+                      <input id="ctAllowAll" type="checkbox" checked style="width:auto;" /> All Users (อ่านทุกคน)
+                    </label>
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                      <input id="ctAllowFollowers" type="checkbox" checked style="width:auto;" /> Followers (ผู้ติดตามช่อง)
+                    </label>
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                      <input id="ctAllowSubscribers" type="checkbox" checked style="width:auto;" /> Super Fans / Subscribers
+                    </label>
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                      <input id="ctAllowModerators" type="checkbox" checked style="width:auto;" /> Moderators (แอดมินช่อง)
+                    </label>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                        <input id="ctAllowTeam" type="checkbox" checked style="width:auto;" /> Team Members ขั้นต่ำ Lv.
+                      </label>
+                      <input id="ctMinTeamLevel" type="number" min="1" value="1" style="width:68px; padding:4px 8px;" />
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                        <input id="ctAllowTopGifters" type="checkbox" checked style="width:auto;" /> Top Gifters อันดับ Top
+                      </label>
+                      <input id="ctTopGifterLimit" type="number" min="1" max="50" value="3" style="width:68px; padding:4px 8px;" />
+                    </div>
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                      <input id="ctAllowCustomList" type="checkbox" checked style="width:auto;" /> Allowed Users from list:
+                    </label>
+                    <input id="ctAllowedUsers" type="text" placeholder="เช่น @nong_fern, @mint_th (คั่นด้วย ,)" style="font-size:12.5px;" />
+                  </div>
+                </div>
+
+                <!-- 3. Comment Types -->
+                <div class="settings-subbox">
+                  <div class="settings-subbox-title">3. Comment Types (รูปแบบข้อความที่จะอ่าน)</div>
+                  <div style="display:flex; flex-direction:column; gap:9px; font-size:13px;">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                      <input type="radio" name="ctCommentMode" value="any" checked style="width:auto;" /> Any comment (อ่านทุกข้อความ)
+                    </label>
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                      <input type="radio" name="ctCommentMode" value="dot" style="width:auto;" /> Comments starting with dot (.)
+                    </label>
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                      <input type="radio" name="ctCommentMode" value="slash" style="width:auto;" /> Comments starting with slash (/)
+                    </label>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                        <input type="radio" name="ctCommentMode" value="command" style="width:auto;" /> Comments starting with Command:
+                      </label>
+                      <input id="ctCommandPrefix" type="text" value="!tts" style="width:95px; padding:4px 8px;" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 4. Special Users + 5. Voice Tester -->
+                <div class="settings-subbox">
+                  <div class="settings-subbox-title">4. Special Users &amp; 5. Voice Tester</div>
+                  <label class="field" style="margin-bottom:8px;">
+                    <span>🚫 รายชื่อที่บล็อกไม่ให้อ่านแชท (คั่นด้วย ,)</span>
+                    <input id="ctBlockedUsers" type="text" placeholder="เช่น @spam_user1, @troll99" />
+                  </label>
+                  <label class="field" style="margin-bottom:10px;">
+                    <span>🎙️ เสียงประจำตัวรายบุคคล (รูปแบบ: <code>username=VoiceName</code> บรรทัดละ 1 คน)</span>
+                    <textarea id="ctCustomVoices" rows="2" placeholder="boss_live=Fenrir&#10;mint_th=Aoede" style="width:100%; background:var(--surface-3); color:var(--text); border:1px solid var(--border); border-radius:9px; padding:7px 10px; font-family:inherit; font-size:12.5px;"></textarea>
+                  </label>
+                  <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">5. Voice Tester (ทดสอบพิมพ์ข้อความแล้วฟังเสียง):</div>
+                  <div class="input-with-btn">
+                    <input id="ctTesterInput" type="text" value="สวัสดีครับ ทดสอบเสียงอ่านแชทสด TikTok!" />
+                    <button type="button" class="btn-cyan" id="ctTesterPlayBtn" style="white-space:nowrap;">▶ Play</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card-actions-bar">
+                <button type="submit" class="btn-gold">💾 บันทึกการตั้งค่าอ่านแชทสด</button>
+                <span id="ctStatusMsg" style="font-size:12.5px; color:var(--muted);"></span>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- 6. STREAMER PROFILE -->
+        <div class="settings-section" data-settings-cat="profile">
+          <div class="card card-gold">
+            <div class="card-header">
+              <div class="card-title">👤 โปรไฟล์ TikToker &amp; ลิงก์ห้อง (Multi-Tenant)</div>
+              <span class="badge" id="profPlanBadge">PLAN: FREE</span>
+            </div>
+            <form id="profileForm">
+              <div class="profile-grid">
+                <label class="field">
+                  <span>ชื่อที่แสดง (Display Name)</span>
+                  <input id="profDisplayName" type="text" placeholder="เช่น แม่หมอมิ้นท์" />
+                </label>
+                <label class="field">
+                  <span>ชื่อลิงก์หน้าโอนเงิน (/pay/slug)</span>
+                  <input id="profSlug" type="text" placeholder="mint_th" />
+                </label>
+                <label class="field">
+                  <span>ช่อง TikTok ประจำ (@username)</span>
+                  <input id="profTiktok" type="text" placeholder="@mint_th" />
+                </label>
+              </div>
+              <div class="card-actions-bar">
+                <button type="submit" class="btn-gold">💾 บันทึกโปรไฟล์ห้อง</button>
+                <span style="font-size:12px; color:var(--muted);">Overlay Secret Key ถูกแยกไว้ที่กล่อง 🔑 ด้านบนสุดแล้ว</span>
+              </div>
+            </form>
+          </div>
         </div>
       </div>
     </section>
@@ -2276,6 +2683,7 @@
         voiceBadge.style.color = vs.enabled ? '#34d399' : '';
       }
       const voiceFormEl = document.getElementById('voiceForm');
+      const apiKeysFormEl = document.getElementById('apiKeysForm');
       if (voiceFormEl && !voiceFormEl.contains(document.activeElement)) {
         document.getElementById('voiceEnabled').checked = Boolean(vs.enabled);
         document.getElementById('voicePlayDashboard').checked = vs.playOnDashboard !== false;
@@ -2293,26 +2701,35 @@
         document.getElementById('voiceBrowserPitch').value = vs.browserPitch ?? 1.15;
         document.getElementById('voiceGeminiVoice').value = vs.geminiVoice || 'Puck';
         document.getElementById('voiceGeminiStylePrompt').value = vs.geminiStylePrompt || '';
-        document.getElementById('voiceElevenVoiceId').value = vs.elevenLabsVoiceId || '';
         document.getElementById('voiceElevenStability').value = vs.elevenLabsStability ?? 0.4;
         document.getElementById('voiceElevenStyle').value = vs.elevenLabsStyle ?? 0.7;
         updateVoiceProviderPanels();
+      }
+      if (!apiKeysFormEl || !apiKeysFormEl.contains(document.activeElement)) {
+        const elVoiceInput = document.getElementById('voiceElevenVoiceId');
+        if (elVoiceInput) elVoiceInput.value = vs.elevenLabsVoiceId || '';
       }
       const gemStatus = document.getElementById('geminiKeyStatus');
       const clearGemBtn = document.getElementById('clearGeminiKeyBtn');
       if (gemStatus) {
         gemStatus.textContent = vs.hasGeminiKey
           ? '✅ บันทึก Gemini API Key ของคุณไว้แล้ว'
-          : '⚠️ กรุณาใส่ Gemini API Key ของคุณเพื่อใช้งานโหมดนี้';
+          : '⚠️ ยังไม่ได้ใส่คีย์ (ใส่เพื่อใช้โหมด Gemini Voice)';
+        gemStatus.style.color = vs.hasGeminiKey ? '#34d399' : 'var(--muted)';
       }
       if (clearGemBtn) {
-        clearGemBtn.style.display = vs.hasGeminiKey ? 'inline-block' : 'none';
+        clearGemBtn.style.display = vs.hasGeminiKey ? 'inline-flex' : 'none';
       }
       const elStatus = document.getElementById('elevenKeyStatus');
+      const clearElBtn = document.getElementById('clearElevenKeyBtn');
       if (elStatus) {
         elStatus.textContent = vs.hasElevenLabsKey
           ? '✅ บันทึก ElevenLabs API Key ของคุณไว้แล้ว'
-          : '⚠️ กรุณาใส่ ElevenLabs API Key + Voice ID ของคุณ';
+          : '⚠️ ยังไม่ได้ใส่คีย์ (ใส่เพื่อใช้เสียงโคลน ElevenLabs)';
+        elStatus.style.color = vs.hasElevenLabsKey ? '#34d399' : 'var(--muted)';
+      }
+      if (clearElBtn) {
+        clearElBtn.style.display = vs.hasElevenLabsKey ? 'inline-flex' : 'none';
       }
 
       // History (with real TikTok gift images + customer question text)
@@ -2879,10 +3296,59 @@
       return payload;
     }
 
+    function switchSettingsCat(cat) {
+      const pills = document.querySelectorAll('#settingsSubNav .settings-pill');
+      pills.forEach((btn) => btn.classList.toggle('active', btn.dataset.cat === cat));
+      document.querySelectorAll('#panel-settings .settings-section').forEach((sec) => {
+        const match = (cat === 'all') || (sec.dataset.settingsCat === cat);
+        sec.classList.toggle('is-hidden', !match);
+      });
+    }
+
+    function toggleSecretInput(inputId, btnEl) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      const isPwd = inp.type === 'password';
+      inp.type = isPwd ? 'text' : 'password';
+      if (btnEl) btnEl.textContent = isPwd ? '🙈' : '👁️';
+    }
+
+    document.getElementById('apiKeysForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        elevenLabsVoiceId: document.getElementById('voiceElevenVoiceId').value.trim(),
+      };
+      const gemKey = document.getElementById('voiceGeminiApiKey').value.trim();
+      if (gemKey) payload.geminiApiKey = gemKey;
+      const elKey = document.getElementById('voiceElevenApiKey').value.trim();
+      if (elKey) payload.elevenLabsApiKey = elKey;
+      const res = await api('/api/voice/settings', 'PUT', payload);
+      if (res.ok) {
+        document.getElementById('voiceGeminiApiKey').value = '';
+        document.getElementById('voiceElevenApiKey').value = '';
+        showToast('บันทึก API Keys เรียบร้อยแล้ว!');
+      } else {
+        showToast(res.error || 'บันทึก API Keys ไม่สำเร็จ');
+      }
+    });
+
     document.getElementById('clearGeminiKeyBtn').addEventListener('click', async () => {
       if (!confirm('ต้องการลบ Gemini API Key ของคุณออกจากระบบใช่ไหม?')) return;
       const res = await api('/api/voice/settings', 'PUT', { clearGeminiKey: true });
       if (res.ok) showToast('ลบ Gemini API Key แล้ว');
+    });
+
+    document.getElementById('clearElevenKeyBtn').addEventListener('click', async () => {
+      if (!confirm('ต้องการลบ ElevenLabs API Key ของคุณออกจากระบบใช่ไหม?')) return;
+      const res = await api('/api/voice/settings', 'PUT', { clearElevenLabsKey: true });
+      if (res.ok) showToast('ลบ ElevenLabs API Key แล้ว');
+    });
+
+    document.getElementById('copyOverlayKeyBtn').addEventListener('click', async () => {
+      const val = document.getElementById('profOverlayKey')?.value || '';
+      if (!val) return showToast('ไม่พบ Overlay Key');
+      await navigator.clipboard.writeText(val);
+      showToast('คัดลอก Overlay Secret Key แล้ว!');
     });
 
     document.getElementById('voiceForm').addEventListener('submit', async (e) => {
