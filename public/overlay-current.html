@@ -453,6 +453,10 @@
     const socket = io({ query: socketQuery });
     socket.on('state:update', renderSpotlight);
     socket.on('queue:announce', (payload) => {
+      window.RunQueVoicePlayer?.playAnnouncement({ ...payload, priority: true }, 'overlay');
+    });
+
+    socket.on('chat:tts', (payload) => {
       window.RunQueVoicePlayer?.playAnnouncement(payload, 'overlay');
     });
   </script>

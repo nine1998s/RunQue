@@ -3,6 +3,7 @@ const QueueManager = require('./queueManager');
 const TikTokService = require('./tiktokService');
 const OverlayHub = require('./overlayHub');
 const Tik59Hub = require('./tik59Hub');
+const { evaluateChatTts, synthesizeAnnouncement } = require('./ttsService');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 
@@ -108,6 +109,30 @@ class TenantManager {
             reason: freeRes.reason || null,
             item: freeRes.item || null,
           });
+        }
+        const chatTts = queueManager.getRawChatTtsSettings();
+        if (chatTts.enabled) {
+          const evalRes = evaluateChatTts(chat, chatTts, queueManager.getTopGiftSenders(50));
+          if (evalRes.shouldSpeak) {
+            const rawVoice = queueManager.getRawVoiceSettings();
+            const mergedCfg = {
+              ...rawVoice,
+              ...chatTts,
+              geminiVoice: evalRes.voiceOverride || chatTts.voice || rawVoice.geminiVoice,
+              browserRate: chatTts.rate,
+              browserPitch: chatTts.pitch,
+              randomVoice: false,
+            };
+            synthesizeAnnouncement(evalRes.text, mergedCfg)
+              .then((payload) => {
+                emitToTenant('chat:tts', {
+                  ...payload,
+                  uniqueId: chat.uniqueId,
+                  timestamp: new Date().toISOString(),
+                });
+              })
+              .catch(() => {});
+          }
         }
       },
       onLike: (like) => {

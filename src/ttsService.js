@@ -403,13 +403,14 @@ function splitTtsChunks(text, maxLen = 175) {
   return chunks;
 }
 
-async function synthesizeGoogleFree(text) {
+async function synthesizeGoogleFree(text, language = 'th') {
   const chunks = splitTtsChunks(text, 175);
   if (chunks.length === 0) throw new Error('ไม่มีข้อความสำหรับอ่านเสียง');
+  const tl = language === 'en' ? 'en' : 'th';
 
   const buffers = [];
   for (const chunk of chunks) {
-    const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=th&client=tw-ob&q=${encodeURIComponent(chunk)}`;
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${tl}&client=tw-ob&q=${encodeURIComponent(chunk)}`;
     const res = await fetch(url, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
@@ -436,17 +437,21 @@ async function synthesizeGoogleFree(text) {
 
 async function synthesizeAnnouncement(text, voiceSettings) {
   const cfg = { ...DEFAULT_VOICE_SETTINGS, ...(voiceSettings || {}) };
+  if (cfg.randomVoice) {
+    cfg.geminiVoice = GEMINI_VOICES[Math.floor(Math.random() * GEMINI_VOICES.length)];
+  }
   const provider = VALID_VOICE_PROVIDERS.includes(cfg.provider) ? cfg.provider : 'browser';
 
   const basePayload = {
     text,
     provider,
+    language: cfg.language === 'en' ? 'en' : 'th',
     volume: Math.max(0, Math.min(1, Number(cfg.volume ?? 1))),
     chime: cfg.chime !== false,
     playOnDashboard: cfg.playOnDashboard !== false,
     playOnOverlay: cfg.playOnOverlay !== false,
-    browserRate: Math.max(0.6, Math.min(1.6, Number(cfg.browserRate ?? 1.08))),
-    browserPitch: Math.max(0.5, Math.min(1.8, Number(cfg.browserPitch ?? 1.15))),
+    browserRate: Math.max(0.6, Math.min(1.6, Number(cfg.browserRate ?? cfg.rate ?? 1.08))),
+    browserPitch: Math.max(0.5, Math.min(1.8, Number(cfg.browserPitch ?? cfg.pitch ?? 1.15))),
     audioBase64: null,
     mimeType: null,
     fallbackReason: null,
@@ -459,7 +464,7 @@ async function synthesizeAnnouncement(text, voiceSettings) {
   try {
     let audio;
     if (provider === 'google_free') {
-      audio = await synthesizeGoogleFree(text);
+      audio = await synthesizeGoogleFree(text, cfg.language);
     } else if (provider === 'elevenlabs') {
       audio = await synthesizeElevenLabs(text, cfg);
     } else if (provider === 'gemini_live') {
@@ -490,11 +495,129 @@ async function synthesizeAnnouncement(text, voiceSettings) {
   }
 }
 
+const VALID_CHAT_COMMENT_MODES = ['any', 'dot', 'slash', 'command'];
+
+const DEFAULT_CHAT_TTS_SETTINGS = {
+  // 1. General Settings
+  enabled: false,
+  language: 'th', // 'th' | 'en'
+  provider: 'google_free', // 'google_free' | 'browser' | 'gemini' | 'gemini_live' | 'elevenlabs'
+  voice: 'Puck',
+  randomVoice: false,
+  rate: 1.08,
+  pitch: 1.12,
+  volume: 1.0,
+  chime: false,
+  readSenderName: true,
+  playOnDashboard: true,
+  playOnOverlay: false,
+  // 2. Allowed Users
+  allowAll: true,
+  allowFollowers: true,
+  allowSubscribers: true,
+  allowModerators: true,
+  allowTeamMembers: true,
+  minTeamLevel: 1,
+  allowTopGifters: true,
+  topGifterLimit: 3,
+  allowCustomList: true,
+  allowedUsers: [],
+  // 3. Comment Types
+  commentMode: 'any', // 'any' | 'dot' | 'slash' | 'command'
+  commandPrefix: '!tts',
+  // 4. Special Users
+  blockedUsers: [],
+  customUserVoices: {}, // { uniqueIdLower: voiceName }
+};
+
+function evaluateChatTts(chat, chatTtsSettings, topSenders = []) {
+  const cfg = { ...DEFAULT_CHAT_TTS_SETTINGS, ...(chatTtsSettings || {}) };
+  if (!cfg.enabled) return { shouldSpeak: false, reason: 'disabled' };
+
+  const rawText = String(chat?.comment || '').trim();
+  if (!rawText) return { shouldSpeak: false, reason: 'empty' };
+
+  const uidLower = String(chat?.uniqueId || '').trim().replace(/^@+/, '').toLowerCase();
+  const blocked = Array.isArray(cfg.blockedUsers) ? cfg.blockedUsers.map((u) => String(u).trim().replace(/^@+/, '').toLowerCase()) : [];
+  if (uidLower && blocked.includes(uidLower)) {
+    return { shouldSpeak: false, reason: 'blocked_user' };
+  }
+
+  // Allowed Users check
+  let userAllowed = Boolean(cfg.allowAll);
+  if (!userAllowed) {
+    if (cfg.allowFollowers && chat?.isFollower) userAllowed = true;
+    if (cfg.allowSubscribers && chat?.isSubscriber) userAllowed = true;
+    if (cfg.allowModerators && chat?.isModerator) userAllowed = true;
+    if (cfg.allowTeamMembers && Number(chat?.teamLevel || 0) >= Math.max(1, Number(cfg.minTeamLevel) || 1)) {
+      userAllowed = true;
+    }
+    if (cfg.allowTopGifters && Array.isArray(topSenders) && topSenders.length > 0) {
+      const limit = Math.max(1, Number(cfg.topGifterLimit) || 3);
+      const topSlice = topSenders.slice(0, limit).map((t) => String(t.uniqueId || '').trim().toLowerCase());
+      if (uidLower && topSlice.includes(uidLower)) userAllowed = true;
+    }
+    if (cfg.allowCustomList && Array.isArray(cfg.allowedUsers)) {
+      const wl = cfg.allowedUsers.map((u) => String(u).trim().replace(/^@+/, '').toLowerCase());
+      if (uidLower && wl.includes(uidLower)) userAllowed = true;
+    }
+  }
+  if (!userAllowed) {
+    return { shouldSpeak: false, reason: 'user_not_allowed' };
+  }
+
+  // Comment Types filter
+  const mode = VALID_CHAT_COMMENT_MODES.includes(cfg.commentMode) ? cfg.commentMode : 'any';
+  let spokenBody = rawText;
+  if (mode === 'dot') {
+    if (!rawText.startsWith('.')) return { shouldSpeak: false, reason: 'prefix_mismatch' };
+    spokenBody = rawText.slice(1).trim();
+  } else if (mode === 'slash') {
+    if (!rawText.startsWith('/')) return { shouldSpeak: false, reason: 'prefix_mismatch' };
+    spokenBody = rawText.slice(1).trim();
+  } else if (mode === 'command') {
+    const cmd = String(cfg.commandPrefix || '!tts').trim();
+    if (!cmd || !rawText.toLowerCase().startsWith(cmd.toLowerCase())) {
+      return { shouldSpeak: false, reason: 'prefix_mismatch' };
+    }
+    spokenBody = rawText.slice(cmd.length).trim().replace(/^[:\-]\s*/, '');
+  }
+
+  spokenBody = spokenBody.replace(/[\u{1F300}-\u{1FAFF}]/gu, '').trim();
+  if (!spokenBody) return { shouldSpeak: false, reason: 'empty_body' };
+
+  const senderDisplay = String(chat?.nickname || chat?.uniqueId || 'คนดู')
+    .replace(/^@+/, '')
+    .replace(/[\u{1F300}-\u{1FAFF}]/gu, '')
+    .trim() || 'คนดู';
+
+  const finalText = cfg.readSenderName
+    ? (cfg.language === 'en' ? `${senderDisplay} says ${spokenBody}` : `คุณ${senderDisplay} พูดว่า ${spokenBody}`)
+    : spokenBody;
+
+  let chosenVoice = cfg.voice || 'Puck';
+  const customMap = cfg.customUserVoices && typeof cfg.customUserVoices === 'object' ? cfg.customUserVoices : {};
+  if (uidLower && customMap[uidLower]) {
+    chosenVoice = customMap[uidLower];
+  } else if (cfg.randomVoice) {
+    chosenVoice = GEMINI_VOICES[Math.floor(Math.random() * GEMINI_VOICES.length)];
+  }
+
+  return {
+    shouldSpeak: true,
+    text: finalText.slice(0, 220),
+    voiceOverride: chosenVoice,
+  };
+}
+
 module.exports = {
   DEFAULT_VOICE_SETTINGS,
   VALID_VOICE_PROVIDERS,
   GEMINI_VOICES,
+  DEFAULT_CHAT_TTS_SETTINGS,
+  VALID_CHAT_COMMENT_MODES,
   buildAnnouncementText,
+  evaluateChatTts,
   synthesizeAnnouncement,
   pcmToWavBuffer,
 };

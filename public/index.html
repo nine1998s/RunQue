@@ -1440,6 +1440,10 @@
                 <input id="voiceIncludeNote" type="checkbox" checked style="width:auto;" />
                 อ่านคำถามของลูกค้าด้วย (ถ้ามี)
               </label>
+              <label style="display:flex; align-items:center; gap:7px; font-size:13px; color:var(--text-soft); cursor:pointer;">
+                <input id="voiceRandomVoice" type="checkbox" style="width:auto;" />
+                🎲 สุ่มเสียง (Random Voice)
+              </label>
             </div>
 
             <div class="form-grid">
@@ -1551,6 +1555,160 @@
               <button type="submit" class="btn-gold">💾 บันทึกการตั้งค่าเสียง</button>
               <button type="button" class="btn-cyan" id="testVoiceBtn">🔊 ทดสอบฟังเสียงทันที</button>
               <span id="voiceTestStatus" style="font-size:12.5px; color:var(--muted);"></span>
+            </div>
+          </form>
+        </div>
+
+        <!-- Live Chat TTS (TikFinity 5-Section Design) -->
+        <div class="card card-gold" style="grid-column: 1 / -1;" id="chatTtsCard">
+          <div class="card-header">
+            <div class="card-title">
+              💬 อ่านแชทสดอัตโนมัติ (Live Chat TTS — สไตล์ TikFinity)
+              <span class="badge" id="chatTtsBadge">ปิดอยู่</span>
+            </div>
+            <button type="button" class="btn-ghost" onclick="window.RunQueVoicePlayer?.stopAll()" style="padding:5px 11px; font-size:12px;">🔇 หยุดเสียงที่กำลังอ่าน</button>
+          </div>
+
+          <form id="chatTtsForm">
+            <div class="grid-two" style="gap:14px;">
+              <!-- 1. General Settings -->
+              <div style="padding:14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border);">
+                <div style="font-size:13.5px; font-weight:700; color:#7dd3fc; margin-bottom:10px;">1. General Settings</div>
+                <label style="display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:700; color:var(--gold-light); margin-bottom:10px; cursor:pointer;">
+                  <input id="ctEnabled" type="checkbox" style="width:auto;" />
+                  เปิดใช้งานอ่านแชทสด (Enabled)
+                </label>
+                <div class="form-grid" style="margin-bottom:8px;">
+                  <label class="field">
+                    ภาษา (Language)
+                    <select id="ctLanguage">
+                      <option value="th">🇹🇭 ไทย (ประเทศไทย)</option>
+                      <option value="en">🇺🇸 English (US)</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    ระบบเสียง (Voice Engine)
+                    <select id="ctProvider">
+                      <option value="google_free">🆓 เสียงไทยออนไลน์ฟรี (MP3 ไม่จำกัด)</option>
+                      <option value="browser">🆓 เสียงในเครื่อง (Browser)</option>
+                      <option value="gemini_live">⚡ Gemini Live (Unlimited — BYOK)</option>
+                      <option value="gemini">✨ Gemini 2.5 Flash TTS (BYOK)</option>
+                      <option value="elevenlabs">🎙️ ElevenLabs Clone (BYOK)</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    โทนเสียง (Voice)
+                    <select id="ctVoice">
+                      <option value="Puck">Puck (ขี้เล่น มีพลัง)</option>
+                      <option value="Kore">Kore (สดใส)</option>
+                      <option value="Aoede">Aoede (นุ่มนวล)</option>
+                      <option value="Fenrir">Fenrir (เข้ม ทรงพลัง)</option>
+                      <option value="Charon">Charon (ทุ้ม สุขุม)</option>
+                      <option value="Leda">Leda (ร่าเริง)</option>
+                      <option value="Zephyr">Zephyr (โปร่ง สบายๆ)</option>
+                      <option value="Orus">Orus (หนักแน่น)</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    ความดัง (<span id="ctVolumeVal">100%</span>)
+                    <input id="ctVolume" type="range" min="0.1" max="1" step="0.05" value="1" />
+                  </label>
+                  <label class="field">
+                    ความเร็ว (Speed: 0.6–1.6)
+                    <input id="ctRate" type="number" min="0.6" max="1.6" step="0.05" value="1.08" />
+                  </label>
+                  <label class="field">
+                    ความสูงเสียง (Pitch: 0.5–1.8)
+                    <input id="ctPitch" type="number" min="0.5" max="1.8" step="0.05" value="1.12" />
+                  </label>
+                </div>
+                <div style="display:flex; gap:12px; flex-wrap:wrap; font-size:12.5px; color:var(--text-soft);">
+                  <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input id="ctRandomVoice" type="checkbox" style="width:auto;" /> Random Voice</label>
+                  <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input id="ctReadSender" type="checkbox" checked style="width:auto;" /> อ่านชื่อคนพูดด้วย</label>
+                  <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input id="ctPlayDash" type="checkbox" checked style="width:auto;" /> ออกหน้า Admin</label>
+                  <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input id="ctPlayOverlay" type="checkbox" style="width:auto;" /> ออกหน้า Overlay</label>
+                </div>
+              </div>
+
+              <!-- 2. Allowed Users -->
+              <div style="padding:14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border);">
+                <div style="font-size:13.5px; font-weight:700; color:#7dd3fc; margin-bottom:10px;">2. Allowed Users (คัดกรองสิทธิ์คนดู)</div>
+                <div style="display:flex; flex-direction:column; gap:7px; font-size:13px;">
+                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--gold-light); font-weight:600;">
+                    <input id="ctAllowAll" type="checkbox" checked style="width:auto;" /> All Users (อ่านทุกคน)
+                  </label>
+                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input id="ctAllowFollowers" type="checkbox" checked style="width:auto;" /> Followers (ผู้ติดตามช่อง)
+                  </label>
+                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input id="ctAllowSubscribers" type="checkbox" checked style="width:auto;" /> Super Fans / Subscribers
+                  </label>
+                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input id="ctAllowModerators" type="checkbox" checked style="width:auto;" /> Moderators (แอดมินช่อง)
+                  </label>
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                      <input id="ctAllowTeam" type="checkbox" checked style="width:auto;" /> Team Members ขั้นต่ำ Lv.
+                    </label>
+                    <input id="ctMinTeamLevel" type="number" min="1" value="1" style="width:66px; padding:4px 8px;" />
+                  </div>
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                      <input id="ctAllowTopGifters" type="checkbox" checked style="width:auto;" /> Top Gifters อันดับ Top
+                    </label>
+                    <input id="ctTopGifterLimit" type="number" min="1" max="50" value="3" style="width:66px; padding:4px 8px;" />
+                  </div>
+                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input id="ctAllowCustomList" type="checkbox" checked style="width:auto;" /> Allowed Users from list:
+                  </label>
+                  <input id="ctAllowedUsers" type="text" placeholder="เช่น @nong_fern, @mint_th (คั่นด้วย ,)" style="font-size:12.5px;" />
+                </div>
+              </div>
+
+              <!-- 3. Comment Types -->
+              <div style="padding:14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border);">
+                <div style="font-size:13.5px; font-weight:700; color:#7dd3fc; margin-bottom:10px;">3. Comment Types (รูปแบบข้อความที่จะอ่าน)</div>
+                <div style="display:flex; flex-direction:column; gap:8px; font-size:13px;">
+                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input type="radio" name="ctCommentMode" value="any" checked style="width:auto;" /> Any comment (อ่านทุกข้อความ)
+                  </label>
+                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input type="radio" name="ctCommentMode" value="dot" style="width:auto;" /> Comments starting with dot (.)
+                  </label>
+                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input type="radio" name="ctCommentMode" value="slash" style="width:auto;" /> Comments starting with slash (/)
+                  </label>
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                      <input type="radio" name="ctCommentMode" value="command" style="width:auto;" /> Comments starting with Command:
+                    </label>
+                    <input id="ctCommandPrefix" type="text" value="!tts" style="width:95px; padding:4px 8px;" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- 4. Special Users + 5. Voice Tester -->
+              <div style="padding:14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border);">
+                <div style="font-size:13.5px; font-weight:700; color:#7dd3fc; margin-bottom:8px;">4. Special Users &amp; 5. Voice Tester</div>
+                <label class="field" style="margin-bottom:8px;">
+                  🚫 รายชื่อที่บล็อกไม่ให้อ่านแชท (คั่นด้วย ,)
+                  <input id="ctBlockedUsers" type="text" placeholder="เช่น @spam_user1, @troll99" />
+                </label>
+                <label class="field" style="margin-bottom:10px;">
+                  🎙️ เสียงประจำตัวรายบุคคล (รูปแบบ: <code>username=VoiceName</code> บรรทัดละ 1 คน)
+                  <textarea id="ctCustomVoices" rows="2" placeholder="boss_live=Fenrir&#10;mint_th=Aoede" style="width:100%; background:var(--surface-3); color:var(--text); border:1px solid var(--border); border-radius:9px; padding:7px 10px; font-family:inherit; font-size:12.5px;"></textarea>
+                </label>
+                <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">5. Voice Tester (ทดสอบพิมพ์ข้อความแล้วฟังเสียง):</div>
+                <div style="display:flex; gap:8px;">
+                  <input id="ctTesterInput" type="text" value="สวัสดีครับ ทดสอบเสียงอ่านแชทสด TikTok!" style="flex:1;" />
+                  <button type="button" class="btn-cyan" id="ctTesterPlayBtn" style="white-space:nowrap;">▶ Play</button>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; align-items:center;">
+              <button type="submit" class="btn-gold">💾 บันทึกการตั้งค่าอ่านแชทสด</button>
+              <span id="ctStatusMsg" style="font-size:12.5px; color:var(--muted);"></span>
             </div>
           </form>
         </div>
@@ -2124,6 +2282,7 @@
         document.getElementById('voicePlayOverlay').checked = vs.playOnOverlay !== false;
         document.getElementById('voiceChime').checked = vs.chime !== false;
         document.getElementById('voiceIncludeNote').checked = vs.includeNote !== false;
+        document.getElementById('voiceRandomVoice').checked = Boolean(vs.randomVoice);
         document.getElementById('voiceProvider').value = vs.provider || 'browser';
         document.getElementById('voiceVolume').value = vs.volume ?? 1;
         document.getElementById('voiceVolumeVal').textContent = `${Math.round((vs.volume ?? 1) * 100)}%`;
@@ -2210,6 +2369,48 @@
       renderComboRules();
       // Gift History Filter & List
       renderGiftHistory();
+      // Live Chat TTS Settings hydration
+      hydrateChatTtsForm();
+    }
+
+    function hydrateChatTtsForm() {
+      const ct = appState.chatTtsSettings || {};
+      const badge = document.getElementById('chatTtsBadge');
+      if (badge) {
+        badge.textContent = ct.enabled ? `เปิดอยู่ (${ct.commentMode || 'any'})` : 'ปิดอยู่';
+        badge.style.color = ct.enabled ? '#34d399' : '';
+      }
+      const formEl = document.getElementById('chatTtsForm');
+      if (!formEl || formEl.contains(document.activeElement)) return;
+      document.getElementById('ctEnabled').checked = Boolean(ct.enabled);
+      document.getElementById('ctLanguage').value = ct.language || 'th';
+      document.getElementById('ctProvider').value = ct.provider || 'google_free';
+      document.getElementById('ctVoice').value = ct.voice || 'Puck';
+      document.getElementById('ctVolume').value = ct.volume ?? 1;
+      document.getElementById('ctVolumeVal').textContent = `${Math.round((ct.volume ?? 1) * 100)}%`;
+      document.getElementById('ctRate').value = ct.rate ?? 1.08;
+      document.getElementById('ctPitch').value = ct.pitch ?? 1.12;
+      document.getElementById('ctRandomVoice').checked = Boolean(ct.randomVoice);
+      document.getElementById('ctReadSender').checked = ct.readSenderName !== false;
+      document.getElementById('ctPlayDash').checked = ct.playOnDashboard !== false;
+      document.getElementById('ctPlayOverlay').checked = Boolean(ct.playOnOverlay);
+      document.getElementById('ctAllowAll').checked = ct.allowAll !== false;
+      document.getElementById('ctAllowFollowers').checked = ct.allowFollowers !== false;
+      document.getElementById('ctAllowSubscribers').checked = ct.allowSubscribers !== false;
+      document.getElementById('ctAllowModerators').checked = ct.allowModerators !== false;
+      document.getElementById('ctAllowTeam').checked = ct.allowTeamMembers !== false;
+      document.getElementById('ctMinTeamLevel').value = ct.minTeamLevel ?? 1;
+      document.getElementById('ctAllowTopGifters').checked = ct.allowTopGifters !== false;
+      document.getElementById('ctTopGifterLimit').value = ct.topGifterLimit ?? 3;
+      document.getElementById('ctAllowCustomList').checked = ct.allowCustomList !== false;
+      document.getElementById('ctAllowedUsers').value = Array.isArray(ct.allowedUsers) ? ct.allowedUsers.join(', ') : '';
+      const modeVal = ct.commentMode || 'any';
+      const radio = formEl.querySelector(`input[name="ctCommentMode"][value="${modeVal}"]`);
+      if (radio) radio.checked = true;
+      document.getElementById('ctCommandPrefix').value = ct.commandPrefix || '!tts';
+      document.getElementById('ctBlockedUsers').value = Array.isArray(ct.blockedUsers) ? ct.blockedUsers.join(', ') : '';
+      const cvMap = ct.customUserVoices && typeof ct.customUserVoices === 'object' ? ct.customUserVoices : {};
+      document.getElementById('ctCustomVoices').value = Object.entries(cvMap).map(([u, v]) => `${u}=${v}`).join('\n');
     }
 
     let giftViewMode = 'log'; // 'log' | 'group'
@@ -2658,6 +2859,7 @@
         playOnOverlay: document.getElementById('voicePlayOverlay').checked,
         chime: document.getElementById('voiceChime').checked,
         includeNote: document.getElementById('voiceIncludeNote').checked,
+        randomVoice: document.getElementById('voiceRandomVoice').checked,
         volume: Number(document.getElementById('voiceVolume').value),
         template: document.getElementById('voiceTemplate').value,
         transferTemplate: document.getElementById('voiceTransferTemplate').value,
@@ -2720,7 +2922,80 @@
     });
 
     socket.on('queue:announce', (payload) => {
+      window.RunQueVoicePlayer?.playAnnouncement({ ...payload, priority: true }, 'dashboard');
+    });
+
+    socket.on('chat:tts', (payload) => {
       window.RunQueVoicePlayer?.playAnnouncement(payload, 'dashboard');
+    });
+
+    document.getElementById('ctVolume').addEventListener('input', (e) => {
+      document.getElementById('ctVolumeVal').textContent = `${Math.round(Number(e.target.value) * 100)}%`;
+    });
+
+    function collectChatTtsPayload() {
+      const formEl = document.getElementById('chatTtsForm');
+      const modeRadio = formEl.querySelector('input[name="ctCommentMode"]:checked');
+      return {
+        enabled: document.getElementById('ctEnabled').checked,
+        language: document.getElementById('ctLanguage').value,
+        provider: document.getElementById('ctProvider').value,
+        voice: document.getElementById('ctVoice').value,
+        volume: Number(document.getElementById('ctVolume').value),
+        rate: Number(document.getElementById('ctRate').value),
+        pitch: Number(document.getElementById('ctPitch').value),
+        randomVoice: document.getElementById('ctRandomVoice').checked,
+        readSenderName: document.getElementById('ctReadSender').checked,
+        playOnDashboard: document.getElementById('ctPlayDash').checked,
+        playOnOverlay: document.getElementById('ctPlayOverlay').checked,
+        allowAll: document.getElementById('ctAllowAll').checked,
+        allowFollowers: document.getElementById('ctAllowFollowers').checked,
+        allowSubscribers: document.getElementById('ctAllowSubscribers').checked,
+        allowModerators: document.getElementById('ctAllowModerators').checked,
+        allowTeamMembers: document.getElementById('ctAllowTeam').checked,
+        minTeamLevel: Number(document.getElementById('ctMinTeamLevel').value) || 1,
+        allowTopGifters: document.getElementById('ctAllowTopGifters').checked,
+        topGifterLimit: Number(document.getElementById('ctTopGifterLimit').value) || 3,
+        allowCustomList: document.getElementById('ctAllowCustomList').checked,
+        allowedUsers: document.getElementById('ctAllowedUsers').value,
+        commentMode: modeRadio ? modeRadio.value : 'any',
+        commandPrefix: document.getElementById('ctCommandPrefix').value,
+        blockedUsers: document.getElementById('ctBlockedUsers').value,
+        customUserVoices: document.getElementById('ctCustomVoices').value,
+      };
+    }
+
+    document.getElementById('chatTtsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await api('/api/chat-tts/settings', 'PUT', collectChatTtsPayload());
+      if (res.ok) showToast('บันทึกการตั้งค่าอ่านแชทสดเรียบร้อย!');
+      else showToast(res.error || 'บันทึกไม่สำเร็จ');
+    });
+
+    document.getElementById('ctTesterPlayBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('ctTesterPlayBtn');
+      const msgEl = document.getElementById('ctStatusMsg');
+      btn.disabled = true;
+      msgEl.textContent = 'กำลังสร้างเสียงทดสอบ...';
+      try {
+        const p = collectChatTtsPayload();
+        const res = await api('/api/chat-tts/test', 'POST', {
+          ...p,
+          text: document.getElementById('ctTesterInput').value,
+        });
+        if (res.ok && res.announcement) {
+          msgEl.textContent = res.announcement.fallbackReason
+            ? `⚠️ สลับใช้เสียงฟรี: ${res.announcement.fallbackReason}`
+            : `✅ กำลังเล่นเสียง (${res.announcement.provider})`;
+          await window.RunQueVoicePlayer?.playAnnouncement({ ...res.announcement, forceLocal: true }, 'dashboard');
+        } else {
+          msgEl.textContent = `❌ ${res.error || 'ทดสอบไม่สำเร็จ'}`;
+        }
+      } catch (err) {
+        msgEl.textContent = `❌ ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
     });
 
     document.getElementById('resetJarBtn').addEventListener('click', async () => {

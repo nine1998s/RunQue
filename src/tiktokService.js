@@ -140,6 +140,13 @@ class TikTokService {
     const isSubscriber = Boolean(
       rawData?.isSubscriber || badges.some((b) => [4, 7].includes(Number(b?.sceneType)))
     );
+    const followStatus = Number(user?.followInfo?.followStatus ?? rawData?.followRole ?? 0);
+    const isFollower = followStatus >= 1;
+    let teamLevel = Number(user?.fansClub?.data?.level || rawData?.teamMemberLevel || 0);
+    if (!teamLevel) {
+      const fansBadge = badges.find((b) => Number(b?.sceneType) === 10 || /fans/i.test(String(b?.displayType || '')));
+      teamLevel = Number(fansBadge?.privilegeLogExtra?.level || fansBadge?.level || 0);
+    }
     return {
       userId,
       uniqueId,
@@ -147,6 +154,8 @@ class TikTokService {
       profilePictureUrl,
       isModerator,
       isSubscriber,
+      isFollower,
+      teamLevel,
     };
   }
 

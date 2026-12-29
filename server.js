@@ -532,6 +532,37 @@ app.put('/api/voice/settings', requireAuth, (req, res) => {
   res.json({ ok: true, voiceSettings });
 });
 
+app.put('/api/chat-tts/settings', requireAuth, (req, res) => {
+  const chatTtsSettings = req.tenant.queueManager.updateChatTtsSettings(req.body || {});
+  res.json({ ok: true, chatTtsSettings });
+});
+
+app.post('/api/chat-tts/test', requireAuth, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const text = String(body.text || 'สวัสดีครับ ทดสอบระบบอ่านแชทสด').trim().slice(0, 220);
+    if (!text) return res.status(400).json({ ok: false, error: 'กรุณากรอกข้อความทดสอบ' });
+    const rawVoice = req.tenant.queueManager.getRawVoiceSettings();
+    const chatTts = req.tenant.queueManager.getRawChatTtsSettings();
+    const merged = {
+      ...rawVoice,
+      ...chatTts,
+      ...(body.provider ? { provider: body.provider } : {}),
+      ...(body.language ? { language: body.language } : {}),
+      ...(body.voice ? { geminiVoice: body.voice } : {}),
+      ...(body.randomVoice !== undefined ? { randomVoice: Boolean(body.randomVoice) } : {}),
+      ...(body.rate !== undefined ? { browserRate: Number(body.rate) } : {}),
+      ...(body.pitch !== undefined ? { browserPitch: Number(body.pitch) } : {}),
+      ...(body.volume !== undefined ? { volume: Number(body.volume) } : {}),
+      ...(body.chime !== undefined ? { chime: Boolean(body.chime) } : {}),
+    };
+    const announcement = await synthesizeAnnouncement(text, merged);
+    res.json({ ok: true, announcement });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
 app.post('/api/voice/test', requireAuth, async (req, res) => {
   try {
     const rawVoice = req.tenant.queueManager.getRawVoiceSettings();

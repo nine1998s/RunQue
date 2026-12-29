@@ -1,7 +1,13 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { DEFAULT_VOICE_SETTINGS, VALID_VOICE_PROVIDERS, GEMINI_VOICES } = require('./ttsService');
+const {
+  DEFAULT_VOICE_SETTINGS,
+  VALID_VOICE_PROVIDERS,
+  GEMINI_VOICES,
+  DEFAULT_CHAT_TTS_SETTINGS,
+  VALID_CHAT_COMMENT_MODES,
+} = require('./ttsService');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const STATE_FILE = path.join(DATA_DIR, 'queue-state.json');
@@ -79,6 +85,7 @@ class QueueManager {
       isPaused: false,
       settings: { ...DEFAULT_SETTINGS },
       voiceSettings: { ...DEFAULT_VOICE_SETTINGS },
+      chatTtsSettings: { ...DEFAULT_CHAT_TTS_SETTINGS },
       packages: DEFAULT_PACKAGES.map((p) => ({ ...p, activeDays: [...p.activeDays] })),
       comboRules: [],
       comboProgress: {},
@@ -137,6 +144,10 @@ class QueueManager {
           voiceSettings: {
             ...DEFAULT_VOICE_SETTINGS,
             ...(parsed.voiceSettings || {}),
+          },
+          chatTtsSettings: {
+            ...DEFAULT_CHAT_TTS_SETTINGS,
+            ...(parsed.chatTtsSettings || {}),
           },
           pendingSlips: Array.isArray(parsed.pendingSlips) ? parsed.pendingSlips : [],
           usedTransRefs: Array.isArray(parsed.usedTransRefs) ? parsed.usedTransRefs : [],
@@ -214,6 +225,7 @@ class QueueManager {
         // Mask API key slightly when sending to public? Admin needs it, public /api/pay/info will use separate endpoint
       },
       voiceSettings: this.getPublicVoiceSettings(),
+      chatTtsSettings: this.getRawChatTtsSettings(),
       pendingSlips: this.state.pendingSlips,
       freeQueue: this.state.freeQueue,
       giftLogs: this.state.giftLogs || [],
@@ -819,6 +831,7 @@ class QueueManager {
       playOnOverlay: v.playOnOverlay !== false,
       chime: v.chime !== false,
       includeNote: v.includeNote !== false,
+      randomVoice: Boolean(v.randomVoice),
       volume: Number(v.volume ?? 1),
       browserRate: Number(v.browserRate ?? 1.08),
       browserPitch: Number(v.browserPitch ?? 1.15),
@@ -848,6 +861,7 @@ class QueueManager {
     if (partial.playOnOverlay !== undefined) cur.playOnOverlay = Boolean(partial.playOnOverlay);
     if (partial.chime !== undefined) cur.chime = Boolean(partial.chime);
     if (partial.includeNote !== undefined) cur.includeNote = Boolean(partial.includeNote);
+    if (partial.randomVoice !== undefined) cur.randomVoice = Boolean(partial.randomVoice);
     if (partial.volume !== undefined) cur.volume = Math.max(0, Math.min(1, Number(partial.volume) || 1));
     if (partial.browserRate !== undefined) cur.browserRate = Math.max(0.6, Math.min(1.6, Number(partial.browserRate) || 1.08));
     if (partial.browserPitch !== undefined) cur.browserPitch = Math.max(0.5, Math.min(1.8, Number(partial.browserPitch) || 1.15));
@@ -869,6 +883,62 @@ class QueueManager {
     this.state.voiceSettings = cur;
     this._emit();
     return this.getPublicVoiceSettings();
+  }
+
+  getRawChatTtsSettings() {
+    return { ...DEFAULT_CHAT_TTS_SETTINGS, ...(this.state.chatTtsSettings || {}) };
+  }
+
+  updateChatTtsSettings(partial = {}) {
+    const cur = this.getRawChatTtsSettings();
+    if (partial.enabled !== undefined) cur.enabled = Boolean(partial.enabled);
+    if (partial.language === 'en' || partial.language === 'th') cur.language = partial.language;
+    if (VALID_VOICE_PROVIDERS.includes(partial.provider)) cur.provider = partial.provider;
+    if (partial.voice !== undefined) cur.voice = String(partial.voice || 'Puck').trim();
+    if (partial.randomVoice !== undefined) cur.randomVoice = Boolean(partial.randomVoice);
+    if (partial.rate !== undefined) cur.rate = Math.max(0.6, Math.min(1.6, Number(partial.rate) || 1.08));
+    if (partial.pitch !== undefined) cur.pitch = Math.max(0.5, Math.min(1.8, Number(partial.pitch) || 1.12));
+    if (partial.volume !== undefined) cur.volume = Math.max(0, Math.min(1, Number(partial.volume) ?? 1));
+    if (partial.chime !== undefined) cur.chime = Boolean(partial.chime);
+    if (partial.readSenderName !== undefined) cur.readSenderName = Boolean(partial.readSenderName);
+    if (partial.playOnDashboard !== undefined) cur.playOnDashboard = Boolean(partial.playOnDashboard);
+    if (partial.playOnOverlay !== undefined) cur.playOnOverlay = Boolean(partial.playOnOverlay);
+
+    if (partial.allowAll !== undefined) cur.allowAll = Boolean(partial.allowAll);
+    if (partial.allowFollowers !== undefined) cur.allowFollowers = Boolean(partial.allowFollowers);
+    if (partial.allowSubscribers !== undefined) cur.allowSubscribers = Boolean(partial.allowSubscribers);
+    if (partial.allowModerators !== undefined) cur.allowModerators = Boolean(partial.allowModerators);
+    if (partial.allowTeamMembers !== undefined) cur.allowTeamMembers = Boolean(partial.allowTeamMembers);
+    if (partial.minTeamLevel !== undefined) cur.minTeamLevel = Math.max(1, Number(partial.minTeamLevel) || 1);
+    if (partial.allowTopGifters !== undefined) cur.allowTopGifters = Boolean(partial.allowTopGifters);
+    if (partial.topGifterLimit !== undefined) cur.topGifterLimit = Math.max(1, Math.min(50, Number(partial.topGifterLimit) || 3));
+    if (partial.allowCustomList !== undefined) cur.allowCustomList = Boolean(partial.allowCustomList);
+
+    const parseList = (v) => (Array.isArray(v) ? v : String(v || '').split(/[,\n]+/))
+      .map((x) => String(x).trim().replace(/^@+/, '').toLowerCase())
+      .filter(Boolean);
+
+    if (partial.allowedUsers !== undefined) cur.allowedUsers = parseList(partial.allowedUsers);
+    if (VALID_CHAT_COMMENT_MODES.includes(partial.commentMode)) cur.commentMode = partial.commentMode;
+    if (partial.commandPrefix !== undefined) cur.commandPrefix = String(partial.commandPrefix || '!tts').trim() || '!tts';
+    if (partial.blockedUsers !== undefined) cur.blockedUsers = parseList(partial.blockedUsers);
+
+    if (partial.customUserVoices !== undefined) {
+      if (typeof partial.customUserVoices === 'string') {
+        const map = {};
+        partial.customUserVoices.split(/\r?\n/).forEach((line) => {
+          const [u, v] = line.split('=').map((s) => String(s || '').trim());
+          if (u && v) map[u.replace(/^@+/, '').toLowerCase()] = v;
+        });
+        cur.customUserVoices = map;
+      } else if (partial.customUserVoices && typeof partial.customUserVoices === 'object') {
+        cur.customUserVoices = partial.customUserVoices;
+      }
+    }
+
+    this.state.chatTtsSettings = cur;
+    this._emit();
+    return this.getRawChatTtsSettings();
   }
 
   updatePaymentSettings(partial) {

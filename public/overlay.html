@@ -3318,6 +3318,10 @@
     });
 
     socket.on('queue:announce', (payload) => {
+      window.RunQueVoicePlayer?.playAnnouncement({ ...payload, priority: true }, 'overlay');
+    });
+
+    socket.on('chat:tts', (payload) => {
       window.RunQueVoicePlayer?.playAnnouncement(payload, 'overlay');
     });
 
