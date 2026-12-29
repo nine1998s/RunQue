@@ -173,20 +173,64 @@ class QueueManager {
   }
 
   _save() {
-    try {
-      if (!fs.existsSync(this.storageDir)) {
-        fs.mkdirSync(this.storageDir, { recursive: true });
+    this._saveDirty = true;
+    if (this._saveTimer) return;
+    this._saveTimer = setTimeout(() => {
+      this._saveTimer = null;
+      if (!this._saveDirty) return;
+      this._saveDirty = false;
+      this._writeDiskAsync();
+    }, 800);
+  }
+
+  _writeDiskAsync() {
+    if (this._writingDisk) {
+      this._saveDirty = true;
+      return;
+    }
+    this._writingDisk = true;
+    const payload = JSON.stringify(this.state);
+    fs.promises
+      .mkdir(this.storageDir, { recursive: true })
+      .then(() => fs.promises.writeFile(this.stateFile, payload, 'utf8'))
+      .catch((err) => {
+        console.error('[QueueManager] Failed to save state:', err.message);
+      })
+      .finally(() => {
+        this._writingDisk = false;
+        if (this._saveDirty && !this._saveTimer) {
+          this._save();
+        }
+      });
+    if (this.onPersist) {
+      try {
+        this.onPersist(this.state);
+      } catch (err) {
+        console.error('[QueueManager] onPersist error:', err.message);
       }
-      fs.writeFileSync(this.stateFile, JSON.stringify(this.state, null, 2), 'utf8');
-      if (this.onPersist) this.onPersist(this.state);
-    } catch (err) {
-      console.error('[QueueManager] Failed to save state:', err.message);
     }
   }
 
   _emit() {
     this._save();
-    this.onChange(this.getState());
+    const now = Date.now();
+    const elapsed = now - (this._lastEmitAt || 0);
+    if (elapsed >= 60) {
+      if (this._emitTimer) {
+        clearTimeout(this._emitTimer);
+        this._emitTimer = null;
+      }
+      this._lastEmitAt = now;
+      this.onChange(this.getState());
+      return;
+    }
+    if (!this._emitTimer) {
+      this._emitTimer = setTimeout(() => {
+        this._emitTimer = null;
+        this._lastEmitAt = Date.now();
+        this.onChange(this.getState());
+      }, Math.max(16, 60 - elapsed));
+    }
   }
 
   _sortWaiting() {

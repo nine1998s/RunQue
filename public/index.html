@@ -382,9 +382,7 @@
 
     /* ================= CARDS ================= */
     .card {
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      background: var(--surface);
+      background: rgba(10, 12, 19, 0.93);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px 20px;
@@ -596,6 +594,7 @@
       max-height: 620px;
       overflow-y: auto;
       padding-right: 4px;
+      contain: layout style;
     }
 
     .queue-item {
@@ -608,6 +607,8 @@
       background: var(--surface-2);
       border: 1px solid var(--border);
       transition: border-color 0.15s, background 0.15s;
+      content-visibility: auto;
+      contain-intrinsic-size: 92px;
     }
 
     .queue-item:hover {
@@ -884,6 +885,7 @@
       gap: 6px;
       max-height: 420px;
       overflow-y: auto;
+      contain: layout style;
     }
 
     .log-item {
@@ -896,6 +898,8 @@
       background: var(--surface-2);
       border: 1px solid var(--border);
       font-size: 13px;
+      content-visibility: auto;
+      contain-intrinsic-size: 46px;
     }
 
     .seg-switch {
@@ -2297,22 +2301,67 @@
       fetch('/api/auth/me').catch(() => {});
     }, 15 * 60 * 1000);
 
+    let activeTab = 'monitor';
+    let waitingDisplayLimit = 40;
+    let _lastCurrentSig = '';
+    let _lastPendingSig = '';
+    let _lastWaitingSig = '';
+    let _renderScheduled = false;
+    let _lastRenderAt = 0;
+    let _renderTimer = null;
+
+    function scheduleRenderState() {
+      const now = performance.now();
+      const wait = Math.max(0, 80 - (now - _lastRenderAt));
+      if (wait === 0 && !_renderScheduled) {
+        _renderScheduled = true;
+        requestAnimationFrame(() => {
+          _renderScheduled = false;
+          _lastRenderAt = performance.now();
+          renderState();
+        });
+        return;
+      }
+      if (!_renderTimer) {
+        _renderTimer = setTimeout(() => {
+          _renderTimer = null;
+          if (_renderScheduled) return;
+          _renderScheduled = true;
+          requestAnimationFrame(() => {
+            _renderScheduled = false;
+            _lastRenderAt = performance.now();
+            renderState();
+          });
+        }, wait);
+      }
+    }
+
+    function showMoreWaiting() {
+      waitingDisplayLimit += 40;
+      _lastWaitingSig = '';
+      renderState();
+    }
+
     function switchTab(tabId) {
+      activeTab = tabId;
       document.querySelectorAll('.tab-btn').forEach((b) => {
         b.classList.toggle('active', b.dataset.tab === tabId);
       });
       document.querySelectorAll('.tab-panel').forEach((p) => {
         p.classList.toggle('active', p.id === `panel-${tabId}`);
       });
+      renderState();
       if (window.gsap) {
-        gsap.fromTo(`#panel-${tabId} .card`, { y: 18, opacity: 0 }, {
-          y: 0, opacity: 1, duration: 0.5, stagger: 0.07, ease: 'power3.out', clearProps: 'transform',
+        gsap.fromTo(`#panel-${tabId} .card`, { y: 12, opacity: 0.4 }, {
+          y: 0, opacity: 1, duration: 0.32, stagger: 0.04, ease: 'power2.out', clearProps: 'transform',
         });
       }
     }
 
     function setQueueFilter(f) {
       queueFilter = f;
+      waitingDisplayLimit = 40;
+      _lastWaitingSig = '';
       document.querySelectorAll('.filter-pill').forEach((p) => {
         p.classList.toggle('active', p.dataset.filter === f);
       });
@@ -2338,9 +2387,11 @@
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    const TH_TIME_FMT = new Intl.DateTimeFormat('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     function formatTime(iso) {
       if (!iso) return '';
-      return new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? '' : TH_TIME_FMT.format(d);
     }
 
     async function api(url, method = 'POST', body = null) {
@@ -2406,388 +2457,463 @@
       const freeWaiting = fq.waiting || [];
       const totalWaitingAll = paidWaiting.length + freeWaiting.length;
 
-      // KPI Strip & Tab Counters
+      // Always update lightweight global KPI Strip & Tab Counters (< 0.1ms)
       document.getElementById('tabQueueCount').textContent = (appState.current ? 1 : 0) + (fq.current ? 1 : 0) + totalWaitingAll;
       document.getElementById('kpiTotalWaiting').textContent = totalWaitingAll;
       document.getElementById('kpiPendingSlips').textContent = pending.length;
       document.getElementById('kpiPendingSlips').style.color = pending.length > 0 ? 'var(--amber)' : 'var(--text)';
       document.getElementById('kpiFreeStatus').textContent = fq.enabled ? 'เปิดอยู่' : 'ปิดอยู่';
       document.getElementById('kpiFreeStatus').style.color = fq.enabled ? '#34d399' : 'var(--muted)';
-
-      // Pending Slips
-      const pendingCard = document.getElementById('pendingSlipsCard');
-      document.getElementById('pendingCount').textContent = pending.length;
-      if (pending.length > 0) {
-        pendingCard.style.display = 'block';
-        document.getElementById('pendingSlipsList').innerHTML = pending.map((s) => `
-          <div class="slip-card">
-            ${s.slipImageDataUrl ? `<img class="slip-thumb" src="${s.slipImageDataUrl}" onclick="window.open('${s.slipImageDataUrl}','_blank')" title="คลิกเพื่อดูภาพใหญ่" />` : ''}
-            <div style="flex:1; min-width:0;">
-              <div style="font-weight:700; font-size:15px;">@${escapeHtml(s.uniqueId)} — <span style="color:var(--gold-light);">${escapeHtml(s.packageName)} (${Number(s.amountBaht).toLocaleString()} บาท)</span></div>
-              <div style="font-size:12px; color:var(--muted); margin-top:2px;">${escapeHtml(s.verifyMessage)} • ${formatTime(s.createdAt)}</div>
-              ${s.note ? `<div class="q-question-box" style="margin-top:6px; font-size:15px;">📝 ${escapeHtml(s.note)}</div>` : ''}
-              <div style="display:flex; gap:8px; margin-top:10px;">
-                <button class="btn-green" style="padding:6px 14px; font-size:13px;" onclick="approveSlip('${s.id}')">✓ อนุมัติเข้าคิว</button>
-                <button class="btn-red" style="padding:6px 14px; font-size:13px;" onclick="rejectSlip('${s.id}')">✕ ปฏิเสธ</button>
-              </div>
-            </div>
-          </div>
-        `).join('');
-      } else {
-        pendingCard.style.display = 'none';
-      }
-
-      // Active Queue Hero (Unified Paid Current + Free Current)
-      const curEl = document.getElementById('currentContainer');
-      const c = appState.current;
-      const fc = fq.current;
-      let currentHtml = '';
-
-      if (!c && !fc) {
-        const canUndo = (appState.history || []).length > 0;
-        currentHtml = `
-          <div class="current-empty">
-            <div style="font-size:15.5px; color:var(--text-soft); margin-bottom:10px;">ยังไม่มีคิวที่กำลังดำเนินการ</div>
-            <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
-              ${paidWaiting.length > 0 ? `<button class="btn-green" onclick="nextQueue()">▶ เริ่มคิวเปย์/โอน (#1)</button>` : ''}
-              ${freeWaiting.length > 0 ? `<button class="btn-cyan" onclick="nextFreeQueue()">▶ เริ่มคิวฟรี (F1)</button>` : ''}
-              ${canUndo ? `<button class="btn-amber" onclick="undoQueue()">↩️ ดึงคิวล่าสุดกลับ</button>` : ''}
-              ${paidWaiting.length === 0 && freeWaiting.length === 0 && !canUndo ? `<div style="font-size:12.5px;">รอคนดูส่งของขวัญ โอนจองคิวผ่าน /pay หรือจองคิวฟรี</div>` : ''}
-            </div>
-          </div>
-        `;
-      } else {
-        if (c) {
-          const initial = escapeHtml((c.nickname || c.uniqueId || '?')[0].toUpperCase());
-          const avatarHtml = c.profilePictureUrl ? `<img src="${escapeHtml(c.profilePictureUrl)}" alt="" />` : initial;
-          const srcPill = c.source === 'transfer'
-            ? `<span class="src-tag src-transfer">💳 แพคเกจโอน</span>`
-            : `<span class="src-tag src-tiktok">🎁 ของขวัญ TikTok</span>`;
-
-          currentHtml += `
-            <div class="current-box">
-              <div class="current-top">
-                <div class="user-row">
-                  <div class="avatar">${avatarHtml}</div>
-                  <div class="user-meta">
-                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                      <h2>${escapeHtml(c.nickname)}</h2>
-                      ${srcPill}
-                    </div>
-                    <div class="sub">@${escapeHtml(c.uniqueId)} • เริ่มคิว ${formatTime(c.startedAt)}</div>
-                  </div>
-                </div>
-                <div class="gift-chip">${renderItemBadge(c)}</div>
-              </div>
-
-              <div class="question-hero">
-                <div style="min-width:0; flex:1;">
-                  <div class="question-hero-label">📝 คำถามจากผู้ชม</div>
-                  ${c.note
-                    ? `<div class="question-hero-text">${escapeHtml(c.note)}</div>`
-                    : `<div class="question-hero-empty">ยังไม่มีคำถาม (รอพิมพ์ในแชท...)</div>`}
-                </div>
-                <button class="icon-btn" onclick="editNote('${c.id}')" title="แก้ไขคำถาม">✏️ แก้ไข</button>
-              </div>
-
-              <div class="current-actions">
-                <button class="btn-green btn-next-big" id="btnNextQueueMain" onclick="nextQueue()">
-                  ✓ จบคิว &amp; รันคิวถัดไป ${paidWaiting.length > 0 ? `(${paidWaiting.length} รออยู่)` : ''}
-                </button>
-                <button class="btn-amber" onclick="skipCurrent()" ${paidWaiting.length === 0 ? 'disabled' : ''} title="สลับคิวนี้ไปต่อหลังคิวถัดไป">⏭ ข้าม</button>
-                <button class="btn-ghost" onclick="finishCurrentOnly()">จบคิวนี้ (พักก่อน)</button>
-                ${(appState.history || []).length > 0 ? `<button class="btn-ghost" onclick="undoQueue()" title="กรณีมือลั่นกดจบคิวเร็วเกินไป">↩️ ดึงคิวล่าสุดกลับ</button>` : ''}
-              </div>
-            </div>
-          `;
-        }
-
-        if (fc) {
-          const fInit = escapeHtml((fc.nickname || fc.uniqueId || 'F')[0].toUpperCase());
-          currentHtml += `
-            <div class="current-box is-free-active">
-              <div class="current-top">
-                <div class="user-row">
-                  <div class="avatar" style="border-color:var(--emerald); color:#34d399;">${fInit}</div>
-                  <div class="user-meta">
-                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                      <h2>${escapeHtml(fc.nickname)}</h2>
-                      <span class="src-tag src-free">🆓 คิวฟรี (กำลังดู)</span>
-                    </div>
-                    <div class="sub">@${escapeHtml(fc.uniqueId)} • เริ่มคิว ${formatTime(fc.startedAt)}</div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="question-hero" style="border-color:rgba(16,185,129,0.35); border-left-color:#34d399; background:rgba(16,185,129,0.08);">
-                <div style="min-width:0; flex:1;">
-                  <div class="question-hero-label" style="color:#34d399;">📝 คำถามคิวฟรี</div>
-                  ${fc.note
-                    ? `<div class="question-hero-text">${escapeHtml(fc.note)}</div>`
-                    : `<div class="question-hero-empty">ยังไม่มีคำถาม (รอพิมพ์ในแชท...)</div>`}
-                </div>
-                <button class="icon-btn" onclick="editFreeNote('${fc.id}')" title="แก้ไขคำถามคิวฟรี">✏️ แก้ไข</button>
-              </div>
-
-              <div class="current-actions">
-                <button class="btn-green btn-next-big" onclick="nextFreeQueue()">
-                  ✓ จบคิวฟรี &amp; รันคิวฟรีถัดไป ${freeWaiting.length > 0 ? `(${freeWaiting.length} รออยู่)` : ''}
-                </button>
-                <button class="btn-ghost" onclick="finishFreeCurrentOnly()">จบคิวฟรีนี้ (พักก่อน)</button>
-              </div>
-            </div>
-          `;
-        }
-      }
-      curEl.innerHTML = currentHtml;
-
-      // Pause Button
-      document.getElementById('pauseBadge').style.display = appState.isPaused ? 'inline-block' : 'none';
-      const pauseBtn = document.getElementById('pauseBtn');
-      pauseBtn.textContent = appState.isPaused ? '▶ เปิดรับคิว' : '⏸ พักรับคิว';
-      pauseBtn.className = appState.isPaused ? 'btn-green' : 'btn-amber';
-
-      // Unified Waiting List (Paid + Transfer + Free Queue merged!)
-      document.getElementById('waitingCount').textContent = totalWaitingAll;
-      const waitEl = document.getElementById('waitingList');
-      const showPaid = queueFilter === 'all' || queueFilter === 'paid';
-      const showFree = queueFilter === 'all' || queueFilter === 'free';
-
-      const rowsHtml = [];
-
-      if (showPaid) {
-        paidWaiting.forEach((item, idx) => {
-          const isTransfer = item.source === 'transfer';
-          const srcTag = isTransfer
-            ? `<span class="src-tag src-transfer">💳 แพคเกจโอน</span>`
-            : `<span class="src-tag src-tiktok">🎁 ของขวัญ TikTok</span>`;
-          rowsHtml.push(`
-            <div class="queue-item ${isTransfer ? 'transfer' : ''}">
-              <div class="queue-left">
-                <div class="q-num">#${idx + 1}</div>
-                <div class="q-info">
-                  <div class="q-head">
-                    <span class="q-name">${escapeHtml(item.nickname)}</span>
-                    <span class="q-handle">@${escapeHtml(item.uniqueId)}</span>
-                    ${srcTag}
-                  </div>
-                  <div class="q-meta">${renderItemBadge(item)} • ${formatTime(item.createdAt)}</div>
-                  ${item.note ? `<div class="q-question-box">📝 ${escapeHtml(item.note)}</div>` : ''}
-                </div>
-              </div>
-              <div class="q-actions">
-                <button class="icon-btn" title="แก้ไขคำถาม" onclick="editNote('${item.id}')">✏️</button>
-                <button class="icon-btn" title="เลื่อนขึ้น" onclick="moveItem('${item.id}', 'up')" ${idx === 0 ? 'disabled' : ''}>▲</button>
-                <button class="icon-btn" title="เลื่อนลง" onclick="moveItem('${item.id}', 'down')" ${idx === paidWaiting.length - 1 ? 'disabled' : ''}>▼</button>
-                <button class="icon-btn danger" title="ลบคิว" onclick="removeItem('${item.id}')">✕</button>
-              </div>
-            </div>
-          `);
-        });
-      }
-
-      if (showFree) {
-        freeWaiting.forEach((item, idx) => {
-          rowsHtml.push(`
-            <div class="queue-item free-item">
-              <div class="queue-left">
-                <div class="q-num">F${idx + 1}</div>
-                <div class="q-info">
-                  <div class="q-head">
-                    <span class="q-name">${escapeHtml(item.nickname)}</span>
-                    <span class="q-handle">@${escapeHtml(item.uniqueId)}</span>
-                    <span class="src-tag src-free">🆓 คิวฟรี</span>
-                  </div>
-                  <div class="q-meta">จองคิวฟรีผ่านแชท • ${formatTime(item.createdAt)}</div>
-                  ${item.note ? `<div class="q-question-box" style="border-color:rgba(16,185,129,0.35); background:rgba(16,185,129,0.09); color:#d1fae5;">📝 ${escapeHtml(item.note)}</div>` : ''}
-                </div>
-              </div>
-              <div class="q-actions">
-                ${idx === 0 && !fc ? `<button class="icon-btn" style="color:#34d399; border-color:rgba(16,185,129,0.4);" title="เริ่มคิวฟรีนี้" onclick="nextFreeQueue()">▶</button>` : ''}
-                <button class="icon-btn" title="แก้ไขคำถามคิวฟรี" onclick="editFreeNote('${item.id}')">✏️</button>
-                <button class="icon-btn danger" title="ลบคิวฟรี" onclick="removeFreeItem('${item.id}')">✕</button>
-              </div>
-            </div>
-          `);
-        });
-      }
-
-      waitEl.innerHTML = rowsHtml.length === 0
-        ? `<div style="text-align:center; color:var(--muted); padding:28px 12px; font-size:13.5px;">ไม่มีคิวที่รออยู่ในหมวดนี้</div>`
-        : rowsHtml.join('');
-
-      // Packages
-      const pkgList = document.getElementById('packageList');
-      const pkgs = appState.packages || [];
-      pkgList.innerHTML = pkgs.map((p) => {
-        const days = Array.isArray(p.activeDays) ? p.activeDays : [];
-        return `
-          <div class="pkg-row">
-            <div class="pkg-top">
-              <div>
-                <b style="font-size:14.5px;">${escapeHtml(p.name)}</b> — <span style="color:var(--gold-light); font-weight:700;">${Number(p.price).toLocaleString()} บาท</span>
-              </div>
-              <div style="display:flex; gap:6px; align-items:center;">
-                <button class="icon-btn" style="${p.enabled ? 'color:#34d399; border-color:rgba(16,185,129,0.45);' : 'color:var(--muted);'}" onclick="togglePkg('${p.id}', ${!p.enabled})">
-                  ${p.enabled ? 'เปิดอยู่' : 'ปิดอยู่'}
-                </button>
-                <button class="icon-btn danger" onclick="deletePkg('${p.id}')">ลบ</button>
-              </div>
-            </div>
-            <div class="day-pills">
-              ${DAY_NAMES.map((dn, dIdx) => `
-                <button type="button" class="day-pill ${days.includes(dIdx) ? 'on' : ''}" onclick="togglePkgDay('${p.id}', ${dIdx})">${dn}</button>
-              `).join('')}
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      // Payment Settings
-      const ps = appState.paymentSettings || {};
-      document.getElementById('payPromptPay').value = ps.promptPayId || '';
-      document.getElementById('payBankName').value = ps.bankName || '';
-      document.getElementById('payAccountNumber').value = ps.accountNumber || '';
-      document.getElementById('payAccountName').value = ps.accountName || '';
-      document.getElementById('paySlipProvider').value = ps.slipApiProvider || 'none';
-      document.getElementById('paySlipBranchId').value = ps.slipApiBranchId || '';
-      document.getElementById('paySlipApiKey').value = ps.slipApiKey || '';
-
-      // Queue Settings
-      const s = appState.settings || {};
-      document.getElementById('setMinCoins').value = s.minCoins ?? 1;
-      document.getElementById('setAllowedGifts').value = Array.isArray(s.allowedGifts) ? s.allowedGifts.join(', ') : '';
-      document.getElementById('setCaptureChat').checked = s.captureChatQuestions !== false;
-      document.getElementById('setSortMode').value = s.sortMode || (s.sortByPrice === false ? 'time' : 'transfer_price');
-      document.getElementById('setAllowDup').checked = s.allowDuplicateUser !== false;
-      document.getElementById('setAutoStart').checked = s.autoStartFirst !== false;
-      document.getElementById('setShowGiftJar').checked = s.showGiftJarAnimation !== false;
-      document.getElementById('setOverlayTheme').value = s.overlayTheme || 'default';
-      document.getElementById('setOverlayLayout').value = s.overlayLayout || 'horizontal';
-      document.getElementById('setOverlayNoteSize').value = s.overlayNoteSize || 'xlarge';
-
-      // Voice Announcer Settings (avoid overwriting while user is typing in #voiceForm)
-      const vs = appState.voiceSettings || {};
-      const voiceBadge = document.getElementById('voiceStatusBadge');
-      if (voiceBadge) {
-        const pLabel = vs.provider === 'elevenlabs'
-          ? 'ElevenLabs'
-          : vs.provider === 'gemini_live'
-            ? 'Gemini Live (Unlimited)'
-            : vs.provider === 'gemini'
-              ? 'Gemini TTS'
-              : vs.provider === 'google_free'
-                ? 'เสียงไทยฟรี MP3'
-                : 'ฟรี (Browser)';
-        voiceBadge.textContent = vs.enabled ? `เปิดอยู่ (${pLabel})` : 'ปิดอยู่';
-        voiceBadge.style.color = vs.enabled ? '#34d399' : '';
-      }
-      const voiceFormEl = document.getElementById('voiceForm');
-      const apiKeysFormEl = document.getElementById('apiKeysForm');
-      if (voiceFormEl && !voiceFormEl.contains(document.activeElement)) {
-        document.getElementById('voiceEnabled').checked = Boolean(vs.enabled);
-        document.getElementById('voicePlayDashboard').checked = vs.playOnDashboard !== false;
-        document.getElementById('voicePlayOverlay').checked = vs.playOnOverlay !== false;
-        document.getElementById('voiceChime').checked = vs.chime !== false;
-        document.getElementById('voiceIncludeNote').checked = vs.includeNote !== false;
-        document.getElementById('voiceRandomVoice').checked = Boolean(vs.randomVoice);
-        document.getElementById('voiceProvider').value = vs.provider || 'browser';
-        document.getElementById('voiceVolume').value = vs.volume ?? 1;
-        document.getElementById('voiceVolumeVal').textContent = `${Math.round((vs.volume ?? 1) * 100)}%`;
-        document.getElementById('voiceTemplate').value = vs.template || 'คิวต่อไป!! คุณ{user} ส่ง{gift} {count} ชิ้น มาแล้วจ้าาา!';
-        document.getElementById('voiceTransferTemplate').value = vs.transferTemplate || 'คิวต่อไป!! คุณ{user} แพ็กเกจ{package} {price} บาท เชิญเลยครับ!';
-        document.getElementById('voiceFreeTemplate').value = vs.freeTemplate || 'คิวฟรีต่อไป!! คุณ{user} เชิญเลยจ้าาา!';
-        document.getElementById('voiceBrowserRate').value = vs.browserRate ?? 1.08;
-        document.getElementById('voiceBrowserPitch').value = vs.browserPitch ?? 1.15;
-        document.getElementById('voiceGeminiVoice').value = vs.geminiVoice || 'Puck';
-        document.getElementById('voiceGeminiStylePrompt').value = vs.geminiStylePrompt || '';
-        document.getElementById('voiceElevenStability').value = vs.elevenLabsStability ?? 0.4;
-        document.getElementById('voiceElevenStyle').value = vs.elevenLabsStyle ?? 0.7;
-        updateVoiceProviderPanels();
-      }
-      if (!apiKeysFormEl || !apiKeysFormEl.contains(document.activeElement)) {
-        const elVoiceInput = document.getElementById('voiceElevenVoiceId');
-        if (elVoiceInput) elVoiceInput.value = vs.elevenLabsVoiceId || '';
-      }
-      const gemStatus = document.getElementById('geminiKeyStatus');
-      const clearGemBtn = document.getElementById('clearGeminiKeyBtn');
-      if (gemStatus) {
-        gemStatus.textContent = vs.hasGeminiKey
-          ? '✅ บันทึก Gemini API Key ของคุณไว้แล้ว'
-          : '⚠️ ยังไม่ได้ใส่คีย์ (ใส่เพื่อใช้โหมด Gemini Voice)';
-        gemStatus.style.color = vs.hasGeminiKey ? '#34d399' : 'var(--muted)';
-      }
-      if (clearGemBtn) {
-        clearGemBtn.style.display = vs.hasGeminiKey ? 'inline-flex' : 'none';
-      }
-      const elStatus = document.getElementById('elevenKeyStatus');
-      const clearElBtn = document.getElementById('clearElevenKeyBtn');
-      if (elStatus) {
-        elStatus.textContent = vs.hasElevenLabsKey
-          ? '✅ บันทึก ElevenLabs API Key ของคุณไว้แล้ว'
-          : '⚠️ ยังไม่ได้ใส่คีย์ (ใส่เพื่อใช้เสียงโคลน ElevenLabs)';
-        elStatus.style.color = vs.hasElevenLabsKey ? '#34d399' : 'var(--muted)';
-      }
-      if (clearElBtn) {
-        clearElBtn.style.display = vs.hasElevenLabsKey ? 'inline-flex' : 'none';
-      }
-
-      // History (with real TikTok gift images + customer question text)
       document.getElementById('historyCount').textContent = (appState.history || []).length;
-      const histEl = document.getElementById('historyList');
-      histEl.innerHTML = (appState.history || []).length === 0
-        ? `<div style="text-align:center; color:var(--muted); padding:20px;">ยังไม่มีประวัติ</div>`
-        : appState.history.slice(0, 50).map((h) => {
-          const imgUrl = h.source === 'transfer' ? '' : resolveGiftImage(h.giftName, h.giftPictureUrl);
-          const iconHtml = h.source === 'transfer'
-            ? '💳'
-            : (imgUrl
-                ? `<img src="${escapeHtml(imgUrl)}" referrerpolicy="no-referrer" alt="" style="width:26px;height:26px;object-fit:contain;border-radius:6px;flex-shrink:0;" onerror="this.outerHTML='🎁'" />`
-                : '🎁');
+      document.getElementById('giftLogCount').textContent = (appState.giftLogs || []).length;
+
+      // =====================================================
+      // TAB 1: MONITOR (Dirty-checked + Windowed Rendering)
+      // =====================================================
+      if (activeTab === 'monitor') {
+        // Pending Slips (dirty-checked so base64 thumbnails aren't re-decoded)
+        const pendingCard = document.getElementById('pendingSlipsCard');
+        document.getElementById('pendingCount').textContent = pending.length;
+        const pendingSig = pending.map((s) => `${s.id}:${s.note || ''}`).join('|');
+        if (pendingSig !== _lastPendingSig) {
+          _lastPendingSig = pendingSig;
+          if (pending.length > 0) {
+            pendingCard.style.display = 'block';
+            document.getElementById('pendingSlipsList').innerHTML = pending.map((s) => `
+              <div class="slip-card">
+                ${s.slipImageDataUrl ? `<img class="slip-thumb" loading="lazy" src="${s.slipImageDataUrl}" onclick="window.open('${s.slipImageDataUrl}','_blank')" title="คลิกเพื่อดูภาพใหญ่" />` : ''}
+                <div style="flex:1; min-width:0;">
+                  <div style="font-weight:700; font-size:15px;">@${escapeHtml(s.uniqueId)} — <span style="color:var(--gold-light);">${escapeHtml(s.packageName)} (${Number(s.amountBaht).toLocaleString()} บาท)</span></div>
+                  <div style="font-size:12px; color:var(--muted); margin-top:2px;">${escapeHtml(s.verifyMessage)} • ${formatTime(s.createdAt)}</div>
+                  ${s.note ? `<div class="q-question-box" style="margin-top:6px; font-size:15px;">📝 ${escapeHtml(s.note)}</div>` : ''}
+                  <div style="display:flex; gap:8px; margin-top:10px;">
+                    <button class="btn-green" style="padding:6px 14px; font-size:13px;" onclick="approveSlip('${s.id}')">✓ อนุมัติเข้าคิว</button>
+                    <button class="btn-red" style="padding:6px 14px; font-size:13px;" onclick="rejectSlip('${s.id}')">✕ ปฏิเสธ</button>
+                  </div>
+                </div>
+              </div>
+            `).join('');
+          } else {
+            pendingCard.style.display = 'none';
+            document.getElementById('pendingSlipsList').innerHTML = '';
+          }
+        }
+
+        // Active Queue Hero (dirty-checked)
+        const c = appState.current;
+        const fc = fq.current;
+        const histLen = (appState.history || []).length;
+        const curSig = [
+          c ? `${c.id}|${c.note || ''}|${c.repeatCount}|${c.totalCoins}|${c.startedAt}` : '',
+          fc ? `${fc.id}|${fc.note || ''}|${fc.startedAt}` : '',
+          paidWaiting.length,
+          freeWaiting.length,
+          histLen > 0 ? 1 : 0,
+        ].join('||');
+
+        if (curSig !== _lastCurrentSig) {
+          _lastCurrentSig = curSig;
+          const curEl = document.getElementById('currentContainer');
+          let currentHtml = '';
+
+          if (!c && !fc) {
+            const canUndo = histLen > 0;
+            currentHtml = `
+              <div class="current-empty">
+                <div style="font-size:15.5px; color:var(--text-soft); margin-bottom:10px;">ยังไม่มีคิวที่กำลังดำเนินการ</div>
+                <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+                  ${paidWaiting.length > 0 ? `<button class="btn-green" onclick="nextQueue()">▶ เริ่มคิวเปย์/โอน (#1)</button>` : ''}
+                  ${freeWaiting.length > 0 ? `<button class="btn-cyan" onclick="nextFreeQueue()">▶ เริ่มคิวฟรี (F1)</button>` : ''}
+                  ${canUndo ? `<button class="btn-amber" onclick="undoQueue()">↩️ ดึงคิวล่าสุดกลับ</button>` : ''}
+                  ${paidWaiting.length === 0 && freeWaiting.length === 0 && !canUndo ? `<div style="font-size:12.5px;">รอคนดูส่งของขวัญ โอนจองคิวผ่าน /pay หรือจองคิวฟรี</div>` : ''}
+                </div>
+              </div>
+            `;
+          } else {
+            if (c) {
+              const initial = escapeHtml((c.nickname || c.uniqueId || '?')[0].toUpperCase());
+              const avatarHtml = c.profilePictureUrl ? `<img src="${escapeHtml(c.profilePictureUrl)}" alt="" />` : initial;
+              const srcPill = c.source === 'transfer'
+                ? `<span class="src-tag src-transfer">💳 แพคเกจโอน</span>`
+                : `<span class="src-tag src-tiktok">🎁 ของขวัญ TikTok</span>`;
+
+              currentHtml += `
+                <div class="current-box">
+                  <div class="current-top">
+                    <div class="user-row">
+                      <div class="avatar">${avatarHtml}</div>
+                      <div class="user-meta">
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                          <h2>${escapeHtml(c.nickname)}</h2>
+                          ${srcPill}
+                        </div>
+                        <div class="sub">@${escapeHtml(c.uniqueId)} • เริ่มคิว ${formatTime(c.startedAt)}</div>
+                      </div>
+                    </div>
+                    <div class="gift-chip">${renderItemBadge(c)}</div>
+                  </div>
+
+                  <div class="question-hero">
+                    <div style="min-width:0; flex:1;">
+                      <div class="question-hero-label">📝 คำถามจากผู้ชม</div>
+                      ${c.note
+                        ? `<div class="question-hero-text">${escapeHtml(c.note)}</div>`
+                        : `<div class="question-hero-empty">ยังไม่มีคำถาม (รอพิมพ์ในแชท...)</div>`}
+                    </div>
+                    <button class="icon-btn" onclick="editNote('${c.id}')" title="แก้ไขคำถาม">✏️ แก้ไข</button>
+                  </div>
+
+                  <div class="current-actions">
+                    <button class="btn-green btn-next-big" id="btnNextQueueMain" onclick="nextQueue()">
+                      ✓ จบคิว &amp; รันคิวถัดไป ${paidWaiting.length > 0 ? `(${paidWaiting.length} รออยู่)` : ''}
+                    </button>
+                    <button class="btn-amber" onclick="skipCurrent()" ${paidWaiting.length === 0 ? 'disabled' : ''} title="สลับคิวนี้ไปต่อหลังคิวถัดไป">⏭ ข้าม</button>
+                    <button class="btn-ghost" onclick="finishCurrentOnly()">จบคิวนี้ (พักก่อน)</button>
+                    ${histLen > 0 ? `<button class="btn-ghost" onclick="undoQueue()" title="กรณีมือลั่นกดจบคิวเร็วเกินไป">↩️ ดึงคิวล่าสุดกลับ</button>` : ''}
+                  </div>
+                </div>
+              `;
+            }
+
+            if (fc) {
+              const fInit = escapeHtml((fc.nickname || fc.uniqueId || 'F')[0].toUpperCase());
+              currentHtml += `
+                <div class="current-box is-free-active">
+                  <div class="current-top">
+                    <div class="user-row">
+                      <div class="avatar" style="border-color:var(--emerald); color:#34d399;">${fInit}</div>
+                      <div class="user-meta">
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                          <h2>${escapeHtml(fc.nickname)}</h2>
+                          <span class="src-tag src-free">🆓 คิวฟรี (กำลังดู)</span>
+                        </div>
+                        <div class="sub">@${escapeHtml(fc.uniqueId)} • เริ่มคิว ${formatTime(fc.startedAt)}</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="question-hero" style="border-color:rgba(16,185,129,0.35); border-left-color:#34d399; background:rgba(16,185,129,0.08);">
+                    <div style="min-width:0; flex:1;">
+                      <div class="question-hero-label" style="color:#34d399;">📝 คำถามคิวฟรี</div>
+                      ${fc.note
+                        ? `<div class="question-hero-text">${escapeHtml(fc.note)}</div>`
+                        : `<div class="question-hero-empty">ยังไม่มีคำถาม (รอพิมพ์ในแชท...)</div>`}
+                    </div>
+                    <button class="icon-btn" onclick="editFreeNote('${fc.id}')" title="แก้ไขคำถามคิวฟรี">✏️ แก้ไข</button>
+                  </div>
+
+                  <div class="current-actions">
+                    <button class="btn-green btn-next-big" onclick="nextFreeQueue()">
+                      ✓ จบคิวฟรี &amp; รันคิวฟรีถัดไป ${freeWaiting.length > 0 ? `(${freeWaiting.length} รออยู่)` : ''}
+                    </button>
+                    <button class="btn-ghost" onclick="finishFreeCurrentOnly()">จบคิวฟรีนี้ (พักก่อน)</button>
+                  </div>
+                </div>
+              `;
+            }
+          }
+          curEl.innerHTML = currentHtml;
+        }
+
+        // Pause Button
+        document.getElementById('pauseBadge').style.display = appState.isPaused ? 'inline-block' : 'none';
+        const pauseBtn = document.getElementById('pauseBtn');
+        pauseBtn.textContent = appState.isPaused ? '▶ เปิดรับคิว' : '⏸ พักรับคิว';
+        pauseBtn.className = appState.isPaused ? 'btn-green' : 'btn-amber';
+
+        // Unified Waiting List (Windowed to waitingDisplayLimit for 200-300+ queues smoothness!)
+        document.getElementById('waitingCount').textContent = totalWaitingAll;
+        const showPaid = queueFilter === 'all' || queueFilter === 'paid';
+        const showFree = queueFilter === 'all' || queueFilter === 'free';
+        const paidSliceCount = showPaid ? Math.min(paidWaiting.length, waitingDisplayLimit) : 0;
+        const remainingSlots = Math.max(0, waitingDisplayLimit - paidSliceCount);
+        const freeSliceCount = showFree ? Math.min(freeWaiting.length, remainingSlots) : 0;
+        const totalFilteredCount = (showPaid ? paidWaiting.length : 0) + (showFree ? freeWaiting.length : 0);
+        const hiddenCount = Math.max(0, totalFilteredCount - (paidSliceCount + freeSliceCount));
+
+        const waitSigParts = [queueFilter, waitingDisplayLimit, totalFilteredCount, fc ? 1 : 0];
+        for (let i = 0; i < paidSliceCount; i++) {
+          const it = paidWaiting[i];
+          waitSigParts.push(`p:${it.id}:${it.note || ''}:${it.repeatCount}:${it.totalCoins}`);
+        }
+        for (let i = 0; i < freeSliceCount; i++) {
+          const it = freeWaiting[i];
+          waitSigParts.push(`f:${it.id}:${it.note || ''}`);
+        }
+        const waitSig = waitSigParts.join('|');
+
+        if (waitSig !== _lastWaitingSig) {
+          _lastWaitingSig = waitSig;
+          const waitEl = document.getElementById('waitingList');
+          const rowsHtml = [];
+
+          for (let idx = 0; idx < paidSliceCount; idx++) {
+            const item = paidWaiting[idx];
+            const isTransfer = item.source === 'transfer';
+            const srcTag = isTransfer
+              ? `<span class="src-tag src-transfer">💳 แพคเกจโอน</span>`
+              : `<span class="src-tag src-tiktok">🎁 ของขวัญ TikTok</span>`;
+            rowsHtml.push(`
+              <div class="queue-item ${isTransfer ? 'transfer' : ''}">
+                <div class="queue-left">
+                  <div class="q-num">#${idx + 1}</div>
+                  <div class="q-info">
+                    <div class="q-head">
+                      <span class="q-name">${escapeHtml(item.nickname)}</span>
+                      <span class="q-handle">@${escapeHtml(item.uniqueId)}</span>
+                      ${srcTag}
+                    </div>
+                    <div class="q-meta">${renderItemBadge(item)} • ${formatTime(item.createdAt)}</div>
+                    ${item.note ? `<div class="q-question-box">📝 ${escapeHtml(item.note)}</div>` : ''}
+                  </div>
+                </div>
+                <div class="q-actions">
+                  <button class="icon-btn" title="แก้ไขคำถาม" onclick="editNote('${item.id}')">✏️</button>
+                  <button class="icon-btn" title="เลื่อนขึ้น" onclick="moveItem('${item.id}', 'up')" ${idx === 0 ? 'disabled' : ''}>▲</button>
+                  <button class="icon-btn" title="เลื่อนลง" onclick="moveItem('${item.id}', 'down')" ${idx === paidWaiting.length - 1 ? 'disabled' : ''}>▼</button>
+                  <button class="icon-btn danger" title="ลบคิว" onclick="removeItem('${item.id}')">✕</button>
+                </div>
+              </div>
+            `);
+          }
+
+          for (let idx = 0; idx < freeSliceCount; idx++) {
+            const item = freeWaiting[idx];
+            rowsHtml.push(`
+              <div class="queue-item free-item">
+                <div class="queue-left">
+                  <div class="q-num">F${idx + 1}</div>
+                  <div class="q-info">
+                    <div class="q-head">
+                      <span class="q-name">${escapeHtml(item.nickname)}</span>
+                      <span class="q-handle">@${escapeHtml(item.uniqueId)}</span>
+                      <span class="src-tag src-free">🆓 คิวฟรี</span>
+                    </div>
+                    <div class="q-meta">จองคิวฟรีผ่านแชท • ${formatTime(item.createdAt)}</div>
+                    ${item.note ? `<div class="q-question-box" style="border-color:rgba(16,185,129,0.35); background:rgba(16,185,129,0.09); color:#d1fae5;">📝 ${escapeHtml(item.note)}</div>` : ''}
+                  </div>
+                </div>
+                <div class="q-actions">
+                  ${idx === 0 && !fc ? `<button class="icon-btn" style="color:#34d399; border-color:rgba(16,185,129,0.4);" title="เริ่มคิวฟรีนี้" onclick="nextFreeQueue()">▶</button>` : ''}
+                  <button class="icon-btn" title="แก้ไขคำถามคิวฟรี" onclick="editFreeNote('${item.id}')">✏️</button>
+                  <button class="icon-btn danger" title="ลบคิวฟรี" onclick="removeFreeItem('${item.id}')">✕</button>
+                </div>
+              </div>
+            `);
+          }
+
+          if (hiddenCount > 0) {
+            rowsHtml.push(`
+              <button type="button" class="btn-ghost" onclick="showMoreWaiting()" style="width:100%; padding:11px; margin-top:4px; border-style:dashed; color:var(--gold-light);">
+                ⬇️ แสดงคิวเพิ่มอีก ${Math.min(40, hiddenCount)} คิว (ซ่อนไว้ ${hiddenCount} คิวเพื่อให้หน้า Admin ลื่นไม่แลค)
+              </button>
+            `);
+          }
+
+          waitEl.innerHTML = rowsHtml.length === 0
+            ? `<div style="text-align:center; color:var(--muted); padding:28px 12px; font-size:13.5px;">ไม่มีคิวที่รออยู่ในหมวดนี้</div>`
+            : rowsHtml.join('');
+        }
+        return;
+      }
+
+      // =====================================================
+      // TAB 2: PAYMENT & PACKAGES
+      // =====================================================
+      if (activeTab === 'payment') {
+        const pkgList = document.getElementById('packageList');
+        const pkgs = appState.packages || [];
+        pkgList.innerHTML = pkgs.map((p) => {
+          const days = Array.isArray(p.activeDays) ? p.activeDays : [];
           return `
-          <div class="log-item" style="flex-direction:column; align-items:stretch; gap:6px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-              <span style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                <b style="color:${h.status === 'skipped' ? 'var(--amber)' : '#34d399'}">[${h.status === 'skipped' ? 'ข้าม' : 'เสร็จสิ้น'}]</b>
-                ${iconHtml}
-                <b>${escapeHtml(h.nickname || h.uniqueId)}</b>
-                <span style="color:var(--muted);">(@${escapeHtml(h.uniqueId)})</span> —
-                <span style="color:#7dd3fc;">${h.source === 'transfer' ? `${escapeHtml(h.packageName)} (${h.amountBaht}฿)` : `${escapeHtml(h.giftName)} x${h.repeatCount}`}</span>
-              </span>
-              <span style="color:var(--muted); font-size:12px; white-space:nowrap;">${formatTime(h.finishedAt)}</span>
+            <div class="pkg-row">
+              <div class="pkg-top">
+                <div>
+                  <b style="font-size:14.5px;">${escapeHtml(p.name)}</b> — <span style="color:var(--gold-light); font-weight:700;">${Number(p.price).toLocaleString()} บาท</span>
+                </div>
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <button class="icon-btn" style="${p.enabled ? 'color:#34d399; border-color:rgba(16,185,129,0.45);' : 'color:var(--muted);'}" onclick="togglePkg('${p.id}', ${!p.enabled})">
+                    ${p.enabled ? 'เปิดอยู่' : 'ปิดอยู่'}
+                  </button>
+                  <button class="icon-btn danger" onclick="deletePkg('${p.id}')">ลบ</button>
+                </div>
+              </div>
+              <div class="day-pills">
+                ${DAY_NAMES.map((dn, dIdx) => `
+                  <button type="button" class="day-pill ${days.includes(dIdx) ? 'on' : ''}" onclick="togglePkgDay('${p.id}', ${dIdx})">${dn}</button>
+                `).join('')}
+              </div>
             </div>
-            ${h.note ? `<div style="padding:6px 10px; border-radius:8px; background:rgba(212,175,55,0.09); border:1px solid rgba(212,175,55,0.22); color:#fef3c7; font-size:13.5px; font-weight:600; word-break:break-word;">📝 ${escapeHtml(h.note)}</div>` : ''}
-          </div>
-        `;
+          `;
         }).join('');
 
-      // Free Queue Settings Section (Settings-Only)
-      const freeBadge = document.getElementById('freeStatusBadge');
-      const toggleFreeBtn = document.getElementById('toggleFreeBtn');
-      freeBadge.textContent = fq.enabled ? 'เปิดรับคิวฟรีอยู่' : 'ปิดอยู่';
-      freeBadge.style.color = fq.enabled ? '#34d399' : 'var(--muted)';
-      toggleFreeBtn.textContent = fq.enabled ? '⏸ ปิดคิวฟรี' : '▶ เปิดคิวฟรี';
-      toggleFreeBtn.className = fq.enabled ? 'btn-amber' : 'btn-green';
-      document.getElementById('freeKeywordInput').value = fq.keyword || '!คิว, ขอคิว, คิวฟรี';
-      document.getElementById('freeWaitingCount').textContent = freeWaiting.length;
+        const payFormEl = document.getElementById('paymentSettingsForm');
+        if (!payFormEl || !payFormEl.contains(document.activeElement)) {
+          const ps = appState.paymentSettings || {};
+          document.getElementById('payPromptPay').value = ps.promptPayId || '';
+          document.getElementById('payBankName').value = ps.bankName || '';
+          document.getElementById('payAccountNumber').value = ps.accountNumber || '';
+          document.getElementById('payAccountName').value = ps.accountName || '';
+          document.getElementById('paySlipProvider').value = ps.slipApiProvider || 'none';
+          document.getElementById('paySlipBranchId').value = ps.slipApiBranchId || '';
+          document.getElementById('paySlipApiKey').value = ps.slipApiKey || '';
+        }
+        return;
+      }
 
-      const used = fq.usedUsers || [];
-      document.getElementById('freeUsedCount').textContent = used.length;
-      document.getElementById('freeUsedList').innerHTML = used.length === 0
-        ? `<div style="text-align:center; color:var(--muted); padding:14px; font-size:12.5px;">ยังไม่มีคนใช้สิทธิ์คิวฟรีในไลฟ์นี้</div>`
-        : used.map((u) => `
-          <div class="log-item">
-            <span>✅ <b>@${escapeHtml(u.uniqueId)}</b>${u.question ? ` — <span style="color:#fef3c7;">${escapeHtml(u.question)}</span>` : ''}</span>
-            <span style="color:var(--muted); font-size:12px;">${formatTime(u.usedAt)}</span>
-          </div>
-        `).join('');
+      // =====================================================
+      // TAB 3: SETTINGS
+      // =====================================================
+      if (activeTab === 'settings') {
+        const settingsFormEl = document.getElementById('settingsForm');
+        if (!settingsFormEl || !settingsFormEl.contains(document.activeElement)) {
+          const s = appState.settings || {};
+          document.getElementById('setMinCoins').value = s.minCoins ?? 1;
+          document.getElementById('setAllowedGifts').value = Array.isArray(s.allowedGifts) ? s.allowedGifts.join(', ') : '';
+          document.getElementById('setCaptureChat').checked = s.captureChatQuestions !== false;
+          document.getElementById('setSortMode').value = s.sortMode || (s.sortByPrice === false ? 'time' : 'transfer_price');
+          document.getElementById('setAllowDup').checked = s.allowDuplicateUser !== false;
+          document.getElementById('setAutoStart').checked = s.autoStartFirst !== false;
+          document.getElementById('setShowGiftJar').checked = s.showGiftJarAnimation !== false;
+          document.getElementById('setOverlayTheme').value = s.overlayTheme || 'default';
+          document.getElementById('setOverlayLayout').value = s.overlayLayout || 'horizontal';
+          document.getElementById('setOverlayNoteSize').value = s.overlayNoteSize || 'xlarge';
+        }
 
-      // Combo Rules List
-      renderComboRules();
-      // Gift History Filter & List
-      renderGiftHistory();
-      // Live Chat TTS Settings hydration
-      hydrateChatTtsForm();
+        // Voice Announcer Settings
+        const vs = appState.voiceSettings || {};
+        const voiceBadge = document.getElementById('voiceStatusBadge');
+        if (voiceBadge) {
+          const pLabel = vs.provider === 'elevenlabs'
+            ? 'ElevenLabs'
+            : vs.provider === 'gemini_live'
+              ? 'Gemini Live (Unlimited)'
+              : vs.provider === 'gemini'
+                ? 'Gemini TTS'
+                : vs.provider === 'google_free'
+                  ? 'เสียงไทยฟรี MP3'
+                  : 'ฟรี (Browser)';
+          voiceBadge.textContent = vs.enabled ? `เปิดอยู่ (${pLabel})` : 'ปิดอยู่';
+          voiceBadge.style.color = vs.enabled ? '#34d399' : '';
+        }
+        const voiceFormEl = document.getElementById('voiceForm');
+        const apiKeysFormEl = document.getElementById('apiKeysForm');
+        if (voiceFormEl && !voiceFormEl.contains(document.activeElement)) {
+          document.getElementById('voiceEnabled').checked = Boolean(vs.enabled);
+          document.getElementById('voicePlayDashboard').checked = vs.playOnDashboard !== false;
+          document.getElementById('voicePlayOverlay').checked = vs.playOnOverlay !== false;
+          document.getElementById('voiceChime').checked = vs.chime !== false;
+          document.getElementById('voiceIncludeNote').checked = vs.includeNote !== false;
+          document.getElementById('voiceRandomVoice').checked = Boolean(vs.randomVoice);
+          document.getElementById('voiceProvider').value = vs.provider || 'browser';
+          document.getElementById('voiceVolume').value = vs.volume ?? 1;
+          document.getElementById('voiceVolumeVal').textContent = `${Math.round((vs.volume ?? 1) * 100)}%`;
+          document.getElementById('voiceTemplate').value = vs.template || 'คิวต่อไป!! คุณ{user} ส่ง{gift} {count} ชิ้น มาแล้วจ้าาา!';
+          document.getElementById('voiceTransferTemplate').value = vs.transferTemplate || 'คิวต่อไป!! คุณ{user} แพ็กเกจ{package} {price} บาท เชิญเลยครับ!';
+          document.getElementById('voiceFreeTemplate').value = vs.freeTemplate || 'คิวฟรีต่อไป!! คุณ{user} เชิญเลยจ้าาา!';
+          document.getElementById('voiceBrowserRate').value = vs.browserRate ?? 1.08;
+          document.getElementById('voiceBrowserPitch').value = vs.browserPitch ?? 1.15;
+          document.getElementById('voiceGeminiVoice').value = vs.geminiVoice || 'Puck';
+          document.getElementById('voiceGeminiStylePrompt').value = vs.geminiStylePrompt || '';
+          document.getElementById('voiceElevenStability').value = vs.elevenLabsStability ?? 0.4;
+          document.getElementById('voiceElevenStyle').value = vs.elevenLabsStyle ?? 0.7;
+          updateVoiceProviderPanels();
+        }
+        if (!apiKeysFormEl || !apiKeysFormEl.contains(document.activeElement)) {
+          const elVoiceInput = document.getElementById('voiceElevenVoiceId');
+          if (elVoiceInput) elVoiceInput.value = vs.elevenLabsVoiceId || '';
+        }
+        const gemStatus = document.getElementById('geminiKeyStatus');
+        const clearGemBtn = document.getElementById('clearGeminiKeyBtn');
+        if (gemStatus) {
+          gemStatus.textContent = vs.hasGeminiKey
+            ? '✅ บันทึก Gemini API Key ของคุณไว้แล้ว'
+            : '⚠️ ยังไม่ได้ใส่คีย์ (ใส่เพื่อใช้โหมด Gemini Voice)';
+          gemStatus.style.color = vs.hasGeminiKey ? '#34d399' : 'var(--muted)';
+        }
+        if (clearGemBtn) {
+          clearGemBtn.style.display = vs.hasGeminiKey ? 'inline-flex' : 'none';
+        }
+        const elStatus = document.getElementById('elevenKeyStatus');
+        const clearElBtn = document.getElementById('clearElevenKeyBtn');
+        if (elStatus) {
+          elStatus.textContent = vs.hasElevenLabsKey
+            ? '✅ บันทึก ElevenLabs API Key ของคุณไว้แล้ว'
+            : '⚠️ ยังไม่ได้ใส่คีย์ (ใส่เพื่อใช้เสียงโคลน ElevenLabs)';
+          elStatus.style.color = vs.hasElevenLabsKey ? '#34d399' : 'var(--muted)';
+        }
+        if (clearElBtn) {
+          clearElBtn.style.display = vs.hasElevenLabsKey ? 'inline-flex' : 'none';
+        }
+
+        // Free Queue Settings Section
+        const freeBadge = document.getElementById('freeStatusBadge');
+        const toggleFreeBtn = document.getElementById('toggleFreeBtn');
+        freeBadge.textContent = fq.enabled ? 'เปิดรับคิวฟรีอยู่' : 'ปิดอยู่';
+        freeBadge.style.color = fq.enabled ? '#34d399' : 'var(--muted)';
+        toggleFreeBtn.textContent = fq.enabled ? '⏸ ปิดคิวฟรี' : '▶ เปิดคิวฟรี';
+        toggleFreeBtn.className = fq.enabled ? 'btn-amber' : 'btn-green';
+        const kwInput = document.getElementById('freeKeywordInput');
+        if (document.activeElement !== kwInput) {
+          kwInput.value = fq.keyword || '!คิว, ขอคิว, คิวฟรี';
+        }
+        document.getElementById('freeWaitingCount').textContent = freeWaiting.length;
+
+        const used = fq.usedUsers || [];
+        document.getElementById('freeUsedCount').textContent = used.length;
+        document.getElementById('freeUsedList').innerHTML = used.length === 0
+          ? `<div style="text-align:center; color:var(--muted); padding:14px; font-size:12.5px;">ยังไม่มีคนใช้สิทธิ์คิวฟรีในไลฟ์นี้</div>`
+          : used.slice(0, 100).map((u) => `
+            <div class="log-item">
+              <span>✅ <b>@${escapeHtml(u.uniqueId)}</b>${u.question ? ` — <span style="color:#fef3c7;">${escapeHtml(u.question)}</span>` : ''}</span>
+              <span style="color:var(--muted); font-size:12px;">${formatTime(u.usedAt)}</span>
+            </div>
+          `).join('');
+
+        renderComboRules();
+        hydrateChatTtsForm();
+        return;
+      }
+
+      // =====================================================
+      // TAB 4: HISTORY
+      // =====================================================
+      if (activeTab === 'history') {
+        const histEl = document.getElementById('historyList');
+        histEl.innerHTML = (appState.history || []).length === 0
+          ? `<div style="text-align:center; color:var(--muted); padding:20px;">ยังไม่มีประวัติ</div>`
+          : appState.history.slice(0, 50).map((h) => {
+            const imgUrl = h.source === 'transfer' ? '' : resolveGiftImage(h.giftName, h.giftPictureUrl);
+            const iconHtml = h.source === 'transfer'
+              ? '💳'
+              : (imgUrl
+                  ? `<img src="${escapeHtml(imgUrl)}" loading="lazy" referrerpolicy="no-referrer" alt="" style="width:26px;height:26px;object-fit:contain;border-radius:6px;flex-shrink:0;" onerror="this.outerHTML='🎁'" />`
+                  : '🎁');
+            return `
+            <div class="log-item" style="flex-direction:column; align-items:stretch; gap:6px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                <span style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <b style="color:${h.status === 'skipped' ? 'var(--amber)' : '#34d399'}">[${h.status === 'skipped' ? 'ข้าม' : 'เสร็จสิ้น'}]</b>
+                  ${iconHtml}
+                  <b>${escapeHtml(h.nickname || h.uniqueId)}</b>
+                  <span style="color:var(--muted);">(@${escapeHtml(h.uniqueId)})</span> —
+                  <span style="color:#7dd3fc;">${h.source === 'transfer' ? `${escapeHtml(h.packageName)} (${h.amountBaht}฿)` : `${escapeHtml(h.giftName)} x${h.repeatCount}`}</span>
+                </span>
+                <span style="color:var(--muted); font-size:12px; white-space:nowrap;">${formatTime(h.finishedAt)}</span>
+              </div>
+              ${h.note ? `<div style="padding:6px 10px; border-radius:8px; background:rgba(212,175,55,0.09); border:1px solid rgba(212,175,55,0.22); color:#fef3c7; font-size:13.5px; font-weight:600; word-break:break-word;">📝 ${escapeHtml(h.note)}</div>` : ''}
+            </div>
+          `;
+          }).join('');
+        return;
+      }
+
+      // =====================================================
+      // TAB 5: GIFT HISTORY
+      // =====================================================
+      if (activeTab === 'gifts') {
+        renderGiftHistory();
+      }
     }
 
     function hydrateChatTtsForm() {
@@ -2845,6 +2971,8 @@
       .then((d) => {
         if (d?.ok && d.images) {
           tiktokGiftImageMap = d.images;
+          _lastCurrentSig = '';
+          _lastWaitingSig = '';
           renderState();
         }
       })
@@ -3611,7 +3739,7 @@
       });
     }
 
-    socket.on('state:update', (state) => { appState = state; renderState(); syncDashMarmottoState(); });
+    socket.on('state:update', (state) => { appState = state; scheduleRenderState(); syncDashMarmottoState(); });
     socket.on('tiktok:status', (status) => { renderTikTokStatus(status); syncDashMarmottoState(status); });
     socket.on('gift:received', (evt) => {
       if (evt.added) {

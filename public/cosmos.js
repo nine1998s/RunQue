@@ -54,9 +54,9 @@
   /* ---------- Star field (canvas, slow celestial rotation) ---------- */
   var canvas = el('canvas', 'position:absolute;inset:0;width:100%;height:100%;', root);
   var ctx = canvas.getContext('2d');
-  var W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2), R = 0;
+  var W = 0, H = 0, DPR = SUBTLE ? 1 : Math.min(window.devicePixelRatio || 1, 2), R = 0;
   var stars = [];
-  var STAR_COUNT = SUBTLE ? 170 : 300;
+  var STAR_COUNT = SUBTLE ? 95 : 260;
   var TINTS = ['255,255,255', '255,244,214', '214,226,255', '243,217,139'];
 
   function resize() {
@@ -83,9 +83,11 @@
   window.addEventListener('resize', function () { resize(); seedStars(); });
 
   var rot = 0, lastT = performance.now();
+  var MIN_FRAME_MS = SUBTLE ? 50 : 16; // ~20fps in subtle admin mode to save GPU/CPU
   function drawStars(now) {
     if (document.hidden) return;
-    var dt = Math.min(0.05, (now - lastT) / 1000);
+    if (now - lastT < MIN_FRAME_MS) return;
+    var dt = Math.min(0.1, (now - lastT) / 1000);
     lastT = now;
     if (!REDUCE) rot += dt * 0.006;
     ctx.clearRect(0, 0, W, H);
