@@ -1400,7 +1400,8 @@
                 เลือกระบบเสียง (สลับได้ตลอดเวลา)
                 <select id="voiceProvider">
                   <option value="browser">🆓 โหมดฟรี 100% (Browser Thai TTS + กระดิ่งนำ)</option>
-                  <option value="gemini">✨ Gemini 2.5 Flash TTS (สั่งอารมณ์ตะโกนได้ 30 เสียง)</option>
+                  <option value="gemini_live">⚡ Gemini Live Native Audio (ไม่จำกัดคิว/วัน — แนะนำ 200–300+ คิว)</option>
+                  <option value="gemini">✨ Gemini 2.5 Flash TTS (100 คิว/วัน)</option>
                   <option value="elevenlabs">🎙️ ElevenLabs Voice Clone (ใส่ API Key ของตัวเอง)</option>
                 </select>
               </label>
@@ -2016,7 +2017,13 @@
       const vs = appState.voiceSettings || {};
       const voiceBadge = document.getElementById('voiceStatusBadge');
       if (voiceBadge) {
-        const pLabel = vs.provider === 'elevenlabs' ? 'ElevenLabs' : vs.provider === 'gemini' ? 'Gemini TTS' : 'ฟรี (Browser)';
+        const pLabel = vs.provider === 'elevenlabs'
+          ? 'ElevenLabs'
+          : vs.provider === 'gemini_live'
+            ? 'Gemini Live (Unlimited)'
+            : vs.provider === 'gemini'
+              ? 'Gemini TTS'
+              : 'ฟรี (Browser)';
         voiceBadge.textContent = vs.enabled ? `เปิดอยู่ (${pLabel})` : 'ปิดอยู่';
         voiceBadge.style.color = vs.enabled ? '#34d399' : '';
       }
@@ -2271,7 +2278,7 @@
     function updateVoiceProviderPanels() {
       const p = document.getElementById('voiceProvider')?.value || 'browser';
       document.getElementById('voicePanelBrowser').style.display = p === 'browser' ? 'block' : 'none';
-      document.getElementById('voicePanelGemini').style.display = p === 'gemini' ? 'block' : 'none';
+      document.getElementById('voicePanelGemini').style.display = (p === 'gemini' || p === 'gemini_live') ? 'block' : 'none';
       document.getElementById('voicePanelElevenLabs').style.display = p === 'elevenlabs' ? 'block' : 'none';
     }
     document.getElementById('voiceProvider').addEventListener('change', updateVoiceProviderPanels);

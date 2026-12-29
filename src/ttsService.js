@@ -6,11 +6,13 @@
  *   3. 'elevenlabs' — ElevenLabs Voice Clone (BYOK per tenant: API Key + Voice ID)
  */
 
-const VALID_VOICE_PROVIDERS = ['browser', 'gemini', 'elevenlabs'];
+const VALID_VOICE_PROVIDERS = ['browser', 'gemini', 'gemini_live', 'elevenlabs'];
 
 const GEMINI_VOICES = [
   'Puck', 'Kore', 'Aoede', 'Fenrir', 'Charon', 'Leda', 'Zephyr', 'Orus',
 ];
+
+const DEFAULT_GEMINI_LIVE_MODEL = 'gemini-2.5-flash-native-audio-preview-12-2025';
 
 const DEFAULT_VOICE_SETTINGS = {
   enabled: false,
@@ -147,6 +149,149 @@ async function synthesizeGemini(text, cfg) {
   return { audioBase64: wavBuf.toString('base64'), mimeType: 'audio/wav' };
 }
 
+function synthesizeGeminiLive(text, cfg) {
+  const apiKey = String(cfg.geminiApiKey || process.env.GEMINI_API_KEY || '').trim();
+  if (!apiKey) {
+    return Promise.reject(new Error('ยังไม่ได้ใส่ Gemini API Key (กรุณาใส่ในหน้าตั้งค่าเสียงหรือ GEMINI_API_KEY)'));
+  }
+
+  const WebSocketImpl = globalThis.WebSocket || (() => {
+    try { return require('ws'); } catch (_) { return null; }
+  })();
+  if (!WebSocketImpl) {
+    return Promise.reject(new Error('ไม่พบ WebSocket client ใน Node.js'));
+  }
+
+  const modelId = String(cfg.geminiLiveModel || DEFAULT_GEMINI_LIVE_MODEL).trim() || DEFAULT_GEMINI_LIVE_MODEL;
+  const voiceName = GEMINI_VOICES.includes(cfg.geminiVoice) ? cfg.geminiVoice : 'Puck';
+  const stylePrompt = String(cfg.geminiStylePrompt || DEFAULT_VOICE_SETTINGS.geminiStylePrompt).trim();
+  const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(apiKey)}`;
+
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    let setupSentTurn = false;
+    const pcmChunks = [];
+    let sampleRate = 24000;
+
+    const ws = new WebSocketImpl(wsUrl);
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      try { ws.close(); } catch (_) {}
+      reject(new Error('Gemini Live Audio หมดเวลาเชื่อมต่อ (Timeout)'));
+    }, 15000);
+
+    const finishOk = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { ws.close(); } catch (_) {}
+      if (pcmChunks.length === 0) {
+        return reject(new Error('Gemini Live Audio ไม่ได้ส่งข้อมูลเสียงกลับมา'));
+      }
+      const wavBuf = pcmToWavBuffer(Buffer.concat(pcmChunks), sampleRate);
+      resolve({ audioBase64: wavBuf.toString('base64'), mimeType: 'audio/wav' });
+    };
+
+    const fail = (msg) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { ws.close(); } catch (_) {}
+      reject(new Error(msg));
+    };
+
+    const handleMessage = (raw) => {
+      try {
+        const str = Buffer.isBuffer(raw) ? raw.toString('utf8') : String(raw || '');
+        const msg = JSON.parse(str);
+
+        if (msg.error) {
+          return fail(`Gemini Live Error: ${msg.error.message || JSON.stringify(msg.error)}`);
+        }
+
+        if (msg.setupComplete && !setupSentTurn) {
+          setupSentTurn = true;
+          ws.send(JSON.stringify({
+            clientContent: {
+              turns: [{
+                role: 'user',
+                parts: [{ text: `อ่านออกเสียงข้อความต่อไปนี้เท่านั้น ห้ามพูดคำอื่นเพิ่ม: ${text}` }],
+              }],
+              turnComplete: true,
+            },
+          }));
+          return;
+        }
+
+        const sc = msg.serverContent;
+        if (sc?.modelTurn?.parts) {
+          for (const part of sc.modelTurn.parts) {
+            if (part?.inlineData?.data) {
+              const mime = String(part.inlineData.mimeType || '');
+              const rateMatch = mime.match(/rate=(\d+)/i);
+              if (rateMatch) sampleRate = Number(rateMatch[1]);
+              pcmChunks.push(Buffer.from(part.inlineData.data, 'base64'));
+            }
+          }
+        }
+
+        if (sc?.turnComplete) {
+          finishOk();
+        }
+      } catch (err) {
+        fail(`Gemini Live parse error: ${err.message}`);
+      }
+    };
+
+    const onOpen = () => {
+      ws.send(JSON.stringify({
+        setup: {
+          model: `models/${modelId}`,
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName },
+              },
+            },
+          },
+          systemInstruction: {
+            parts: [{
+              text: `คุณคือผู้ประกาศคิวไลฟ์สด TikTok ให้อ่านออกเสียงข้อความที่ผู้ใช้ส่งมาเป๊ะๆ ทันที ห้ามตอบโต้หรือเติมคำอื่น${stylePrompt ? ` โดยใช้น้ำเสียง: ${stylePrompt}` : ''}`,
+            }],
+          },
+        },
+      }));
+    };
+
+    if (typeof ws.on === 'function') {
+      ws.on('open', onOpen);
+      ws.on('message', handleMessage);
+      ws.on('error', (err) => fail(`Gemini Live WS error: ${err.message}`));
+      ws.on('close', () => {
+        if (!settled) {
+          if (pcmChunks.length > 0) finishOk();
+          else fail('Gemini Live ปิดการเชื่อมต่อก่อนส่งเสียงครบ');
+        }
+      });
+    } else {
+      ws.addEventListener('open', onOpen);
+      ws.addEventListener('message', async (ev) => {
+        const data = ev.data instanceof Blob ? Buffer.from(await ev.data.arrayBuffer()) : ev.data;
+        handleMessage(data);
+      });
+      ws.addEventListener('error', () => fail('Gemini Live WS connection error'));
+      ws.addEventListener('close', () => {
+        if (!settled) {
+          if (pcmChunks.length > 0) finishOk();
+          else fail('Gemini Live ปิดการเชื่อมต่อก่อนส่งเสียงครบ');
+        }
+      });
+    }
+  });
+}
+
 async function synthesizeElevenLabs(text, cfg) {
   const apiKey = String(cfg.elevenLabsApiKey || '').trim();
   const voiceId = String(cfg.elevenLabsVoiceId || '').trim();
@@ -216,9 +361,23 @@ async function synthesizeAnnouncement(text, voiceSettings) {
   }
 
   try {
-    const audio = provider === 'elevenlabs'
-      ? await synthesizeElevenLabs(text, cfg)
-      : await synthesizeGemini(text, cfg);
+    let audio;
+    if (provider === 'elevenlabs') {
+      audio = await synthesizeElevenLabs(text, cfg);
+    } else if (provider === 'gemini_live') {
+      audio = await synthesizeGeminiLive(text, cfg);
+    } else {
+      try {
+        audio = await synthesizeGemini(text, cfg);
+      } catch (gemErr) {
+        // If Gemini Flash TTS hits daily RPD/RPM quota, auto-fallback to Unlimited Gemini Live Audio!
+        if (/429|quota|rate|exhausted/i.test(gemErr.message)) {
+          audio = await synthesizeGeminiLive(text, cfg);
+        } else {
+          throw gemErr;
+        }
+      }
+    }
     return {
       ...basePayload,
       audioBase64: audio.audioBase64,
