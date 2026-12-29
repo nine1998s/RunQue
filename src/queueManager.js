@@ -641,6 +641,7 @@ class QueueManager {
       playOnDashboard: v.playOnDashboard !== false,
       playOnOverlay: v.playOnOverlay !== false,
       chime: v.chime !== false,
+      includeNote: v.includeNote !== false,
       volume: Number(v.volume ?? 1),
       browserRate: Number(v.browserRate ?? 1.08),
       browserPitch: Number(v.browserPitch ?? 1.15),
@@ -669,6 +670,7 @@ class QueueManager {
     if (partial.playOnDashboard !== undefined) cur.playOnDashboard = Boolean(partial.playOnDashboard);
     if (partial.playOnOverlay !== undefined) cur.playOnOverlay = Boolean(partial.playOnOverlay);
     if (partial.chime !== undefined) cur.chime = Boolean(partial.chime);
+    if (partial.includeNote !== undefined) cur.includeNote = Boolean(partial.includeNote);
     if (partial.volume !== undefined) cur.volume = Math.max(0, Math.min(1, Number(partial.volume) || 1));
     if (partial.browserRate !== undefined) cur.browserRate = Math.max(0.6, Math.min(1.6, Number(partial.browserRate) || 1.08));
     if (partial.browserPitch !== undefined) cur.browserPitch = Math.max(0.5, Math.min(1.8, Number(partial.browserPitch) || 1.15));

@@ -48,6 +48,7 @@ const DEFAULT_VOICE_SETTINGS = {
   playOnDashboard: true,
   playOnOverlay: true,
   chime: true,
+  includeNote: true,
   volume: 1.0,
   // Browser TTS
   browserRate: 1.08,
@@ -72,30 +73,42 @@ function buildAnnouncementText(item, voiceSettings = DEFAULT_VOICE_SETTINGS, isF
     .replace(/[\u{1F300}-\u{1FAFF}]/gu, '')
     .trim() || 'คุณลูกค้า';
 
+  const cleanNote = String(item.note || '')
+    .split(/\r?\n|\s+•\s+/)
+    .map((s) => s.replace(/[\u{1F300}-\u{1FAFF}]/gu, '').trim())
+    .filter(Boolean)
+    .slice(-2)
+    .join(' ')
+    .trim();
+
+  let rawTpl;
   if (isFree || item.source === 'free') {
-    return String(cfg.freeTemplate || DEFAULT_VOICE_SETTINGS.freeTemplate)
-      .replace(/\{user\}/gi, user);
+    rawTpl = String(cfg.freeTemplate || DEFAULT_VOICE_SETTINGS.freeTemplate);
+  } else if (item.source === 'transfer') {
+    rawTpl = String(cfg.transferTemplate || DEFAULT_VOICE_SETTINGS.transferTemplate);
+  } else {
+    rawTpl = String(cfg.template || DEFAULT_VOICE_SETTINGS.template);
   }
 
-  if (item.source === 'transfer') {
-    const pkg = String(item.packageName || item.giftName || 'ดูดวง').trim();
-    const price = Number(item.amountBaht || 0).toLocaleString();
-    return String(cfg.transferTemplate || DEFAULT_VOICE_SETTINGS.transferTemplate)
-      .replace(/\{user\}/gi, user)
-      .replace(/\{package\}/gi, pkg)
-      .replace(/\{gift\}/gi, pkg)
-      .replace(/\{price\}/gi, price)
-      .replace(/\{count\}/gi, '1');
-  }
-
+  const hasNotePlaceholder = /\{note\}/i.test(rawTpl);
+  const pkg = String(item.packageName || item.giftName || 'ดูดวง').trim();
+  const price = Number(item.amountBaht || 0).toLocaleString();
   const gift = String(item.giftName || 'ของขวัญ').trim();
   const count = Math.max(1, Number(item.repeatCount) || 1);
-  return String(cfg.template || DEFAULT_VOICE_SETTINGS.template)
+
+  let out = rawTpl
     .replace(/\{user\}/gi, user)
-    .replace(/\{gift\}/gi, gift)
-    .replace(/\{count\}/gi, String(count))
-    .replace(/\{package\}/gi, gift)
-    .replace(/\{price\}/gi, String(Number(item.totalCoins) || 0));
+    .replace(/\{package\}/gi, pkg)
+    .replace(/\{gift\}/gi, item.source === 'transfer' ? pkg : gift)
+    .replace(/\{price\}/gi, item.source === 'transfer' ? price : String(Number(item.totalCoins) || 0))
+    .replace(/\{count\}/gi, item.source === 'transfer' ? '1' : String(count))
+    .replace(/\{note\}/gi, cleanNote);
+
+  if (!hasNotePlaceholder && cfg.includeNote !== false && cleanNote) {
+    out = `${out.trim()} คำถามคือ ${cleanNote}`;
+  }
+
+  return out.replace(/\s+/g, ' ').trim();
 }
 
 /**
@@ -366,24 +379,57 @@ async function synthesizeElevenLabs(text, cfg) {
   };
 }
 
-async function synthesizeGoogleFree(text) {
-  const cleanText = String(text || '').trim().slice(0, 190);
-  if (!cleanText) throw new Error('ไม่มีข้อความสำหรับอ่านเสียง');
-  const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=th&client=tw-ob&q=${encodeURIComponent(cleanText)}`;
-  const res = await fetch(url, {
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-    },
-  });
-  if (!res.ok) {
-    throw new Error(`Google Free TTS Error (${res.status})`);
+function splitTtsChunks(text, maxLen = 175) {
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+  const chunks = [];
+  let cur = '';
+  for (const w of words) {
+    if (w.length > maxLen) {
+      if (cur) { chunks.push(cur); cur = ''; }
+      for (let i = 0; i < w.length; i += maxLen) {
+        chunks.push(w.slice(i, i + maxLen));
+      }
+      continue;
+    }
+    const candidate = cur ? `${cur} ${w}` : w;
+    if (candidate.length > maxLen) {
+      chunks.push(cur);
+      cur = w;
+    } else {
+      cur = candidate;
+    }
   }
-  const arr = await res.arrayBuffer();
-  if (!arr || arr.byteLength < 100) {
+  if (cur) chunks.push(cur);
+  return chunks;
+}
+
+async function synthesizeGoogleFree(text) {
+  const chunks = splitTtsChunks(text, 175);
+  if (chunks.length === 0) throw new Error('ไม่มีข้อความสำหรับอ่านเสียง');
+
+  const buffers = [];
+  for (const chunk of chunks) {
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=th&client=tw-ob&q=${encodeURIComponent(chunk)}`;
+    const res = await fetch(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+      },
+    });
+    if (!res.ok) {
+      throw new Error(`Google Free TTS Error (${res.status})`);
+    }
+    const arr = await res.arrayBuffer();
+    if (arr && arr.byteLength > 0) {
+      buffers.push(Buffer.from(arr));
+    }
+  }
+
+  const combined = Buffer.concat(buffers);
+  if (combined.length < 100) {
     throw new Error('Google Free TTS ไม่ได้ส่งข้อมูลเสียงกลับมา');
   }
   return {
-    audioBase64: Buffer.from(arr).toString('base64'),
+    audioBase64: combined.toString('base64'),
     mimeType: 'audio/mpeg',
   };
 }

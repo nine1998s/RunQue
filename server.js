@@ -493,6 +493,7 @@ app.post('/api/voice/test', requireAuth, async (req, res) => {
       ...(body.browserPitch !== undefined ? { browserPitch: Number(body.browserPitch) } : {}),
       ...(body.volume !== undefined ? { volume: Number(body.volume) } : {}),
       ...(body.chime !== undefined ? { chime: Boolean(body.chime) } : {}),
+      ...(body.includeNote !== undefined ? { includeNote: Boolean(body.includeNote) } : {}),
       ...(body.geminiVoice ? { geminiVoice: body.geminiVoice } : {}),
       ...(body.geminiStylePrompt !== undefined ? { geminiStylePrompt: body.geminiStylePrompt } : {}),
       ...(body.geminiApiKey ? { geminiApiKey: String(body.geminiApiKey).trim() } : {}),
@@ -510,6 +511,7 @@ app.post('/api/voice/test', requireAuth, async (req, res) => {
       giftName: body.sampleGift || 'Rose',
       repeatCount: Number(body.sampleCount) || 5,
       totalCoins: 5,
+      note: body.sampleNote !== undefined ? body.sampleNote : 'อยากทราบเรื่องคู่ครองและการงานช่วงนี้ค่ะ',
     };
     const text = buildAnnouncementText(sampleItem, testCfg, false);
     const announcement = await synthesizeAnnouncement(text, testCfg);
