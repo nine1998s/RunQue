@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RunQue • TikFinity Style Gift Alert Overlay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Prompt:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: 'Montserrat', 'Prompt', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      user-select: none;
+    }
+
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .stage {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .alert-rig {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-width: 340px;
+      max-width: 560px;
+      padding: 24px 28px;
+      cursor: grab;
+      touch-action: none;
+      will-change: transform;
+    }
+    .alert-rig.is-dragging { cursor: grabbing; }
+
+    .alert-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      opacity: 0;
+      transform: scale(0.72) translateY(18px);
+      transition: opacity 0.32s ease, transform 0.42s cubic-bezier(0.2, 1.45, 0.36, 1);
+      pointer-events: none;
+    }
+    .alert-card.is-show {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+    .alert-card.is-hide {
+      opacity: 0;
+      transform: scale(0.86) translateY(-16px);
+      transition: opacity 0.35s ease, transform 0.35s ease-in;
+    }
+
+    .avatar-ring {
+      position: relative;
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #1e293b;
+      box-shadow:
+        0 0 0 3px rgba(255, 255, 255, 0.85),
+        0 0 28px rgba(45, 212, 191, 0.45),
+        0 12px 28px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .avatar-ring img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .avatar-fallback {
+      font-size: 48px;
+      font-weight: 800;
+      color: #e2e8f0;
+    }
+
+    /* Bold 3D Extruded Mint/Teal Username matching TikFinity ref */
+    .sender-name {
+      font-size: 44px;
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: 0.5px;
+      color: var(--accent-color, #2eb895);
+      text-shadow:
+        0 1px 0 #7f8c8d,
+        0 2px 0 #748081,
+        0 3px 0 #667273,
+        0 4px 0 #586364,
+        0 5px 0 #485253,
+        0 8px 16px rgba(0, 0, 0, 0.6);
+      max-width: 500px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 2px 8px;
+      margin-bottom: 6px;
+    }
+
+    .alert-sub {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 30px;
+      font-weight: 800;
+      line-height: 1.25;
+      color: #f8fafc;
+      text-shadow:
+        0 2px 0 rgba(0, 0, 0, 0.55),
+        0 4px 14px rgba(0, 0, 0, 0.7);
+      max-width: 540px;
+      word-break: break-word;
+    }
+
+    .alert-gift-icon {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+      vertical-align: middle;
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5));
+    }
+
+    /* Optional test controls (?controls=1) */
+    .ctrl-bar {
+      display: none;
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 8px 14px;
+      border-radius: 14px;
+      background: rgba(15, 18, 28, 0.9);
+      border: 1px solid rgba(46, 184, 149, 0.5);
+      backdrop-filter: blur(8px);
+    }
+    body.show-controls .ctrl-bar { display: flex; }
+    .ctrl-bar button {
+      background: rgba(46, 184, 149, 0.18);
+      border: 1px solid rgba(46, 184, 149, 0.55);
+      color: #e2e8f0;
+      font-family: 'Prompt', sans-serif;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .ctrl-bar button:hover { background: rgba(46, 184, 149, 0.36); }
+  </style>
+</head>
+<body>
+  <canvas id="fxCanvas"></canvas>
+
+  <div class="ctrl-bar" id="ctrlBar">
+    <button id="btnTestGift">💎 ทดสอบ 1x Rose</button>
+    <button id="btnTestBig">🐋 ทดสอบ 5x Corgi</button>
+    <button id="btnTestFollow">✨ ทดสอบ Follow</button>
+  </div>
+
+  <div class="stage">
+    <div class="alert-rig" id="alertRig">
+      <div class="alert-card" id="alertCard">
+        <div class="avatar-ring" id="avatarBox"></div>
+        <div class="sender-name" id="senderName">Jazmin</div>
+        <div class="alert-sub" id="alertSub">Thanks for 1x Rose!</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const tenantKey = params.get('key') || '';
+    const tenantSlug = params.get('u') || '';
+    const lang = params.get('lang') || 'en'; // 'en' | 'th'
+    const accent = params.get('color');
+    const durationMs = Math.max(1800, Math.min(12000, Number(params.get('duration')) || 4200));
+    if (accent) document.documentElement.style.setProperty('--accent-color', accent);
+    if (params.get('controls') === '1') document.body.classList.add('show-controls');
+
+    const rigEl = document.getElementById('alertRig');
+    const cardEl = document.getElementById('alertCard');
+    const avatarBoxEl = document.getElementById('avatarBox');
+    const senderNameEl = document.getElementById('senderName');
+    const alertSubEl = document.getElementById('alertSub');
+
+    // ==========================================
+    // 1. Canvas 3D Faceted Diamonds + Floating Ring Bubbles
+    // ==========================================
+    const canvas = document.getElementById('fxCanvas');
+    const ctx = canvas.getContext('2d');
+    const diamonds = [];
+    const rings = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth || 800;
+      canvas.height = window.innerHeight || 600;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    function drawFacetedDiamond(ctx, size, rot, hueShift = 0) {
+      ctx.save();
+      ctx.rotate(rot);
+      const w = size;
+      const h = size * 1.15;
+
+      // Outer crystal silhouette (faceted gem)
+      ctx.beginPath();
+      ctx.moveTo(0, -h * 0.55);
+      ctx.lineTo(w * 0.48, -h * 0.14);
+      ctx.lineTo(w * 0.28, h * 0.55);
+      ctx.lineTo(-w * 0.28, h * 0.55);
+      ctx.lineTo(-w * 0.48, -h * 0.14);
+      ctx.closePath();
+      const grad = ctx.createLinearGradient(-w * 0.4, -h * 0.5, w * 0.4, h * 0.5);
+      grad.addColorStop(0, '#e0f7ff');
+      grad.addColorStop(0.45, hueShift ? '#67e8f9' : '#38bdf8');
+      grad.addColorStop(1, '#0284c7');
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Top bright facet
+      ctx.beginPath();
+      ctx.moveTo(0, -h * 0.55);
+      ctx.lineTo(w * 0.22, -h * 0.14);
+      ctx.lineTo(-w * 0.22, -h * 0.14);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.fill();
+
+      // Left shadow facet
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.48, -h * 0.14);
+      ctx.lineTo(-w * 0.22, -h * 0.14);
+      ctx.lineTo(-w * 0.28, h * 0.55);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(14, 116, 144, 0.48)';
+      ctx.fill();
+
+      // Crisp specular edge
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function spawnDiamondBurst(count = 28) {
+      const rect = rigEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height * 0.48;
+
+      for (let i = 0; i < count; i += 1) {
+        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+        const speed = 1.8 + Math.random() * 4.8;
+        diamonds.push({
+          x: cx + (Math.random() - 0.5) * 40,
+          y: cy + (Math.random() - 0.5) * 30,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed - 0.9,
+          size: 8 + Math.random() * 14,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.1,
+          life: 1,
+          decay: 0.008 + Math.random() * 0.008,
+          hueShift: Math.random() > 0.5,
+        });
+      }
+
+      for (let i = 0; i < 6; i += 1) {
+        rings.push({
+          x: cx + (Math.random() - 0.5) * 180,
+          y: cy + 50 + (Math.random() - 0.5) * 50,
+          r: 12 + Math.random() * 26,
+          vy: -0.35 - Math.random() * 0.5,
+          alpha: 0.25 + Math.random() * 0.45,
+          life: 1,
+          decay: 0.007 + Math.random() * 0.005,
+        });
+      }
+    }
+
+    function tickFx() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = rings.length - 1; i >= 0; i -= 1) {
+        const rg = rings[i];
+        rg.y += rg.vy;
+        rg.life -= rg.decay;
+        if (rg.life <= 0) { rings.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = rg.alpha * rg.life;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (let i = diamonds.length - 1; i >= 0; i -= 1) {
+        const d = diamonds[i];
+        d.x += d.vx;
+        d.y += d.vy;
+        d.vx *= 0.992;
+        d.vy += 0.03;
+        d.rot += d.vRot;
+        d.life -= d.decay;
+        if (d.life <= 0) { diamonds.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, d.life * 1.35);
+        ctx.translate(d.x, d.y);
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = 'rgba(56, 189, 248, 0.6)';
+        drawFacetedDiamond(ctx, d.size, d.rot, d.hueShift);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(tickFx);
+    }
+    requestAnimationFrame(tickFx);
+
+    // ==========================================
+    // 2. Alert Queue + Sequential Display
+    // ==========================================
+    const alertQueue = [];
+    let isPlaying = false;
+    let hideTimer = null;
+    let burstInterval = null;
+
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function enqueueAlert(payload) {
+      alertQueue.push(payload);
+      if (!isPlaying) playNextAlert();
+    }
+
+    function playNextAlert() {
+      if (alertQueue.length === 0) {
+        isPlaying = false;
+        return;
+      }
+      isPlaying = true;
+      const item = alertQueue.shift();
+
+      const sender = item.nickname || item.uniqueId || 'Viewer';
+      const initial = esc(sender.replace(/^@+/, '')[0]?.toUpperCase() || '★');
+      if (item.avatarUrl) {
+        avatarBoxEl.innerHTML = `<img src="${esc(item.avatarUrl)}" referrerpolicy="no-referrer" alt="" onerror="this.outerHTML='<span class=\\'avatar-fallback\\'>${initial}</span>'" />`;
+      } else {
+        avatarBoxEl.innerHTML = `<span class="avatar-fallback">${initial}</span>`;
+      }
+
+      senderNameEl.textContent = sender;
+      const iconHtml = item.giftPictureUrl
+        ? `<img class="alert-gift-icon" src="${esc(item.giftPictureUrl)}" referrerpolicy="no-referrer" alt="" onerror="this.remove()" />`
+        : '';
+      alertSubEl.innerHTML = `${esc(item.subText)} ${iconHtml}`;
+
+      cardEl.classList.remove('is-hide');
+      void cardEl.offsetWidth;
+      cardEl.classList.add('is-show');
+
+      spawnDiamondBurst(item.burstCount || 28);
+      clearInterval(burstInterval);
+      burstInterval = setInterval(() => spawnDiamondBurst(10), 900);
+
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
+        clearInterval(burstInterval);
+        cardEl.classList.remove('is-show');
+        cardEl.classList.add('is-hide');
+        setTimeout(() => {
+          cardEl.classList.remove('is-hide');
+          playNextAlert();
+        }, 380);
+      }, durationMs);
+    }
+
+    // ==========================================
+    // 3. Free Drag & Drop with localStorage Persistence
+    // ==========================================
+    const POS_KEY = 'aqt_gift_alert_pos';
+    let dragPos = { x: 0, y: 0 };
+    let isDragging = false;
+    let startPtr = { x: 0, y: 0 };
+    let startPos = { x: 0, y: 0 };
+
+    function applyPos() {
+      rigEl.style.transform = `translate3d(${dragPos.x}px, ${dragPos.y}px, 0)`;
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
+      if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+        dragPos = { x: saved.x, y: saved.y };
+        applyPos();
+      }
+    } catch (_) {}
+
+    rigEl.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      isDragging = true;
+      startPtr = { x: e.clientX, y: e.clientY };
+      startPos = { x: dragPos.x, y: dragPos.y };
+      rigEl.classList.add('is-dragging');
+      rigEl.setPointerCapture?.(e.pointerId);
+    });
+    rigEl.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      dragPos = { x: startPos.x + (e.clientX - startPtr.x), y: startPos.y + (e.clientY - startPtr.y) };
+      applyPos();
+    });
+    function endDrag(e) {
+      if (!isDragging) return;
+      isDragging = false;
+      rigEl.classList.remove('is-dragging');
+      try { rigEl.releasePointerCapture?.(e.pointerId); } catch (_) {}
+      try { localStorage.setItem(POS_KEY, JSON.stringify(dragPos)); } catch (_) {}
+    }
+    rigEl.addEventListener('pointerup', endDrag);
+    rigEl.addEventListener('pointercancel', endDrag);
+
+    // Interactive Preview Controls (?controls=1)
+    function triggerDemo(name = 'Jazmin', gift = 'Rose', count = 1, burst = 28) {
+      const subText = lang === 'th' ? `ขอบคุณสำหรับ ${count}x ${gift}!` : `Thanks for ${count}x ${gift}!`;
+      enqueueAlert({
+        nickname: name,
+        uniqueId: name.toLowerCase(),
+        avatarUrl: `https://api.dicebear.com/9.x/adventurer/svg?seed=${encodeURIComponent(name)}`,
+        subText,
+        burstCount: burst,
+      });
+    }
+    document.getElementById('btnTestGift').addEventListener('click', () => triggerDemo('Jazmin', 'Rose', 1, 28));
+    document.getElementById('btnTestBig').addEventListener('click', () => triggerDemo('NongFern', 'Corgi', 5, 46));
+    document.getElementById('btnTestFollow').addEventListener('click', () => {
+      enqueueAlert({
+        nickname: 'Mint_TH',
+        avatarUrl: 'https://api.dicebear.com/9.x/adventurer/svg?seed=Mint_TH',
+        subText: lang === 'th' ? 'ขอบคุณที่ติดตาม!' : 'Thanks for following!',
+        burstCount: 24,
+      });
+    });
+
+    // ==========================================
+    // 4. Multi-Tenant Socket.IO Live Bindings
+    // ==========================================
+    const socketQuery = {};
+    if (tenantKey) socketQuery.key = tenantKey;
+    if (tenantSlug) socketQuery.u = tenantSlug;
+    const socket = io({ query: socketQuery });
+
+    socket.on('gift:received', (evt) => {
+      const g = evt?.gift;
+      if (!g) return;
+      const count = Math.max(1, Number(g.repeatCount) || 1);
+      const giftName = g.giftName || 'Gift';
+      const coins = (Number(g.diamondCount) || 1) * count;
+      enqueueAlert({
+        nickname: g.nickname || g.uniqueId || 'Viewer',
+        uniqueId: g.uniqueId,
+        avatarUrl: g.profilePictureUrl || '',
+        giftPictureUrl: g.giftPictureUrl || '',
+        subText: lang === 'th' ? `ขอบคุณสำหรับ ${count}x ${giftName}!` : `Thanks for ${count}x ${giftName}!`,
+        burstCount: coins >= 100 ? 48 : 28,
+      });
+    });
+
+    socket.on('transfer:queued', (evt) => {
+      const item = evt?.item;
+      if (!item) return;
+      enqueueAlert({
+        nickname: item.nickname || item.uniqueId,
+        uniqueId: item.uniqueId,
+        avatarUrl: item.profilePictureUrl || '',
+        subText: lang === 'th'
+          ? `ขอบคุณสำหรับ ${item.packageName || 'แพ็กเกจ'}!`
+          : `Thanks for ${item.packageName || 'Package'}!`,
+        burstCount: 44,
+      });
+    });
+
+    socket.on('overlays:event', (evt) => {
+      if (!evt || !evt.data) return;
+      if (evt.type === 'follow') {
+        enqueueAlert({
+          nickname: evt.data.nickname || evt.data.uniqueId || 'Viewer',
+          avatarUrl: evt.data.profilePictureUrl || '',
+          subText: lang === 'th' ? 'ขอบคุณที่ติดตาม!' : 'Thanks for following!',
+          burstCount: 24,
+        });
+      } else if (evt.type === 'share') {
+        enqueueAlert({
+          nickname: evt.data.nickname || evt.data.uniqueId || 'Viewer',
+          avatarUrl: evt.data.profilePictureUrl || '',
+          subText: lang === 'th' ? 'ขอบคุณที่แชร์ไลฟ์!' : 'Thanks for sharing!',
+          burstCount: 22,
+        });
+      }
+    });
+
+    if (params.get('demo') === '1' || params.get('controls') === '1') {
+      setTimeout(() => triggerDemo('Jazmin', 'Rose', 1, 30), 200);
+    }
+  </script>
+</body>
+</html>
