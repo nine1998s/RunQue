@@ -362,48 +362,88 @@
     }
     .mu-speech.show { opacity: 1; transform: translateY(0); }
 
-    /* Widget 4: Sacred Gift Jar */
+    /* Widget 4: Sacred 3D Crystal Gold Gift Jar */
     .mu-jar-stage {
       position: relative;
-      width: 138px;
-      height: 158px;
+      width: 176px;
+      height: 224px;
       margin: 0 auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .mu-jar-rim {
-      width: 78px;
-      height: 13px;
-      margin: 0 auto;
-      border-radius: 7px;
-      background: linear-gradient(180deg, var(--mu-accent-2), var(--mu-accent), var(--mu-deep));
-      box-shadow: 0 3px 10px var(--mu-glow);
+    .mu-jar-aura {
+      position: absolute;
+      inset: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--mu-glow) 0%, transparent 72%);
+      opacity: 0.72;
+      pointer-events: none;
+      transition: transform 0.35s ease, opacity 0.35s ease;
     }
-    .mu-jar-body {
-      position: relative;
-      width: 124px;
-      height: 138px;
-      margin: 3px auto 0;
-      border-radius: 26px 26px 32px 32px;
-      border: 2px solid var(--mu-border);
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.45));
+    .mu-jar-stage.jar-pulse .mu-jar-aura {
+      opacity: 1;
+      transform: scale(1.18);
+    }
+    .mu-jar-stage.jar-pulse .mu-jar-3d-front {
+      filter: drop-shadow(0 0 18px var(--mu-accent));
+    }
+    .mu-jar-3d-back,
+    .mu-jar-3d-front {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      user-select: none;
+    }
+    .mu-jar-3d-back {
+      z-index: 1;
+      opacity: 0.48;
+      filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.65));
+    }
+    .mu-jar-inner {
+      position: absolute;
+      top: 74px;
+      left: 34px;
+      right: 34px;
+      bottom: 34px;
+      border-radius: 28px 28px 34px 34px;
       overflow: hidden;
-      box-shadow: inset 0 0 20px var(--mu-glow);
+      z-index: 2;
     }
     .mu-jar-liquid {
       position: absolute;
       left: 0; right: 0; bottom: 0;
-      height: 20%;
+      height: 22%;
       background: linear-gradient(180deg, var(--mu-glow), var(--mu-accent));
-      opacity: 0.48;
+      opacity: 0.42;
       transition: height 0.5s ease;
+      box-shadow: 0 -4px 14px var(--mu-glow);
     }
     .mu-jar-items {
       position: absolute;
-      inset: 6px;
+      inset: 4px;
+    }
+    .mu-jar-3d-front {
+      z-index: 3;
+      transition: filter 0.3s ease;
     }
     .mu-jar-drop {
       position: absolute;
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
       font-size: 20px;
       animation: muDropBounce 0.65s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+    }
+    .mu-jar-drop img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.55));
     }
 
     /* Widget 5: Top Gifters */
@@ -760,19 +800,21 @@
       <div class="mu-resize-handle" data-resize="marmotto" title="ลากเพื่อย่อ/ขยาย">⤡</div>
     </div>
 
-    <!-- 5. Sacred Gift Jar -->
+    <!-- 5. Sacred 3D Crystal Gold Gift Jar -->
     <div class="mu-widget" data-wid="jar" id="w-jar">
-      <div class="mu-edit-bar"><span>🏺 โหลของขวัญ</span><button type="button" onclick="toggleWidget('jar', false)">ซ่อน</button></div>
-      <div class="mu-card" style="width:205px; text-align:center;">
-        <div class="mu-head" style="justify-content:center;">
-          <div class="mu-title">🏺 โหลบูชาของขวัญ</div>
+      <div class="mu-edit-bar"><span>🏺 โหลคริสตัล 3D</span><button type="button" onclick="toggleWidget('jar', false)">ซ่อน</button></div>
+      <div class="mu-card" style="width:224px; text-align:center; padding:14px 14px 16px;">
+        <div class="mu-head" style="justify-content:center; margin-bottom:6px;">
+          <div class="mu-title">🏺 โหลบูชาของขวัญ 3D</div>
         </div>
-        <div class="mu-jar-stage">
-          <div class="mu-jar-rim"></div>
-          <div class="mu-jar-body">
+        <div class="mu-jar-stage" id="muJarStage">
+          <div class="mu-jar-aura"></div>
+          <img class="mu-jar-3d-back" src="/assets/saimu/jar-3d.png" alt="" />
+          <div class="mu-jar-inner">
             <div class="mu-jar-liquid" id="muJarLiquid"></div>
             <div class="mu-jar-items" id="muJarItems"></div>
           </div>
+          <img class="mu-jar-3d-front" src="/assets/saimu/jar-3d-front.png" alt="โหลแก้วคริสตัลสายมู 3D" />
         </div>
         <div class="mu-pill" id="muJarCount" style="display:inline-block;">🎁 0 ชิ้น</div>
       </div>
@@ -926,11 +968,11 @@
           mantra:   { on: true,  x: 28,  y: 22,  s: 1 },
           current:  { on: true,  x: 28,  y: 110, s: 1 },
           waiting:  { on: true,  x: 28,  y: 356, s: 1 },
-          marmotto: { on: true,  x: 515, y: 310, s: 1 },
+          marmotto: { on: true,  x: 515, y: 365, s: 1 },
           jar:      { on: true,  x: 515, y: 22,  s: 1 },
-          top:      { on: true,  x: 740, y: 22,  s: 1 },
-          alert:    { on: false, x: 515, y: 545, s: 0.95 },
-          clock:    { on: true,  x: 740, y: 245, s: 1 },
+          top:      { on: true,  x: 758, y: 22,  s: 1 },
+          alert:    { on: false, x: 515, y: 575, s: 0.95 },
+          clock:    { on: true,  x: 758, y: 245, s: 1 },
         },
       };
     }
@@ -1244,15 +1286,30 @@
     let jarDropsCount = 0;
     function dropIntoMuJar(gift) {
       const box = document.getElementById('muJarItems');
+      const stage = document.getElementById('muJarStage');
       if (!box) return;
-      if (box.children.length >= 24) box.removeChild(box.firstElementChild);
+      if (box.children.length >= 28) box.removeChild(box.firstElementChild);
       const d = document.createElement('div');
       d.className = 'mu-jar-drop';
-      d.style.left = `${8 + Math.random() * 82}px`;
-      d.style.bottom = `${4 + Math.min(90, Math.floor(jarDropsCount / 4) * 16)}px`;
-      d.textContent = gift?.giftName?.toLowerCase().includes('rose') ? '🌹' : '🎁';
+      d.style.left = `${4 + Math.random() * 72}px`;
+      d.style.bottom = `${2 + Math.min(82, Math.floor(jarDropsCount / 4) * 14)}px`;
+      if (gift?.giftPictureUrl) {
+        const im = document.createElement('img');
+        im.src = gift.giftPictureUrl;
+        im.referrerPolicy = 'no-referrer';
+        im.onerror = () => { d.textContent = '🎁'; };
+        d.appendChild(im);
+      } else {
+        const gn = String(gift?.giftName || '').toLowerCase();
+        d.textContent = gn.includes('rose') ? '🌹' : gn.includes('galaxy') ? '🌌' : gn.includes('heart') ? '🧡' : '🎁';
+      }
       box.appendChild(d);
       jarDropsCount++;
+      if (stage) {
+        stage.classList.add('jar-pulse');
+        clearTimeout(stage._pt);
+        stage._pt = setTimeout(() => stage.classList.remove('jar-pulse'), 650);
+      }
     }
 
     function triggerAlertWidget(gift) {
