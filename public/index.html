@@ -1809,6 +1809,22 @@
               <!-- Group 3: 3D Mascot & Seasonal Animations -->
               <div class="link-group is-hidden" data-link-cat="anim">
                 <div class="link-card-item featured">
+                  <div class="link-preview-box" onclick="openOverlayPreview('/assets/previews/overlay-newyear2027.png', '🎆 Overlay Happy New Year 2027 × Marmotto 3D', 'พลุจุดอัตโนมัติเมื่อส่งของขวัญ + แชมเปญป๊อป + กล่องเซอร์ไพรส์ 2027')">
+                    <img loading="lazy" src="/assets/previews/overlay-newyear2027.png" alt="Preview Overlay Happy New Year 2027" />
+                    <span class="link-preview-zoom">🔍 ดูภาพใหญ่</span>
+                  </div>
+                  <div>
+                    <div class="link-card-title">🎆 Overlay Happy New Year 2027 × Marmotto 3D</div>
+                    <div class="link-card-sub">พลุจุดตามมูลค่าของขวัญ + แชมเปญป๊อป + กล่องเซอร์ไพรส์ &amp; นับถอยหลัง 2027</div>
+                  </div>
+                  <div class="overlay-bar">
+                    <span class="overlay-url" id="overlayNewYear2027UrlText"></span>
+                    <button class="btn-gold" id="copyOverlayNewYear2027Btn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
+                    <a id="openOverlayNewYear2027Link" href="/overlay-newyear2027?controls=1" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">ทดสอบ</button></a>
+                  </div>
+                </div>
+
+                <div class="link-card-item featured">
                   <div class="link-preview-box" onclick="openOverlayPreview('/assets/previews/overlay-marmotto-gifts.png', '🎁🐾 Overlay มามอทโตะ + ของขวัญ 3D', 'มาสคอต 3D + เอฟเฟกต์ของขวัญทุกแบบใน TikTok')">
                     <img loading="lazy" src="/assets/previews/overlay-marmotto-gifts.png" alt="Preview Overlay มามอทโตะ + ของขวัญ 3D" />
                     <span class="link-preview-zoom">🔍 ดูภาพใหญ่</span>
@@ -2602,6 +2618,7 @@
     let overlayMarmottoUrl = `${window.location.origin}/overlay-marmotto`;
     let overlayMarmottoGiftsUrl = `${window.location.origin}/overlay-marmotto-gifts`;
     let overlayChristmasUrl = `${window.location.origin}/overlay-christmas`;
+    let overlayNewYear2027Url = `${window.location.origin}/overlay-newyear2027`;
     let overlayGiftAlertUrl = `${window.location.origin}/overlay-gift-alert`;
     let payUrl = `${window.location.origin}/pay`;
     let authProfile = null;
@@ -2618,6 +2635,7 @@
       overlayMarmottoUrl = `${window.location.origin}/overlay-marmotto${keyQ}`;
       overlayMarmottoGiftsUrl = `${window.location.origin}/overlay-marmotto-gifts${keyQ}`;
       overlayChristmasUrl = `${window.location.origin}/overlay-christmas${keyQ}`;
+      overlayNewYear2027Url = `${window.location.origin}/overlay-newyear2027${keyQ}`;
       overlayGiftAlertUrl = `${window.location.origin}/overlay-gift-alert${keyQ}`;
       payUrl = `${window.location.origin}${payPath}`;
 
@@ -2629,6 +2647,7 @@
       document.getElementById('overlayMarmottoUrlText').textContent = overlayMarmottoUrl;
       document.getElementById('overlayMarmottoGiftsUrlText').textContent = overlayMarmottoGiftsUrl;
       document.getElementById('overlayChristmasUrlText').textContent = overlayChristmasUrl;
+      document.getElementById('overlayNewYear2027UrlText').textContent = overlayNewYear2027Url;
       document.getElementById('overlayGiftAlertUrlText').textContent = overlayGiftAlertUrl;
       document.getElementById('payUrlText').textContent = payUrl;
 
@@ -2640,6 +2659,7 @@
       document.getElementById('openOverlayMarmottoLink').href = `/overlay-marmotto${keyQ ? `${keyQ}&controls=1` : '?controls=1'}`;
       document.getElementById('openOverlayMarmottoGiftsLink').href = `/overlay-marmotto-gifts${keyQ ? `${keyQ}&controls=1` : '?controls=1'}`;
       document.getElementById('openOverlayChristmasLink').href = `/overlay-christmas${keyQ ? `${keyQ}&controls=1` : '?controls=1'}`;
+      document.getElementById('openOverlayNewYear2027Link').href = `/overlay-newyear2027${keyQ ? `${keyQ}&controls=1` : '?controls=1'}`;
       document.getElementById('openOverlayGiftAlertLink').href = `/overlay-gift-alert${keyQ ? `${keyQ}&controls=1` : '?controls=1'}`;
       document.getElementById('openOverlayLink').href = `/overlay${keyQ}`;
 
@@ -3698,6 +3718,11 @@
     document.getElementById('copyOverlayChristmasBtn').addEventListener('click', async () => {
       await navigator.clipboard.writeText(overlayChristmasUrl);
       showToast('คัดลอกลิงก์ Overlay Christmas 3D แล้ว!');
+    });
+
+    document.getElementById('copyOverlayNewYear2027Btn').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(overlayNewYear2027Url);
+      showToast('คัดลอกลิงก์ Overlay Happy New Year 2027 แล้ว!');
     });
 
     document.getElementById('copyOverlayGiftAlertBtn').addEventListener('click', async () => {

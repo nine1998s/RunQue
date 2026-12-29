@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Happy New Year 2027 • ARMKANGHORA Marmotto 3D Fireworks Overlay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Prompt:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/marmotto/marmotto.css" />
+  <link rel="preload" as="image" href="/marmotto/assets/marmotto-spritesheet.webp" />
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/marmotto/marmotto.js"></script>
+  <script src="/voice-player.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: 'Prompt', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      user-select: none;
+    }
+
+    /* Fullscreen 60fps Fireworks & Confetti Canvas */
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* Interactive Test Controls (?controls=1) */
+    .test-bar {
+      display: none;
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: rgba(10, 10, 20, 0.9);
+      border: 1px solid rgba(247, 227, 161, 0.45);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    }
+    body.show-controls .test-bar { display: flex; }
+    .test-bar button {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.22), rgba(212, 175, 55, 0.08));
+      border: 1px solid rgba(247, 227, 161, 0.5);
+      color: #FFF3C4;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.12s, filter 0.15s;
+    }
+    .test-bar button:hover { filter: brightness(1.18); transform: translateY(-1px); }
+    .test-bar button:active { transform: scale(0.96); }
+
+    /* Center-Top Gala Celebration Banner (on Gifts / Mega Surprise) */
+    .gala-banner {
+      position: fixed;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-18px) scale(0.88);
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      padding: 11px 26px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(26, 18, 44, 0.94) 0%, rgba(14, 11, 24, 0.96) 55%, rgba(44, 30, 10, 0.94) 100%);
+      border: 2px solid #F7E3A1;
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.6),
+        0 0 28px rgba(212, 175, 55, 0.48),
+        inset 0 1px 0 rgba(255, 250, 220, 0.45);
+      color: #FFF6D4;
+      font-size: 18px;
+      font-weight: 800;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: opacity 0.28s ease, transform 0.38s cubic-bezier(0.22, 1.35, 0.36, 1);
+    }
+    .gala-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+    .gala-banner.mega {
+      font-size: 21px;
+      border-width: 2.5px;
+      background: linear-gradient(135deg, #4b2d07 0%, #1d1236 50%, #5a3408 100%);
+      box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.72),
+        0 0 42px rgba(255, 215, 70, 0.75);
+    }
+
+    /* Dramatic 3-2-1 Countdown Overlay */
+    .countdown-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .countdown-splash.show { opacity: 1; }
+    .countdown-num {
+      font-family: 'Cinzel', 'Prompt', serif;
+      font-size: clamp(84px, 14vw, 150px);
+      font-weight: 900;
+      background: linear-gradient(180deg, #FFFDF0 0%, #FFE484 42%, #D4AF37 78%, #8F6412 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 10px 28px rgba(212, 175, 55, 0.85));
+      animation: nyCountPop 0.85s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+    .countdown-sub {
+      font-family: 'Cinzel', 'Prompt', serif;
+      font-size: clamp(22px, 4vw, 38px);
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: #FFF3C4;
+      text-shadow: 0 4px 20px rgba(212, 175, 55, 0.9), 0 2px 6px rgba(0, 0, 0, 0.85);
+      margin-top: -8px;
+    }
+
+    /* Draggable Main New Year 2027 Stage */
+    .ny-stage {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: grab;
+      touch-action: none;
+    }
+    .ny-stage.is-dragging { cursor: grabbing; }
+
+    /* Floating Champagne Surprise & Mystery Box Layer */
+    .surprise-layer {
+      position: relative;
+      width: 440px;
+      height: 220px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    /* 3D Metallic 2027 Emblem Emblem Left of Marmotto */
+    .ny-emblem-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 20px 12px;
+      border-radius: 20px;
+      background:
+        radial-gradient(120% 90% at 50% 0%, rgba(247, 227, 161, 0.22) 0%, transparent 58%),
+        linear-gradient(160deg, rgba(18, 16, 32, 0.94) 0%, rgba(9, 9, 18, 0.96) 100%);
+      border: 1.8px solid rgba(247, 227, 161, 0.65);
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.65),
+        0 0 26px rgba(212, 175, 55, 0.24),
+        inset 0 1px 0 rgba(255, 248, 210, 0.35);
+      overflow: hidden;
+      margin-bottom: 14px;
+      animation: nyFloatSlow 4.2s ease-in-out infinite;
+    }
+    .ny-emblem-sheen {
+      position: absolute;
+      top: -30%;
+      left: -70%;
+      width: 52%;
+      height: 160%;
+      background: linear-gradient(105deg, transparent 20%, rgba(255, 244, 195, 0.22) 50%, transparent 80%);
+      transform: skewX(-18deg);
+      animation: nySheen 4.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .ny-happy-label {
+      font-family: 'Cinzel', 'Prompt', serif;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 2.6px;
+      color: #F7E3A1;
+      text-transform: uppercase;
+      text-shadow: 0 0 10px rgba(212, 175, 55, 0.65);
+    }
+    .ny-year-3d {
+      font-family: 'Cinzel', 'Prompt', serif;
+      font-size: 54px;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: 2px;
+      margin: 2px 0 4px;
+      background: linear-gradient(180deg, #FFFDF2 0%, #FCE28B 38%, #D4AF37 72%, #8C6214 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 0 rgba(88, 56, 8, 0.9)) drop-shadow(0 8px 18px rgba(212, 175, 55, 0.52));
+    }
+    .ny-countdown-mini {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #E2D5B8;
+      background: rgba(212, 175, 55, 0.14);
+      border: 1px solid rgba(212, 175, 55, 0.38);
+      padding: 2px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* 3D Marmotto Actor with Golden Gala Aura & Floating Crown */
+    .marmotto-gala-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 3;
+    }
+    .gala-crown {
+      position: absolute;
+      top: -18px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-6deg);
+      font-size: 32px;
+      z-index: 6;
+      filter: drop-shadow(0 4px 10px rgba(255, 210, 60, 0.85));
+      animation: nyCrownBob 2.6s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .gala-aura {
+      position: absolute;
+      bottom: 8px;
+      width: 175px;
+      height: 175px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 217, 92, 0.45) 0%, rgba(212, 175, 55, 0.14) 48%, transparent 72%);
+      opacity: 0.65;
+      transform: scale(0.92);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      animation: nyAuraPulse 3.4s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .marmotto-gala-wrap.is-party .gala-aura {
+      opacity: 1;
+      transform: scale(1.26);
+      background: radial-gradient(circle, rgba(255, 232, 130, 0.82) 0%, rgba(244, 63, 94, 0.25) 48%, transparent 74%);
+    }
+    #nyMarmotto {
+      position: relative;
+      z-index: 4;
+      --marmotto-width: 168px;
+      filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.65));
+    }
+    .marmotto-speech {
+      position: absolute;
+      bottom: calc(100% + 12px);
+      left: 50%;
+      transform: translateX(-50%) translateY(8px) scale(0.88);
+      max-width: 260px;
+      padding: 6px 14px;
+      border-radius: 14px;
+      background: rgba(14, 12, 24, 0.94);
+      border: 1.5px solid #F7E3A1;
+      color: #FFF4CC;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.28s cubic-bezier(0.22, 1.35, 0.36, 1);
+      z-index: 10;
+      pointer-events: none;
+    }
+    .marmotto-speech.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    /* Champagne Pop Surprise Prop */
+    .champagne-prop {
+      position: absolute;
+      right: -12px;
+      bottom: 24px;
+      font-size: 56px;
+      z-index: 8;
+      opacity: 0;
+      transform: scale(0.4) rotate(25deg);
+      pointer-events: none;
+      filter: drop-shadow(0 8px 18px rgba(255, 215, 70, 0.65));
+    }
+    .champagne-prop.pop {
+      animation: nyChampagnePop 2.4s cubic-bezier(0.22, 1.3, 0.36, 1) forwards;
+    }
+
+    /* Mystery 2027 Surprise Box Prop */
+    .mystery-box {
+      position: absolute;
+      left: 50%;
+      bottom: 26px;
+      transform: translateX(-50%) translateY(-160px) scale(0.5);
+      font-size: 76px;
+      z-index: 12;
+      opacity: 0;
+      pointer-events: none;
+      filter: drop-shadow(0 12px 26px rgba(255, 210, 60, 0.85));
+    }
+    .mystery-box.drop-shake {
+      animation: nyMysteryDrop 1.45s cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
+    }
+
+    /* Glowing Golden Pedestal Base + Active Queue Pill */
+    .ny-pedestal {
+      width: 390px;
+      height: 22px;
+      margin-top: -12px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(247, 227, 161, 0.45) 0%, rgba(212, 175, 55, 0.16) 48%, transparent 74%);
+      box-shadow: 0 0 24px rgba(212, 175, 55, 0.25);
+      pointer-events: none;
+    }
+    .ny-queue-pill {
+      margin-top: 6px;
+      padding: 6px 18px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(16, 14, 28, 0.94), rgba(28, 22, 42, 0.94));
+      border: 1.5px solid rgba(247, 227, 161, 0.62);
+      color: #FFF3C4;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+      max-width: 420px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @keyframes nyFloatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes nyCrownBob {
+      0%, 100% { transform: translateX(-50%) rotate(-6deg) translateY(0); }
+      50% { transform: translateX(-50%) rotate(4deg) translateY(-5px); }
+    }
+    @keyframes nyAuraPulse {
+      0%, 100% { opacity: 0.52; transform: scale(0.92); }
+      50% { opacity: 0.82; transform: scale(1.04); }
+    }
+    @keyframes nySheen {
+      0%, 68% { left: -70%; opacity: 0; }
+      75% { opacity: 1; }
+      100% { left: 135%; opacity: 0; }
+    }
+    @keyframes nyCountPop {
+      0% { transform: scale(0.35); opacity: 0; }
+      60% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes nyChampagnePop {
+      0% { opacity: 0; transform: scale(0.4) rotate(25deg) translateY(20px); }
+      18% { opacity: 1; transform: scale(1.15) rotate(-18deg) translateY(-8px); }
+      30% { transform: scale(1.25) rotate(-32deg) translateY(-14px); }
+      45% { transform: scale(1.05) rotate(-12deg) translateY(-4px); }
+      82% { opacity: 1; transform: scale(1) rotate(-14deg) translateY(-2px); }
+      100% { opacity: 0; transform: scale(0.75) rotate(10deg) translateY(16px); }
+    }
+    @keyframes nyMysteryDrop {
+      0% { opacity: 0; transform: translateX(-50%) translateY(-180px) scale(0.4); }
+      32% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.08); }
+      44% { transform: translateX(-50%) rotate(-10deg) scale(1.14); }
+      56% { transform: translateX(-50%) rotate(10deg) scale(1.18); }
+      68% { transform: translateX(-50%) rotate(-12deg) scale(1.25); }
+      80% { transform: translateX(-50%) rotate(12deg) scale(1.32); opacity: 1; }
+      100% { transform: translateX(-50%) scale(2.1); opacity: 0; }
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="fxCanvas"></canvas>
+
+  <div class="test-bar" id="testBar">
+    <button onclick="simulateGift('Rose', 1, 1)">🎆 พลุเล็ก (1🪙)</button>
+    <button onclick="simulateGift('Doughnut', 30, 1)">🎇 พลุกลาง + คอนเฟตติ (30🪙)</button>
+    <button onclick="simulateGift('Corgi', 150, 1)">🍾 แชมเปญป๊อป (150🪙)</button>
+    <button onclick="simulateGift('Galaxy', 1000, 1)">🎁 MEGA SURPRISE 2027! (1000🪙)</button>
+    <button onclick="triggerCountdown2027()">🥂 นับถอยหลัง 3-2-1 2027!</button>
+  </div>
+
+  <div class="gala-banner" id="galaBanner">🎆 HAPPY NEW YEAR 2027!</div>
+
+  <div class="countdown-splash" id="countdownSplash">
+    <div class="countdown-num" id="countdownNum">3</div>
+    <div class="countdown-sub" id="countdownSub">GET READY FOR 2027!</div>
+  </div>
+
+  <div class="ny-stage" id="nyStage" title="ลากย้ายตำแหน่งได้อย่างอิสระ">
+    <div class="surprise-layer">
+      <div class="ny-emblem-card">
+        <div class="ny-emblem-sheen"></div>
+        <div class="ny-happy-label">✦ HAPPY NEW YEAR ✦</div>
+        <div class="ny-year-3d">2027</div>
+        <div class="ny-countdown-mini" id="miniCountdown">🥂 สวัสดีปีใหม่ 2027</div>
+      </div>
+
+      <div class="marmotto-gala-wrap" id="marmottoWrap">
+        <div class="marmotto-speech" id="marmottoSpeech"></div>
+        <div class="gala-crown">👑</div>
+        <div class="gala-aura"></div>
+        <div id="nyMarmotto" role="img" aria-label="มามอทโตะ 3D New Year 2027"></div>
+      </div>
+
+      <div class="champagne-prop" id="champagneProp">🍾</div>
+      <div class="mystery-box" id="mysteryBox">🎁</div>
+    </div>
+    <div class="ny-pedestal"></div>
+    <div class="ny-queue-pill" id="nyQueuePill">✨ รอคิวแรก • ส่งของขวัญจุดพลุฉลอง 2027!</div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('controls') === '1') document.body.classList.add('show-controls');
+    const roomKey = params.get('key') || '';
+    const socket = io({ query: roomKey ? { key: roomKey } : {} });
+
+    // ==========================================================
+    // 1. 3D ARMKANGHORA Marmotto Engine
+    // ==========================================================
+    const nyMarmottoEl = document.getElementById('nyMarmotto');
+    const marmottoWrap = document.getElementById('marmottoWrap');
+    const marmottoSpeech = document.getElementById('marmottoSpeech');
+    const bot = window.Marmotto
+      ? new Marmotto(nyMarmottoEl, {
+          spriteUrl: '/marmotto/assets/marmotto-spritesheet.webp',
+          followPointer: false,
+        })
+      : null;
+
+    let basePose = 'idle';
+    let poseLockUntil = 0;
+    if (bot) bot.play('idle');
+
+    function sayMarmotto(text, ms = 3200) {
+      if (!marmottoSpeech || !text) return;
+      marmottoSpeech.textContent = text;
+      marmottoSpeech.classList.add('show');
+      clearTimeout(marmottoSpeech._t);
+      marmottoSpeech._t = setTimeout(() => marmottoSpeech.classList.remove('show'), ms);
+    }
+
+    function playMarmottoBurst(pose, text, durationMs = 2400) {
+      if (!bot) return;
+      poseLockUntil = Date.now() + durationMs;
+      marmottoWrap.classList.add('is-party');
+      clearTimeout(marmottoWrap._pt);
+      marmottoWrap._pt = setTimeout(() => marmottoWrap.classList.remove('is-party'), durationMs);
+      if (text) sayMarmotto(text, durationMs + 700);
+      bot.play(pose, {
+        loop: false,
+        onEnd: () => {
+          poseLockUntil = 0;
+          bot.play(basePose);
+        },
+      });
+    }
+
+    function showGalaBanner(text, isMega = false, ms = 4200) {
+      const el = document.getElementById('galaBanner');
+      if (!el) return;
+      el.textContent = text;
+      el.classList.toggle('mega', Boolean(isMega));
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), ms);
+    }
+
+    // ==========================================================
+    // 2. Draggable Stage (saves position in localStorage)
+    // ==========================================================
+    const stageEl = document.getElementById('nyStage');
+    const POS_KEY = 'aqt_ny2027_pos';
+    let dragging = false, startPtr = { x: 0, y: 0 }, startPos = { left: 0, top: 0 };
+
+    function setStagePos(left, top) {
+      const w = stageEl.offsetWidth || 440;
+      const h = stageEl.offsetHeight || 260;
+      const cl = Math.max(8, Math.min(window.innerWidth - w - 8, left));
+      const ct = Math.max(8, Math.min(window.innerHeight - h - 8, top));
+      stageEl.style.left = `${cl}px`;
+      stageEl.style.top = `${ct}px`;
+      stageEl.style.bottom = 'auto';
+      stageEl.style.transform = 'none';
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
+      if (saved && Number.isFinite(saved.left) && Number.isFinite(saved.top)) setStagePos(saved.left, saved.top);
+    } catch (_) {}
+
+    stageEl.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      dragging = true;
+      stageEl.classList.add('is-dragging');
+      const r = stageEl.getBoundingClientRect();
+      startPtr = { x: e.clientX, y: e.clientY };
+      startPos = { left: r.left, top: r.top };
+      stageEl.setPointerCapture?.(e.pointerId);
+    });
+    stageEl.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      setStagePos(startPos.left + (e.clientX - startPtr.x), startPos.top + (e.clientY - startPtr.y));
+    });
+    function endDrag(e) {
+      if (!dragging) return;
+      dragging = false;
+      stageEl.classList.remove('is-dragging');
+      try { stageEl.releasePointerCapture?.(e.pointerId); } catch (_) {}
+      const r = stageEl.getBoundingClientRect();
+      try { localStorage.setItem(POS_KEY, JSON.stringify({ left: r.left, top: r.top })); } catch (_) {}
+    }
+    stageEl.addEventListener('pointerup', endDrag);
+    stageEl.addEventListener('pointercancel', endDrag);
+
+    // ==========================================================
+    // 3. 60fps Fireworks, Confetti, Lucky Charms & Bokeh Canvas
+    // ==========================================================
+    const canvas = document.getElementById('fxCanvas');
+    const ctx = canvas.getContext('2d');
+    let W = window.innerWidth, H = window.innerHeight;
+    function resizeCanvas() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = W;
+      canvas.height = H;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const rockets = [];
+    const sparks = [];
+    const confetti = [];
+    const charms = [];
+    const ambientStars = Array.from({ length: 34 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: 1.2 + Math.random() * 2.4,
+      vy: -(0.18 + Math.random() * 0.42),
+      ph: Math.random() * Math.PI * 2,
+      gold: Math.random() > 0.3,
+    }));
+
+    const PALETTES = [
+      ['#FFF6C4', '#FFD75E', '#D4AF37', '#FF9F1C'], // Royal Gold
+      ['#FFE4F2', '#FF4D8D', '#F43F5E', '#FFD166'], // Rose Champagne
+      ['#D8F8FF', '#38BDF8', '#25F4EE', '#FFFFFF'], // Ice Cyan
+      ['#F3E8FF', '#C084FC', '#A855F7', '#FDE047'], // Mystic Violet
+      ['#D1FAE5', '#34D399', '#10B981', '#FDE68A'], // Emerald Lucky
+    ];
+
+    function launchFirework(targetX, targetY, style = 'chrysanthemum', paletteIdx = -1) {
+      const x = targetX ?? (W * (0.14 + Math.random() * 0.72));
+      const y = targetY ?? (H * (0.12 + Math.random() * 0.42));
+      const pal = paletteIdx >= 0 ? PALETTES[paletteIdx % PALETTES.length] : PALETTES[Math.floor(Math.random() * PALETTES.length)];
+      rockets.push({
+        x: x + (Math.random() - 0.5) * 90,
+        y: H + 10,
+        tx: x,
+        ty: y,
+        vx: 0,
+        vy: 0,
+        speed: 13 + Math.random() * 5,
+        style,
+        pal,
+        trail: [],
+      });
+    }
+
+    function explodeFirework(x, y, style, pal) {
+      const count = style === 'heart' ? 56 : style === 'mega' ? 96 : style === 'ring' ? 44 : 58;
+      for (let i = 0; i < count; i++) {
+        let vx, vy;
+        if (style === 'heart') {
+          const t = (i / count) * Math.PI * 2;
+          const hx = 16 * Math.pow(Math.sin(t), 3);
+          const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+          const scale = 0.28 + Math.random() * 0.06;
+          vx = hx * scale;
+          vy = hy * scale;
+        } else if (style === 'ring') {
+          const ang = (i / count) * Math.PI * 2;
+          const spd = 4.6 + Math.random() * 0.6;
+          vx = Math.cos(ang) * spd;
+          vy = Math.sin(ang) * spd;
+        } else {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = (style === 'mega' ? 2.4 : 1.6) + Math.random() * (style === 'mega' ? 6.8 : 4.8);
+          vx = Math.cos(ang) * spd;
+          vy = Math.sin(ang) * spd;
+        }
+        sparks.push({
+          x,
+          y,
+          vx,
+          vy,
+          color: pal[i % pal.length],
+          alpha: 1,
+          decay: 0.012 + Math.random() * 0.012,
+          gravity: style === 'willow' ? 0.095 : 0.055,
+          drag: style === 'willow' ? 0.975 : 0.962,
+          size: style === 'mega' ? 2.4 + Math.random() * 2.2 : 1.8 + Math.random() * 1.8,
+          twinkle: Math.random() > 0.45,
+        });
+      }
+    }
+
+    function spawnConfettiBurst(amount = 45, originX = W * 0.5, originY = H * 0.35) {
+      const colors = ['#FFD75E', '#FFF3C4', '#FF4D8D', '#25F4EE', '#A855F7', '#34D399'];
+      for (let i = 0; i < amount; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 2 + Math.random() * 8;
+        confetti.push({
+          x: originX + (Math.random() - 0.5) * 180,
+          y: originY + (Math.random() - 0.5) * 60,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 3.5,
+          w: 6 + Math.random() * 6,
+          h: 4 + Math.random() * 4,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.28,
+          color: colors[i % colors.length],
+          alpha: 1,
+        });
+      }
+    }
+
+    function spawnLuckyCharms(originX, originY, count = 18) {
+      const icons = ['🧧', '✨', '💎', '🪙', '🎉', '🥂', '⭐'];
+      for (let i = 0; i < count; i++) {
+        const ang = -Math.PI * 0.15 - Math.random() * Math.PI * 0.7;
+        const spd = 5 + Math.random() * 8;
+        charms.push({
+          x: originX,
+          y: originY,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 2,
+          icon: icons[i % icons.length],
+          size: 22 + Math.random() * 16,
+          alpha: 1,
+          rot: (Math.random() - 0.5) * 0.4,
+        });
+      }
+    }
+
+    function tickCanvas() {
+      ctx.clearRect(0, 0, W, H);
+      const t = performance.now() / 1000;
+
+      // Ambient floating champagne bubbles / gold stardust
+      for (let i = 0; i < ambientStars.length; i++) {
+        const s = ambientStars[i];
+        s.y += s.vy;
+        if (s.y < -10) { s.y = H + 10; s.x = Math.random() * W; }
+        const a = 0.16 + 0.22 * Math.sin(t * 2 + s.ph);
+        ctx.beginPath();
+        ctx.fillStyle = s.gold ? `rgba(247,227,161,${a.toFixed(3)})` : `rgba(255,255,255,${(a * 0.7).toFixed(3)})`;
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Rockets flying up
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i];
+        const dx = r.tx - r.x;
+        const dy = r.ty - r.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= r.speed + 4) {
+          explodeFirework(r.tx, r.ty, r.style, r.pal);
+          rockets.splice(i, 1);
+          continue;
+        }
+        r.vx = (dx / dist) * r.speed;
+        r.vy = (dy / dist) * r.speed;
+        r.x += r.vx;
+        r.y += r.vy;
+        r.trail.push({ x: r.x, y: r.y });
+        if (r.trail.length > 8) r.trail.shift();
+
+        ctx.beginPath();
+        for (let k = 0; k < r.trail.length; k++) {
+          const pt = r.trail[k];
+          if (k === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.strokeStyle = r.pal[0];
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.arc(r.x, r.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Exploded Firework Sparks
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const p = sparks[i];
+        p.vx *= p.drag;
+        p.vy = p.vy * p.drag + p.gravity;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.alpha -= p.decay;
+        if (p.alpha <= 0.02) {
+          sparks.splice(i, 1);
+          continue;
+        }
+        const flicker = p.twinkle ? (0.65 + 0.35 * Math.sin(t * 28 + i)) : 1;
+        ctx.globalAlpha = Math.max(0, p.alpha * flicker);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Confetti
+      for (let i = confetti.length - 1; i >= 0; i--) {
+        const c = confetti[i];
+        c.vx *= 0.985;
+        c.vy += 0.13;
+        c.x += c.vx;
+        c.y += c.vy;
+        c.rot += c.vrot;
+        if (c.y > H + 30) {
+          confetti.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot);
+        ctx.fillStyle = c.color;
+        ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+        ctx.restore();
+      }
+
+      // Lucky Surprise Charms
+      for (let i = charms.length - 1; i >= 0; i--) {
+        const ch = charms[i];
+        ch.vx *= 0.985;
+        ch.vy += 0.22;
+        ch.x += ch.vx;
+        ch.y += ch.vy;
+        ch.alpha -= 0.01;
+        if (ch.alpha <= 0.02 || ch.y > H + 50) {
+          charms.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = ch.alpha;
+        ctx.font = `${Math.round(ch.size)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(ch.icon, ch.x, ch.y);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(tickCanvas);
+    }
+    requestAnimationFrame(tickCanvas);
+
+    // ==========================================================
+    // 4. Surprise Animations & Gift-Triggered Firework Show
+    // ==========================================================
+    function triggerChampagneSurprise() {
+      const prop = document.getElementById('champagneProp');
+      if (!prop) return;
+      prop.classList.remove('pop');
+      void prop.offsetWidth;
+      prop.classList.add('pop');
+      const r = stageEl.getBoundingClientRect();
+      setTimeout(() => {
+        spawnConfettiBurst(55, r.right - 20, r.top + 80);
+        spawnLuckyCharms(r.right - 20, r.top + 80, 12);
+      }, 420);
+    }
+
+    function triggerMysteryBoxSurprise() {
+      const box = document.getElementById('mysteryBox');
+      if (!box) return;
+      box.classList.remove('drop-shake');
+      void box.offsetWidth;
+      box.classList.add('drop-shake');
+      const r = stageEl.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height * 0.55;
+      setTimeout(() => {
+        explodeFirework(cx, cy - 30, 'mega', PALETTES[0]);
+        spawnConfettiBurst(110, cx, cy - 20);
+        spawnLuckyCharms(cx, cy - 20, 26);
+      }, 1150);
+    }
+
+    function triggerGiftFireworkShow(gift) {
+      const sender = gift?.nickname || gift?.uniqueId || 'viewer';
+      const giftName = gift?.giftName || 'Gift';
+      const repeat = Math.max(1, Number(gift?.repeatCount) || 1);
+      const totalCoins = (Number(gift?.diamondCount) || 1) * repeat;
+
+      if (totalCoins >= 500) {
+        // MEGA SURPRISE 2027 GRAND FINALE!
+        showGalaBanner(`🎉 MEGA SURPRISE 2027! ขอบคุณ ${sender} ส่ง ${giftName} x${repeat} (${totalCoins.toLocaleString()} 🪙)!`, true, 6200);
+        playMarmottoBurst('jumping', `🎆 สุดปัง!! สวัสดีปีใหม่ 2027 คุณ ${sender}!`, 4800);
+        triggerMysteryBoxSurprise();
+        triggerChampagneSurprise();
+        const styles = ['heart', 'mega', 'willow', 'ring', 'chrysanthemum'];
+        for (let i = 0; i < 16; i++) {
+          setTimeout(() => {
+            launchFirework(null, null, styles[i % styles.length], i % PALETTES.length);
+          }, i * 240);
+        }
+      } else if (totalCoins >= 100) {
+        // BIG GIFT: Champagne Pop + 9-Burst Finale
+        showGalaBanner(`🍾 HAPPY NEW YEAR 2027! ขอบคุณ ${sender} ส่ง ${giftName} x${repeat}!`, false, 4800);
+        playMarmottoBurst('jumping', `🥂 ปังมากคุณ ${sender}!`, 3400);
+        triggerChampagneSurprise();
+        for (let i = 0; i < 9; i++) {
+          setTimeout(() => {
+            launchFirework(null, null, i % 3 === 0 ? 'heart' : 'willow');
+          }, i * 260);
+        }
+      } else if (totalCoins >= 10) {
+        // MEDIUM GIFT: 5 Fireworks + Confetti
+        showGalaBanner(`🎇 ขอบคุณ ${sender} ส่ง ${giftName} x${repeat} ฉลอง 2027!`, false, 3800);
+        playMarmottoBurst('jumping', `🎇 ว้าว! ขอบคุณ ${sender}!`, 2600);
+        spawnConfettiBurst(42);
+        for (let i = 0; i < 5; i++) {
+          setTimeout(() => launchFirework(null, null, i % 2 === 0 ? 'chrysanthemum' : 'ring'), i * 240);
+        }
+      } else {
+        // SMALL GIFT: 2-3 Crisp Gold Sparkler Fireworks
+        showGalaBanner(`🎆 ${sender} จุดพลุ ${giftName} x${repeat}!`, false, 3000);
+        playMarmottoBurst('waving', `🎆 ขอบคุณ ${sender}!`, 2200);
+        for (let i = 0; i < 3; i++) {
+          setTimeout(() => launchFirework(null, null, 'chrysanthemum', 0), i * 260);
+        }
+      }
+    }
+
+    function simulateGift(giftName, diamondCount, repeatCount) {
+      triggerGiftFireworkShow({
+        uniqueId: 'mint_th',
+        nickname: 'น้องมิ้นท์ ✨',
+        giftName,
+        diamondCount,
+        repeatCount,
+      });
+    }
+
+    // Dramatic 3-2-1 Happy New Year 2027 Countdown Finale!
+    let countdownBusy = false;
+    function triggerCountdown2027() {
+      if (countdownBusy) return;
+      countdownBusy = true;
+      const splash = document.getElementById('countdownSplash');
+      const numEl = document.getElementById('countdownNum');
+      const subEl = document.getElementById('countdownSub');
+      const steps = [
+        { num: '3', sub: 'GET READY FOR 2027!' },
+        { num: '2', sub: 'ALMOST THERE!' },
+        { num: '1', sub: 'MAKE A WISH ✨' },
+        { num: '2027', sub: '🎆 HAPPY NEW YEAR 2027!! 🥂' },
+      ];
+      splash.classList.add('show');
+      steps.forEach((st, idx) => {
+        setTimeout(() => {
+          numEl.textContent = st.num;
+          subEl.textContent = st.sub;
+          numEl.style.animation = 'none';
+          void numEl.offsetWidth;
+          numEl.style.animation = 'nyCountPop 0.85s cubic-bezier(0.22, 1.4, 0.36, 1)';
+          if (idx < 3) {
+            launchFirework(W * (0.25 + idx * 0.25), H * 0.28, 'ring', 0);
+          } else {
+            playMarmottoBurst('jumping', '🎉 สวัสดีปีใหม่ 2027 ครับทุกคน!!', 5000);
+            triggerMysteryBoxSurprise();
+            triggerChampagneSurprise();
+            for (let k = 0; k < 20; k++) {
+              setTimeout(() => launchFirework(null, null, k % 4 === 0 ? 'heart' : 'mega', k % PALETTES.length), k * 200);
+            }
+          }
+        }, idx * 1000);
+      });
+      setTimeout(() => {
+        splash.classList.remove('show');
+        countdownBusy = false;
+      }, 6000);
+    }
+
+    // Live Countdown to Jan 1, 2027 00:00:00 (Bangkok UTC+7)
+    const TARGET_2027 = new Date('2027-01-01T00:00:00+07:00').getTime();
+    let midnightFired = false;
+    function updateMiniCountdown() {
+      const el = document.getElementById('miniCountdown');
+      if (!el) return;
+      const diff = TARGET_2027 - Date.now();
+      if (diff <= 0) {
+        el.textContent = '🥂 สวัสดีปีใหม่ 2027!';
+        if (!midnightFired && diff > -10000) {
+          midnightFired = true;
+          triggerCountdown2027();
+        }
+        return;
+      }
+      const d = Math.floor(diff / 86400000);
+      const h = Math.floor((diff % 86400000) / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      const pad = (n) => String(n).padStart(2, '0');
+      el.textContent = d > 0
+        ? `⏳ นับถอยหลัง ${d} วัน ${pad(h)}:${pad(m)}:${pad(s)}`
+        : `⏳ อีก ${pad(h)}:${pad(m)}:${pad(s)} สู่วันปีใหม่!`;
+    }
+    updateMiniCountdown();
+    setInterval(updateMiniCountdown, 1000);
+
+    // ==========================================================
+    // 5. Socket.IO Live State & Gift Listeners
+    // ==========================================================
+    let lastCurId = null;
+    socket.on('state:update', (state) => {
+      const cur = state?.current || state?.freeQueue?.current || null;
+      const pill = document.getElementById('nyQueuePill');
+      if (cur) {
+        const who = cur.nickname || cur.uniqueId || 'ผู้ชม';
+        if (pill) pill.textContent = `🥂 คิวปัจจุบัน: ${who}${cur.note ? ` — ${cur.note}` : ''}`;
+        basePose = cur.note ? 'running' : 'waiting';
+        if (cur.id !== lastCurId) {
+          lastCurId = cur.id;
+          playMarmottoBurst('waving', `✨ ถึงคิว ${who} แล้วครับ!`, 2400);
+          launchFirework(W * 0.5, H * 0.24, 'ring', 0);
+        }
+      } else {
+        lastCurId = null;
+        if (pill) pill.textContent = '✨ รอคิวแรก • ส่งของขวัญจุดพลุฉลอง 2027!';
+        basePose = 'idle';
+      }
+      if (bot && Date.now() >= poseLockUntil && bot.state !== basePose) {
+        bot.play(basePose);
+      }
+    });
+
+    socket.on('gift:received', (evt) => {
+      if (evt?.gift) triggerGiftFireworkShow(evt.gift);
+    });
+
+    socket.on('queue:announce', (payload) => {
+      window.RunQueVoicePlayer?.playAnnouncement({ ...payload, priority: true }, 'overlay');
+    });
+
+    socket.on('chat:tts', (payload) => {
+      window.RunQueVoicePlayer?.playAnnouncement(payload, 'overlay');
+    });
+
+    // Welcome gentle firework on load
+    setTimeout(() => {
+      launchFirework(W * 0.3, H * 0.26, 'chrysanthemum', 0);
+      setTimeout(() => launchFirework(W * 0.72, H * 0.24, 'ring', 1), 350);
+    }, 600);
+  </script>
+</body>
+
+</html>
