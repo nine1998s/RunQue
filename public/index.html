@@ -1133,8 +1133,127 @@
       white-space: nowrap;
     }
 
+    /* ================= MONITOR REDESIGN (MOBILE / TABLET / DESKTOP) ================= */
+    .monitor-shell {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .monitor-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(340px, 0.95fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .monitor-grid.focus-single {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .monitor-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .monitor-col .card {
+      margin-bottom: 0;
+    }
+
+    .monitor-section.is-hidden {
+      display: none !important;
+    }
+
+    .link-cat-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding: 4px;
+      border-radius: 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .link-cat-btn {
+      flex: 1 1 auto;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .link-cat-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .link-cat-btn.active {
+      background: rgba(212, 175, 55, 0.18);
+      color: var(--gold-light);
+      border-color: var(--border-gold);
+    }
+
+    .link-group {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .monitor-grid.focus-single .link-group {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .link-group.is-hidden {
+      display: none !important;
+    }
+
+    .link-card-item {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .link-card-item.featured {
+      border-color: var(--border-gold);
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.08), var(--surface-2) 60%);
+    }
+
+    .link-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .link-card-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.3;
+    }
+
+    .link-card-sub {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
     /* ================= RESPONSIVE BREAKPOINTS ================= */
     @media (max-width: 1024px) {
+      .monitor-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
       .api-keys-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
@@ -1144,6 +1263,47 @@
     }
 
     @media (max-width: 680px) {
+      .monitor-grid.focus-single .link-group {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .current-box {
+        padding: 14px;
+      }
+      .user-meta h2 {
+        font-size: 17.5px;
+      }
+      .question-hero {
+        flex-direction: column;
+        padding: 12px;
+      }
+      .question-hero-text {
+        font-size: 18px;
+      }
+      .btn-next-big {
+        min-width: 100%;
+        min-height: 46px;
+        font-size: 15px;
+      }
+      .queue-item {
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px;
+      }
+      .q-actions {
+        width: 100%;
+        justify-content: flex-end;
+        padding-top: 6px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .q-question-box {
+        font-size: 15px;
+      }
+      .overlay-bar {
+        flex-wrap: wrap;
+      }
+      .overlay-url {
+        flex: 1 1 100%;
+      }
       html,
       body {
         overflow-x: hidden;
@@ -1262,8 +1422,6 @@
       </div>
 
       <div class="connect-cluster">
-        <a href="/tik59" style="text-decoration:none;"><button type="button" class="btn-studio">🎀 FivePoint9</button></a>
-        <a href="/overlays" style="text-decoration:none;"><button type="button" class="btn-ghost">✨ Overlays</button></a>
         <div class="status-pill" id="tiktokStatusPill">
           <span class="dot" id="statusDot"></span>
           <span id="statusText">ยังไม่เชื่อมต่อ</span>
@@ -1307,198 +1465,256 @@
     </div>
 
     <!-- ======================================================
-         TAB 1: LIVE QUEUE MONITOR (Unified Paid + Free Queue)
+         TAB 1: LIVE QUEUE MONITOR (Categorized · Mobile / Tablet / Desktop)
          ====================================================== -->
     <section class="tab-panel active" id="panel-monitor">
-      <div class="grid-monitor">
-        <!-- Main Left Column -->
-        <div>
-          <!-- Pending Slips Alert -->
-          <div class="card" id="pendingSlipsCard" style="display:none; border-color: rgba(245, 158, 11, 0.55); background: linear-gradient(180deg, rgba(245, 158, 11, 0.08), var(--surface) 45%);">
-            <div class="card-header">
-              <div class="card-title" style="color: var(--amber);">
-                🧾 สลิปโอนเงินรอตรวจสอบ <span class="badge" id="pendingCount" style="color:var(--amber);">0</span>
-              </div>
-            </div>
-            <div id="pendingSlipsList"></div>
-          </div>
-
-          <!-- Active Queue Hero (Paid + Free Current unified) -->
-          <div class="card card-gold">
-            <div class="card-header">
-              <div class="card-title">✦ กำลังดำเนินการ (คิวปัจจุบัน)</div>
-              <div style="display:flex; gap:8px; align-items:center;">
-                <span class="badge" id="pauseBadge" style="display:none; color:var(--amber); border-color:rgba(245,158,11,0.4);">พักรับคิวอยู่</span>
-              </div>
-            </div>
-            <div id="currentContainer"></div>
-          </div>
-
-          <!-- Unified Waiting Queue List (Paid + Transfer + Free) -->
-          <div class="card">
-            <div class="card-header">
-              <div class="card-title">
-                รายการคิวที่รออยู่ <span class="badge" id="waitingCount">0</span>
-              </div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                <div class="filter-pills">
-                  <button type="button" class="filter-pill active" data-filter="all" onclick="setQueueFilter('all')">ทั้งหมด</button>
-                  <button type="button" class="filter-pill" data-filter="paid" onclick="setQueueFilter('paid')">🎁 ของขวัญ/โอน</button>
-                  <button type="button" class="filter-pill" data-filter="free" onclick="setQueueFilter('free')">🆓 คิวฟรี</button>
-                </div>
-                <button class="btn-amber" id="pauseBtn">⏸ พักรับคิว</button>
-                <button class="btn-ghost" id="clearWaitingBtn">ล้างคิวรอ</button>
-              </div>
-            </div>
-            <div class="queue-list" id="waitingList"></div>
+      <div class="monitor-shell">
+        <!-- Sticky Monitor Category Sub-Nav -->
+        <div class="settings-subnav-wrap">
+          <div class="settings-subnav" id="monitorSubNav" role="tablist" aria-label="หมวดหมู่หน้ามอนิเตอร์คิว">
+            <button type="button" class="settings-pill active" data-mcat="all" onclick="switchMonitorCat('all')">✨ ภาพรวมทั้งหมด</button>
+            <button type="button" class="settings-pill" data-mcat="queue" onclick="switchMonitorCat('queue')">🎯 คิวปัจจุบัน &amp; รอคิว</button>
+            <button type="button" class="settings-pill" data-mcat="sim" onclick="switchMonitorCat('sim')">🧪 เพิ่มคิว / ทดสอบด่วน</button>
+            <button type="button" class="settings-pill" data-mcat="links" onclick="switchMonitorCat('links')">🔗 ลิงก์ Overlay &amp; ชำระเงิน</button>
           </div>
         </div>
 
-        <!-- Right Quick Sidebar -->
-        <div>
-          <!-- Quick Add / Simulate Queue -->
-          <div class="card">
-            <div class="card-header">
-              <div class="card-title">🧪 เพิ่มคิว / ทดสอบด่วน</div>
-              <div class="seg-switch">
-                <button type="button" class="seg-btn active" id="simModePaidBtn" onclick="setSimMode('paid')">🎁 ของขวัญ</button>
-                <button type="button" class="seg-btn" id="simModeFreeBtn" onclick="setSimMode('free')">🆓 คิวฟรี</button>
+        <div class="monitor-grid" id="monitorGrid">
+          <!-- Main Left Column: Live Queue Operations -->
+          <div class="monitor-col monitor-section" data-monitor-cat="queue">
+            <!-- Pending Slips Alert -->
+            <div class="card" id="pendingSlipsCard" style="display:none; border-color: rgba(245, 158, 11, 0.55); background: linear-gradient(180deg, rgba(245, 158, 11, 0.08), var(--surface) 45%);">
+              <div class="card-header">
+                <div class="card-title" style="color: var(--amber);">
+                  🧾 สลิปโอนเงินรอตรวจสอบ <span class="badge" id="pendingCount" style="color:var(--amber);">0</span>
+                </div>
               </div>
+              <div id="pendingSlipsList"></div>
             </div>
 
-            <form id="simulateForm">
-              <div class="form-grid">
-                <label class="field">
-                  ชื่อผู้ใช้ (@username)
-                  <input id="simUser" type="text" placeholder="viewer_01" required />
-                </label>
-                <label class="field">
-                  ชื่อของขวัญ
-                  <input id="simGift" type="text" value="Rose" required />
-                </label>
-                <label class="field">
-                  มูลค่า (Coins/ชิ้น)
-                  <input id="simCoins" type="number" min="0" value="1" required />
-                </label>
-                <label class="field">
-                  จำนวน (ชิ้น)
-                  <input id="simCount" type="number" min="1" value="1" required />
-                </label>
+            <!-- Active Queue Hero (Paid + Free Current unified) -->
+            <div class="card card-gold">
+              <div class="card-header">
+                <div class="card-title">✦ กำลังดำเนินการ (คิวปัจจุบัน)</div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <span class="badge" id="pauseBadge" style="display:none; color:var(--amber); border-color:rgba(245,158,11,0.4);">พักรับคิวอยู่</span>
+                </div>
               </div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button type="submit" class="btn-gold">+ เพิ่มเข้าคิว</button>
-                <button type="button" class="btn-ghost" id="quickRandomBtn">สุ่มคนดูส่งของขวัญ</button>
-              </div>
-            </form>
+              <div id="currentContainer"></div>
+            </div>
 
-            <form id="freeJoinForm" style="display:none;">
-              <div class="form-grid">
-                <label class="field form-full">
-                  ชื่อผู้ใช้ (@username)
-                  <input id="freeTestUser" type="text" placeholder="@username ทดสอบคิวฟรี" required />
-                </label>
-                <label class="field form-full">
-                  คำถาม (ไม่บังคับ)
-                  <input id="freeTestQuestion" type="text" placeholder="พิมพ์คำถามที่อยากดูดวง..." />
-                </label>
+            <!-- Unified Waiting Queue List (Paid + Transfer + Free) -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">
+                  📋 รายการคิวที่รออยู่ <span class="badge" id="waitingCount">0</span>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                  <div class="filter-pills">
+                    <button type="button" class="filter-pill active" data-filter="all" onclick="setQueueFilter('all')">ทั้งหมด</button>
+                    <button type="button" class="filter-pill" data-filter="paid" onclick="setQueueFilter('paid')">🎁 ของขวัญ/โอน</button>
+                    <button type="button" class="filter-pill" data-filter="free" onclick="setQueueFilter('free')">🆓 คิวฟรี</button>
+                  </div>
+                  <button class="btn-amber" id="pauseBtn">⏸ พักรับคิว</button>
+                  <button class="btn-ghost" id="clearWaitingBtn">ล้างคิวรอ</button>
+                </div>
               </div>
-              <button type="submit" class="btn-green">+ เพิ่มคิวฟรี</button>
-            </form>
+              <div class="queue-list" id="waitingList"></div>
+            </div>
           </div>
 
-          <!-- Overlay & Viewer Links -->
-          <div class="card">
-            <div class="card-header">
-              <div class="card-title">🔗 ลิงก์ใช้งาน (Live Studio &amp; คนดู)</div>
-            </div>
-
-            <div class="overlay-row">
-              <div class="overlay-label">หน้าชำระเงิน QR Code (ปักหมุดให้คนดู):</div>
-              <div class="overlay-bar">
-                <span class="overlay-url" id="payUrlText"></span>
-                <button class="btn-green" id="copyPayBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
-                <a id="openPayLink" href="/pay" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
+          <!-- Right Column: Quick Add + Categorized Overlay & Payment Links -->
+          <div class="monitor-col" id="monitorRightCol">
+            <!-- Quick Add / Simulate Queue -->
+            <div class="card monitor-section" data-monitor-cat="sim">
+              <div class="card-header">
+                <div class="card-title">🧪 เพิ่มคิว / ทดสอบด่วน</div>
+                <div class="seg-switch">
+                  <button type="button" class="seg-btn active" id="simModePaidBtn" onclick="setSimMode('paid')">🎁 ของขวัญ</button>
+                  <button type="button" class="seg-btn" id="simModeFreeBtn" onclick="setSimMode('free')">🆓 คิวฟรี</button>
+                </div>
               </div>
+
+              <form id="simulateForm">
+                <div class="form-grid">
+                  <label class="field">
+                    <span>ชื่อผู้ใช้ (@username)</span>
+                    <input id="simUser" type="text" placeholder="viewer_01" required />
+                  </label>
+                  <label class="field">
+                    <span>ชื่อของขวัญ</span>
+                    <input id="simGift" type="text" value="Rose" required />
+                  </label>
+                  <label class="field">
+                    <span>มูลค่า (Coins/ชิ้น)</span>
+                    <input id="simCoins" type="number" min="0" value="1" required />
+                  </label>
+                  <label class="field">
+                    <span>จำนวน (ชิ้น)</span>
+                    <input id="simCount" type="number" min="1" value="1" required />
+                  </label>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="submit" class="btn-gold">+ เพิ่มเข้าคิว</button>
+                  <button type="button" class="btn-ghost" id="quickRandomBtn">🎲 สุ่มคนดูส่งของขวัญ</button>
+                </div>
+              </form>
+
+              <form id="freeJoinForm" style="display:none;">
+                <div class="form-grid">
+                  <label class="field form-full">
+                    <span>ชื่อผู้ใช้ (@username)</span>
+                    <input id="freeTestUser" type="text" placeholder="@username ทดสอบคิวฟรี" required />
+                  </label>
+                  <label class="field form-full">
+                    <span>คำถาม (ไม่บังคับ)</span>
+                    <input id="freeTestQuestion" type="text" placeholder="พิมพ์คำถามที่อยากดูดวง..." />
+                  </label>
+                </div>
+                <button type="submit" class="btn-green">+ เพิ่มคิวฟรี</button>
+              </form>
             </div>
 
-            <div class="overlay-row">
-              <div class="overlay-label">Overlay เฉพาะคิว (แสดงคำถาม):</div>
-              <div class="overlay-bar">
-                <span class="overlay-url" id="overlayQueueUrlText"></span>
-                <button class="btn-cyan" id="copyOverlayQueueBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
-                <a id="openOverlayQueueLink" href="/overlay-queue" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
+            <!-- Categorized Overlay & Viewer Links Hub -->
+            <div class="card monitor-section" data-monitor-cat="links">
+              <div class="card-header">
+                <div class="card-title">🔗 ลิงก์ใช้งาน (Live Studio &amp; คนดู)</div>
+                <span class="badge">แยกตามหมวด</span>
               </div>
-            </div>
 
-            <div class="overlay-row">
-              <div class="overlay-label">Overlay ดูรายการคิว (ชื่อ + ของขวัญ + จำนวน + แยกที่มา):</div>
-              <div class="overlay-bar">
-                <span class="overlay-url" id="overlayQueueListUrlText"></span>
-                <button class="btn-cyan" id="copyOverlayQueueListBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
-                <a id="openOverlayQueueListLink" href="/overlay-queue-list" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
+              <div class="link-cat-tabs" id="overlayLinksNav" role="tablist">
+                <button type="button" class="link-cat-btn active" data-lcat="core" onclick="switchLinkCat('core')">💳 คิว &amp; โอนเงิน</button>
+                <button type="button" class="link-cat-btn" data-lcat="alerts" onclick="switchLinkCat('alerts')">🎁 โหล &amp; แจ้งเตือน</button>
+                <button type="button" class="link-cat-btn" data-lcat="anim" onclick="switchLinkCat('anim')">🐾 3D Animation</button>
               </div>
-            </div>
 
-            <div class="overlay-row">
-              <div class="overlay-label">🎯 Overlay เฉพาะคิวปัจจุบัน + คำถามขนาดใหญ่ชัดเจน (ไม่แสดงคิวต่อ):</div>
-              <div class="overlay-bar">
-                <span class="overlay-url" id="overlayCurrentUrlText"></span>
-                <button class="btn-gold" id="copyOverlayCurrentBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
-                <a id="openOverlayCurrentLink" href="/overlay-current" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
+              <!-- Group 1: Payment & Queue Overlays -->
+              <div class="link-group" data-link-cat="core">
+                <div class="link-card-item featured">
+                  <div>
+                    <div class="link-card-title">💳 หน้าชำระเงิน QR Code (ปักหมุดให้คนดู)</div>
+                    <div class="link-card-sub">ลูกค้าสแกนโอน + ส่งสลิปเข้าคิวอัตโนมัติ</div>
+                  </div>
+                  <div class="overlay-bar">
+                    <span class="overlay-url" id="payUrlText"></span>
+                    <button class="btn-green" id="copyPayBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
+                    <a id="openPayLink" href="/pay" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
+                  </div>
+                </div>
+
+                <div class="link-card-item featured">
+                  <div>
+                    <div class="link-card-title">🎯 Overlay เฉพาะคิวปัจจุบัน + คำถามใหญ่</div>
+                    <div class="link-card-sub">อ่านชัดเต็มจอ ไม่แสดงคิวต่อ แนะนำสำหรับจอ Live</div>
+                  </div>
+                  <div class="overlay-bar">
+                    <span class="overlay-url" id="overlayCurrentUrlText"></span>
+                    <button class="btn-gold" id="copyOverlayCurrentBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
+                    <a id="openOverlayCurrentLink" href="/overlay-current" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
+                  </div>
+                </div>
+
+                <div class="link-card-item">
+                  <div>
+                    <div class="link-card-title">✨ Overlay รวม (คิว + โหลในหน้าเดียว)</div>
+                    <div class="link-card-sub">รองรับธีม Marmotto 3D Luxury, Pixar, Shinchan</div>
+                  </div>
+                  <div class="overlay-bar">
+                    <span class="overlay-url" id="overlayUrlText"></span>
+                    <button class="btn-cyan" id="copyOverlayBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
+                    <a id="openOverlayLink" href="/overlay" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
+                  </div>
+                </div>
+
+                <div class="link-card-item">
+                  <div>
+                    <div class="link-card-title">📋 Overlay เฉพาะคิว (แสดงคำถาม + คิวถัดไป)</div>
+                    <div class="link-card-sub">แยกส่วนคิวออกจากโหลของขวัญเพื่อจัดวางอิสระ</div>
+                  </div>
+                  <div class="overlay-bar">
+                    <span class="overlay-url" id="overlayQueueUrlText"></span>
+                    <button class="btn-cyan" id="copyOverlayQueueBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
+                    <a id="openOverlayQueueLink" href="/overlay-queue" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
+                  </div>
+                </div>
+
+                <div class="link-card-item">
+                  <div>
+                    <div class="link-card-title">📑 Overlay ดูรายการคิว (แยกที่มา + ของขวัญ)</div>
+                    <div class="link-card-sub">แสดงรายชื่อคิวทั้งหมด ชื่อของขวัญ และจำนวน</div>
+                  </div>
+                  <div class="overlay-bar">
+                    <span class="overlay-url" id="overlayQueueListUrlText"></span>
+                    <button class="btn-cyan" id="copyOverlayQueueListBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
+                    <a id="openOverlayQueueListLink" href="/overlay-queue-list" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
+                  </div>
+                </div>
               </div>
-            </div>
 
-            <div class="overlay-row">
-              <div class="overlay-label">Overlay เฉพาะโหลของขวัญ + Top คนให้ของขวัญ:</div>
-              <div class="overlay-bar">
-                <span class="overlay-url" id="overlayJarUrlText"></span>
-                <button class="btn-cyan" id="copyOverlayJarBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
-                <a id="openOverlayJarLink" href="/overlay-jar" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
+              <!-- Group 2: Gift Jar & Alerts -->
+              <div class="link-group is-hidden" data-link-cat="alerts">
+                <div class="link-card-item featured">
+                  <div>
+                    <div class="link-card-title">💎 Overlay แจ้งเตือนของขวัญสไตล์ TikFinity</div>
+                    <div class="link-card-sub">รูปโปรไฟล์ + ชื่อ 3D + เอฟเฟกต์เพชรกระจาย</div>
+                  </div>
+                  <div class="overlay-bar">
+                    <span class="overlay-url" id="overlayGiftAlertUrlText"></span>
+                    <button class="btn-cyan" id="copyOverlayGiftAlertBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
+                    <a id="openOverlayGiftAlertLink" href="/overlay-gift-alert?controls=1" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">ทดสอบ</button></a>
+                  </div>
+                </div>
+
+                <div class="link-card-item">
+                  <div>
+                    <div class="link-card-title">🏺 Overlay เฉพาะโหลของขวัญ + Top คนให้</div>
+                    <div class="link-card-sub">ของขวัญตกใส่โหล + ตารางอันดับผู้ส่งสูงสุด</div>
+                  </div>
+                  <div class="overlay-bar">
+                    <span class="overlay-url" id="overlayJarUrlText"></span>
+                    <button class="btn-cyan" id="copyOverlayJarBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
+                    <a id="openOverlayJarLink" href="/overlay-jar" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
+                  </div>
+                </div>
               </div>
-            </div>
 
-            <div class="overlay-row">
-              <div class="overlay-label">🐾 Overlay Animation มามอทโตะ (ขยับตามสถานะไลฟ์ + มองตามเมาส์):</div>
-              <div class="overlay-bar">
-                <span class="overlay-url" id="overlayMarmottoUrlText"></span>
-                <button class="btn-gold" id="copyOverlayMarmottoBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
-                <a id="openOverlayMarmottoLink" href="/overlay-marmotto?controls=1" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">ทดสอบ</button></a>
-              </div>
-            </div>
+              <!-- Group 3: 3D Mascot & Seasonal Animations -->
+              <div class="link-group is-hidden" data-link-cat="anim">
+                <div class="link-card-item featured">
+                  <div>
+                    <div class="link-card-title">🎁🐾 Overlay มามอทโตะ + ของขวัญ 3D</div>
+                    <div class="link-card-sub">มาสคอต 3D + เอฟเฟกต์ของขวัญทุกแบบใน TikTok</div>
+                  </div>
+                  <div class="overlay-bar">
+                    <span class="overlay-url" id="overlayMarmottoGiftsUrlText"></span>
+                    <button class="btn-gold" id="copyOverlayMarmottoGiftsBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
+                    <a id="openOverlayMarmottoGiftsLink" href="/overlay-marmotto-gifts?controls=1" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">ทดสอบ</button></a>
+                  </div>
+                </div>
 
-            <div class="overlay-row">
-              <div class="overlay-label">🎁🐾 Overlay มามอทโตะ + ของขวัญ 3D Animation (รองรับของขวัญทุกแบบใน TikTok):</div>
-              <div class="overlay-bar">
-                <span class="overlay-url" id="overlayMarmottoGiftsUrlText"></span>
-                <button class="btn-gold" id="copyOverlayMarmottoGiftsBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
-                <a id="openOverlayMarmottoGiftsLink" href="/overlay-marmotto-gifts?controls=1" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">ทดสอบ</button></a>
-              </div>
-            </div>
+                <div class="link-card-item">
+                  <div>
+                    <div class="link-card-title">🐾 Overlay Animation มามอทโตะ</div>
+                    <div class="link-card-sub">ขยับตามสถานะไลฟ์ + มองตามเมาส์ ลากย้ายได้</div>
+                  </div>
+                  <div class="overlay-bar">
+                    <span class="overlay-url" id="overlayMarmottoUrlText"></span>
+                    <button class="btn-gold" id="copyOverlayMarmottoBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
+                    <a id="openOverlayMarmottoLink" href="/overlay-marmotto?controls=1" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">ทดสอบ</button></a>
+                  </div>
+                </div>
 
-            <div class="overlay-row">
-              <div class="overlay-label">🎄 Overlay Christmas 3D Animation (สไตล์ Blender + หิมะตก + กล่องของขวัญระเบิด):</div>
-              <div class="overlay-bar">
-                <span class="overlay-url" id="overlayChristmasUrlText"></span>
-                <button class="btn-gold" id="copyOverlayChristmasBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
-                <a id="openOverlayChristmasLink" href="/overlay-christmas?controls=1" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">ทดสอบ</button></a>
-              </div>
-            </div>
-
-            <div class="overlay-row">
-              <div class="overlay-label">💎 Overlay แจ้งเตือนของขวัญสไตล์ TikFinity (รูปโปรไฟล์ + ชื่อ 3D + เพชรกระจาย):</div>
-              <div class="overlay-bar">
-                <span class="overlay-url" id="overlayGiftAlertUrlText"></span>
-                <button class="btn-cyan" id="copyOverlayGiftAlertBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
-                <a id="openOverlayGiftAlertLink" href="/overlay-gift-alert?controls=1" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">ทดสอบ</button></a>
-              </div>
-            </div>
-
-            <div class="overlay-row" style="margin-bottom:0;">
-              <div class="overlay-label">Overlay รวม (คิว + โหลในหน้าเดียว):</div>
-              <div class="overlay-bar">
-                <span class="overlay-url" id="overlayUrlText"></span>
-                <button class="btn-ghost" id="copyOverlayBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
-                <a id="openOverlayLink" href="/overlay" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">เปิด</button></a>
+                <div class="link-card-item">
+                  <div>
+                    <div class="link-card-title">🎄 Overlay Christmas 3D Animation</div>
+                    <div class="link-card-sub">สไตล์ Blender + เอลฟ์มามอทโตะ + ซานต้าขี่เลื่อน</div>
+                  </div>
+                  <div class="overlay-bar">
+                    <span class="overlay-url" id="overlayChristmasUrlText"></span>
+                    <button class="btn-gold" id="copyOverlayChristmasBtn" style="padding:5px 10px; font-size:12px;">คัดลอก</button>
+                    <a id="openOverlayChristmasLink" href="/overlay-christmas?controls=1" target="_blank" style="text-decoration:none;"><button class="btn-ghost" type="button" style="padding:5px 9px; font-size:12px;">ทดสอบ</button></a>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -1594,7 +1810,7 @@
                 🔑 ศูนย์รวม API Keys &amp; Tokens
                 <span class="badge">BYOK · แยกบัญชีของใครของมัน</span>
               </div>
-              <button type="button" class="btn-ghost" onclick="switchTab('payment')" style="padding:5px 11px; font-size:12px;">💳 ไปหน้าตั้งค่า Slip API Key</button>
+              <button type="button" class="btn-ghost" onclick="switchTab('payments')" style="padding:5px 11px; font-size:12px;">💳 ไปหน้าตั้งค่า Slip API Key</button>
             </div>
             <p style="font-size:12.5px; color:var(--muted); margin-bottom:14px;">
               ใส่คีย์ครั้งเดียวที่ด้านบนนี้ ระบบจะนำไปใช้ร่วมกันทั้ง <b style="color:var(--text);">🎙️ เสียงประกาศคิว</b> และ <b style="color:var(--text);">💬 อ่านแชทสด</b> โดยอัตโนมัติ (ปลอดภัยเฉพาะบัญชีของคุณ)
@@ -2721,7 +2937,7 @@
       // =====================================================
       // TAB 2: PAYMENT & PACKAGES
       // =====================================================
-      if (activeTab === 'payment') {
+      if (activeTab === 'payments') {
         const pkgList = document.getElementById('packageList');
         const pkgs = appState.packages || [];
         pkgList.innerHTML = pkgs.map((p) => {
@@ -3423,6 +3639,31 @@
       const elKey = document.getElementById('voiceElevenApiKey').value.trim();
       if (elKey) payload.elevenLabsApiKey = elKey;
       return payload;
+    }
+
+    function switchMonitorCat(cat) {
+      document.querySelectorAll('#monitorSubNav .settings-pill').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.mcat === cat);
+      });
+      const grid = document.getElementById('monitorGrid');
+      const rightCol = document.getElementById('monitorRightCol');
+      if (grid) grid.classList.toggle('focus-single', cat !== 'all');
+      document.querySelectorAll('#panel-monitor .monitor-section').forEach((sec) => {
+        const match = (cat === 'all') || (sec.dataset.monitorCat === cat);
+        sec.classList.toggle('is-hidden', !match);
+      });
+      if (rightCol) {
+        rightCol.style.display = (cat === 'queue') ? 'none' : 'flex';
+      }
+    }
+
+    function switchLinkCat(cat) {
+      document.querySelectorAll('#overlayLinksNav .link-cat-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.lcat === cat);
+      });
+      document.querySelectorAll('#panel-monitor .link-group').forEach((grp) => {
+        grp.classList.toggle('is-hidden', grp.dataset.linkCat !== cat);
+      });
     }
 
     function switchSettingsCat(cat) {
