@@ -70,6 +70,9 @@
         }
         const audio = new Audio(`data:${payload.mimeType};base64,${payload.audioBase64}`);
         audio.volume = vol;
+        if (payload.provider === 'google_free' && payload.browserRate) {
+          audio.playbackRate = Math.max(0.85, Math.min(1.45, Number(payload.browserRate) || 1.1));
+        }
         currentAudio = audio;
         await audio.play();
         return;

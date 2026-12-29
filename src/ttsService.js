@@ -6,7 +6,7 @@
  *   3. 'elevenlabs' — ElevenLabs Voice Clone (BYOK per tenant: API Key + Voice ID)
  */
 
-const VALID_VOICE_PROVIDERS = ['browser', 'gemini', 'gemini_live', 'elevenlabs'];
+const VALID_VOICE_PROVIDERS = ['google_free', 'browser', 'gemini', 'gemini_live', 'elevenlabs'];
 
 const GEMINI_VOICES = [
   'Puck', 'Kore', 'Aoede', 'Fenrir', 'Charon', 'Leda', 'Zephyr', 'Orus',
@@ -366,6 +366,28 @@ async function synthesizeElevenLabs(text, cfg) {
   };
 }
 
+async function synthesizeGoogleFree(text) {
+  const cleanText = String(text || '').trim().slice(0, 190);
+  if (!cleanText) throw new Error('ไม่มีข้อความสำหรับอ่านเสียง');
+  const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=th&client=tw-ob&q=${encodeURIComponent(cleanText)}`;
+  const res = await fetch(url, {
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+    },
+  });
+  if (!res.ok) {
+    throw new Error(`Google Free TTS Error (${res.status})`);
+  }
+  const arr = await res.arrayBuffer();
+  if (!arr || arr.byteLength < 100) {
+    throw new Error('Google Free TTS ไม่ได้ส่งข้อมูลเสียงกลับมา');
+  }
+  return {
+    audioBase64: Buffer.from(arr).toString('base64'),
+    mimeType: 'audio/mpeg',
+  };
+}
+
 async function synthesizeAnnouncement(text, voiceSettings) {
   const cfg = { ...DEFAULT_VOICE_SETTINGS, ...(voiceSettings || {}) };
   const provider = VALID_VOICE_PROVIDERS.includes(cfg.provider) ? cfg.provider : 'browser';
@@ -390,7 +412,9 @@ async function synthesizeAnnouncement(text, voiceSettings) {
 
   try {
     let audio;
-    if (provider === 'elevenlabs') {
+    if (provider === 'google_free') {
+      audio = await synthesizeGoogleFree(text);
+    } else if (provider === 'elevenlabs') {
       audio = await synthesizeElevenLabs(text, cfg);
     } else if (provider === 'gemini_live') {
       audio = await synthesizeGeminiLive(text, cfg);

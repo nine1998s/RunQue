@@ -1399,8 +1399,9 @@
               <label class="field">
                 เลือกระบบเสียง (สลับได้ตลอดเวลา)
                 <select id="voiceProvider">
-                  <option value="browser">🆓 โหมดฟรี 100% (Browser Thai TTS + กระดิ่งนำ)</option>
-                  <option value="gemini_live">⚡ Gemini Live Native Audio (ไม่จำกัดคิว/วัน — แนะนำ 200–300+ คิว)</option>
+                  <option value="google_free">🆓 เสียงไทยออนไลน์ฟรี (MP3 ไม่จำกัด 200–300+ คิว/ไลฟ์ — แนะนำ)</option>
+                  <option value="browser">🆓 เสียงในเครื่องฟรี (Browser Web Speech)</option>
+                  <option value="gemini_live">⚡ Gemini Live Native Audio (ไม่จำกัดคิว/วัน)</option>
                   <option value="gemini">✨ Gemini 2.5 Flash TTS (100 คิว/วัน)</option>
                   <option value="elevenlabs">🎙️ ElevenLabs Voice Clone (ใส่ API Key ของตัวเอง)</option>
                 </select>
@@ -2023,7 +2024,9 @@
             ? 'Gemini Live (Unlimited)'
             : vs.provider === 'gemini'
               ? 'Gemini TTS'
-              : 'ฟรี (Browser)';
+              : vs.provider === 'google_free'
+                ? 'เสียงไทยฟรี MP3'
+                : 'ฟรี (Browser)';
         voiceBadge.textContent = vs.enabled ? `เปิดอยู่ (${pLabel})` : 'ปิดอยู่';
         voiceBadge.style.color = vs.enabled ? '#34d399' : '';
       }
@@ -2277,7 +2280,7 @@
 
     function updateVoiceProviderPanels() {
       const p = document.getElementById('voiceProvider')?.value || 'browser';
-      document.getElementById('voicePanelBrowser').style.display = p === 'browser' ? 'block' : 'none';
+      document.getElementById('voicePanelBrowser').style.display = (p === 'browser' || p === 'google_free') ? 'block' : 'none';
       document.getElementById('voicePanelGemini').style.display = (p === 'gemini' || p === 'gemini_live') ? 'block' : 'none';
       document.getElementById('voicePanelElevenLabs').style.display = p === 'elevenlabs' ? 'block' : 'none';
     }
